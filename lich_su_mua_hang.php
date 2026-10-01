@@ -1,0 +1,353 @@
+<?php
+session_start();
+require_once 'Database.php';
+
+if (!isset($_SESSION['user_id']) || $_SESSION['user_role'] != 3) {
+    header("Location: login.php");
+    exit();
+}
+
+$database = new Database();
+$db = $database->getConnection();
+$khach_hang_id = $_SESSION['user_id'];
+$thong_bao = "";
+
+$tab_hien_tai = isset($_GET['tab']) ? $_GET['tab'] : 'tat_ca';
+
+// --- 1. XỬ LÝ LƯU ĐÁNH GIÁ VÀO DATABASE ---
+if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['action']) && $_POST['action'] == 'danh_gia') {
+    $ma_dh = $_POST['ma_dh'];
+    $ma_ns = $_POST['ma_ns'];
+    $so_sao = $_POST['so_sao'];
+    $noi_dung = trim($_POST['noi_dung']);
+    
+    try {
+        $stmt_dg = $db->prepare("INSERT INTO DanhGia (MaDH, MaNS, MaNguoiMua, SoSao, NoiDung) VALUES (?, ?, ?, ?, ?)");
+        $stmt_dg->execute([$ma_dh, $ma_ns, $khach_hang_id, $so_sao, $noi_dung]);
+        $thong_bao = "<div class='alert alert-success bg-success bg-opacity-25 text-white border-0 rounded-4'><i data-lucide='check-circle-2' class='me-2 d-inline'></i> Cảm ơn bạn đã đánh giá sản phẩm!</div>";
+    } catch (PDOException $e) {
+        $thong_bao = "<div class='alert alert-danger'>Lỗi: " . $e->getMessage() . "</div>";
+    }
+}
+
+// --- 2. THỐNG KÊ SỐ LƯỢNG ĐƠN HÀNG ĐỂ HIỆN SỐ ĐỎ TRÊN TAB ---
+$thong_ke = ['don_cho' => 0, 'don_chuan_bi' => 0, 'don_giao' => 0];
+try {
+    $query_tk = "SELECT TrangThai, COUNT(MaDH) as SoLuong FROM DonHang WHERE MaNguoiMua = ? AND TrangThai IN (0, 1, 2) GROUP BY TrangThai";
+    $stmt_tk = $db->prepare($query_tk);
+    $stmt_tk->execute([$khach_hang_id]);
+    while($row = $stmt_tk->fetch(PDO::FETCH_ASSOC)) {
+        if($row['TrangThai'] == 0) $thong_ke['don_cho'] = $row['SoLuong'];
+        elseif($row['TrangThai'] == 1) $thong_ke['don_chuan_bi'] = $row['SoLuong'];
+        elseif($row['TrangThai'] == 2) $thong_ke['don_giao'] = $row['SoLuong'];
+    }
+} catch (PDOException $e) {}
+
+// --- 3. LOGIC LỌC TRẠNG THÁI VÀ PHÂN TRANG (PAGINATION) ---
+$trang_thai_loc = "";
+if ($tab_hien_tai == 'cho_xac_nhan') $trang_thai_loc = "AND dh.TrangThai = 0";
+elseif ($tab_hien_tai == 'dang_chuan_bi') $trang_thai_loc = "AND dh.TrangThai = 1";
+elseif ($tab_hien_tai == 'dang_giao') $trang_thai_loc = "AND dh.TrangThai = 2";
+elseif ($tab_hien_tai == 'da_giao') $trang_thai_loc = "AND dh.TrangThai = 3";
+elseif ($tab_hien_tai == 'da_huy') $trang_thai_loc = "AND dh.TrangThai = 4";
+
+$limit = 10; // Hiển thị 10 sản phẩm mỗi trang
+$page = isset($_GET['page']) && is_numeric($_GET['page']) ? (int)$_GET['page'] : 1;
+if ($page <= 0) $page = 1;
+$offset = ($page - 1) * $limit;
+
+// Đếm tổng số lượng bản ghi để tính số trang
+$query_count = "SELECT COUNT(*) 
+                FROM DonHang dh
+                JOIN ChiTietDonHang ctdh ON dh.MaDH = ctdh.MaDH
+                WHERE dh.MaNguoiMua = :kh_id $trang_thai_loc";
+$stmt_count = $db->prepare($query_count);
+$stmt_count->bindValue(':kh_id', $khach_hang_id, PDO::PARAM_INT);
+$stmt_count->execute();
+$total_records = $stmt_count->fetchColumn();
+$total_pages = ceil($total_records / $limit);
+
+// Lấy dữ liệu thực tế cho trang hiện tại
+$query = "SELECT dh.*, ns.MaNS, ns.TenNS, ns.HinhAnh, ns.GiaBan as GiaGocNongSan,
+                 nd_ban.HoTen as TenChuVuon, ctdh.SoLuong, ctdh.TienSànBù, dg.MaDG as DaDanhGia
+          FROM DonHang dh
+          JOIN ChiTietDonHang ctdh ON dh.MaDH = ctdh.MaDH
+          JOIN NongSan ns ON ctdh.MaNS = ns.MaNS
+          JOIN NguoiDung nd_ban ON ns.MaNongDan = nd_ban.MaND
+          LEFT JOIN DanhGia dg ON dh.MaDH = dg.MaDH 
+          WHERE dh.MaNguoiMua = :kh_id $trang_thai_loc
+          ORDER BY dh.MaDH DESC
+          LIMIT :limit OFFSET :offset";
+$stmt = $db->prepare($query);
+$stmt->bindValue(':kh_id', $khach_hang_id, PDO::PARAM_INT);
+$stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+$stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+$stmt->execute();
+$danh_sach_hien_thi = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+include 'header.php';
+?>
+
+<style>
+    .order-card { background: #ffffff; border-radius: 1.5rem; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 10px 30px rgba(0,0,0,0.1); border: none; }
+    .product-img { width: 80px; height: 80px; object-fit: cover; border-radius: 1rem; }
+    .bg-history { background: rgba(15, 35, 25, 0.65); backdrop-filter: blur(20px); border-radius: 2rem; padding: 2.5rem; border: 1px solid rgba(255, 255, 255, 0.15); }
+    
+    .modal-content-glass { background: #ffffff; border-radius: 1.5rem; }
+    .glass-input { background: #f8fafc; border: 1px solid #e2e8f0; }
+
+    .nav-tabs-custom { border-bottom: 1px solid rgba(255, 255, 255, 0.15); margin-bottom: 2rem; display: flex; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 10px;}
+    .nav-tabs-custom .nav-item { margin-bottom: -1px; }
+    .nav-tabs-custom .nav-link { color: rgba(255, 255, 255, 0.6); border: none; padding: 1rem 1.5rem; font-weight: 600; white-space: nowrap; background: transparent; border-bottom: 3px solid transparent; transition: all 0.3s ease; }
+    .nav-tabs-custom .nav-link:hover { color: #ffffff; }
+    .nav-tabs-custom .nav-link.active { color: #10b981; border-bottom: 3px solid #10b981; }
+    
+    .voucher-box { background: #fffbeb; border: 1px dashed #fcd34d; border-radius: 0.75rem; padding: 0.6rem 1rem; margin-bottom: 1rem; }
+    .flashsale-box { background: #fef2f2; border: 1px dashed #fca5a5; border-radius: 0.75rem; padding: 0.6rem 1rem; margin-bottom: 1rem; }
+
+    /* TIẾN ĐỘ ĐƠN HÀNG */
+    .stepper-wrapper { font-family: Arial, Helvetica, sans-serif; display: flex; justify-content: space-between; margin-bottom: 20px; position: relative;}
+    .stepper-item { position: relative; display: flex; flex-direction: column; align-items: center; flex: 1; transition: all 0.3s; }
+    .stepper-item::before { position: absolute; content: ""; border-bottom: 2px solid #ccc; width: 100%; top: 12px; left: -50%; z-index: 2; transition: border-color 0.4s ease; }
+    .stepper-item::after { position: absolute; content: ""; border-bottom: 2px solid #ccc; width: 100%; top: 12px; left: 50%; z-index: 2; transition: border-color 0.4s ease; }
+    .stepper-item .step-counter { position: relative; z-index: 5; display: flex; justify-content: center; align-items: center; width: 24px; height: 24px; border-radius: 50%; background: #ccc; margin-bottom: 6px; transition: all 0.4s ease; }
+    
+    .stepper-item.completed .step-counter { background-color: #10b981; color: white; box-shadow: 0 0 10px rgba(16, 185, 129, 0.4); }
+    .stepper-item.completed::after { border-color: #10b981; }
+    .stepper-item.completed::before { border-color: #10b981; }
+    
+    .stepper-item.active .step-counter { background-color: #f59e0b; color: white; box-shadow: 0 0 10px rgba(245, 158, 11, 0.6); }
+    .stepper-item.active::before { border-color: #10b981; }
+
+    .stepper-item:first-child::before { content: none; }
+    .stepper-item:last-child::after { content: none; }
+    
+    .step-name { color: #ccc; font-size: 0.75rem; font-weight: 600; text-align: center; }
+    .stepper-item.completed .step-name { color: #10b981; }
+    .stepper-item.active .step-name { color: #f59e0b; }
+
+    /* CSS PHÂN TRANG */
+    .pagination .page-link { color: #10b981; border: none; font-weight: 600; background-color: rgba(255,255,255,0.9); }
+    .pagination .page-item.active .page-link { background-color: #10b981; color: white; box-shadow: 0 4px 10px rgba(16, 185, 129, 0.3); }
+    .pagination .page-link:hover { background-color: #059669; color: white; }
+    .pagination .page-item.disabled .page-link { color: #94a3b8; background: rgba(255,255,255,0.5); }
+</style>
+
+<div class="container my-5 animate-fade-up">
+    <div class="bg-history shadow-lg">
+        
+        <div class="d-flex justify-content-between align-items-center mb-4 border-bottom border-light border-opacity-25 pb-3">
+            <h2 class="fw-bold text-white mb-0 d-flex align-items-center gap-3">
+                <i data-lucide="clipboard-list" style="width: 32px; height: 32px;"></i> Lịch Sử Đơn Hàng
+            </h2>
+            <a href="index.php" class="btn btn-outline-light rounded-pill px-4">Tiếp tục mua sắm</a>
+        </div>
+
+        <?= $thong_bao ?>
+
+        <!-- TABS LỌC TRẠNG THÁI CÓ SỐ BÁO ĐỎ -->
+        <ul class="nav nav-tabs-custom">
+            <li class="nav-item"><a class="nav-link <?= $tab_hien_tai == 'tat_ca' ? 'active' : '' ?>" href="?tab=tat_ca">Tất cả</a></li>
+            <li class="nav-item position-relative">
+                <a class="nav-link <?= $tab_hien_tai == 'cho_xac_nhan' ? 'active' : '' ?>" href="?tab=cho_xac_nhan">Chờ xác nhận</a>
+                <?php if($thong_ke['don_cho'] > 0): ?>
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger shadow-sm" style="margin-top: 15px; margin-left: -20px; border: 2px solid #0f2319;"><?= $thong_ke['don_cho'] ?></span>
+                <?php endif; ?>
+            </li>
+            <li class="nav-item position-relative">
+                <a class="nav-link <?= $tab_hien_tai == 'dang_chuan_bi' ? 'active' : '' ?>" href="?tab=dang_chuan_bi">Đang chuẩn bị</a>
+                <?php if($thong_ke['don_chuan_bi'] > 0): ?>
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger shadow-sm" style="margin-top: 15px; margin-left: -20px; border: 2px solid #0f2319;"><?= $thong_ke['don_chuan_bi'] ?></span>
+                <?php endif; ?>
+            </li>
+            <li class="nav-item position-relative">
+                <a class="nav-link <?= $tab_hien_tai == 'dang_giao' ? 'active' : '' ?>" href="?tab=dang_giao">Đang giao</a>
+                <?php if($thong_ke['don_giao'] > 0): ?>
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger shadow-sm" style="margin-top: 15px; margin-left: -20px; border: 2px solid #0f2319;"><?= $thong_ke['don_giao'] ?></span>
+                <?php endif; ?>
+            </li>
+            <li class="nav-item"><a class="nav-link <?= $tab_hien_tai == 'da_giao' ? 'active' : '' ?>" href="?tab=da_giao">Đã giao</a></li>
+            <li class="nav-item"><a class="nav-link <?= $tab_hien_tai == 'da_huy' ? 'active' : '' ?>" href="?tab=da_huy">Đã hủy</a></li>
+        </ul>
+
+        <div class="row">
+            <?php if (count($danh_sach_hien_thi) > 0): ?>
+                <?php foreach ($danh_sach_hien_thi as $dh): ?>
+                <div class="col-md-6">
+                    <div class="order-card d-flex flex-column h-100 <?= $dh['TrangThai'] == 4 ? 'bg-light' : '' ?>">
+                        <div class="d-flex justify-content-between border-bottom pb-2 mb-3">
+                            <span class="fw-bold text-success">#<?= $dh['MaDH'] ?> <span class="text-muted small ms-2 fw-normal"><i data-lucide="calendar" style="width:12px;"></i> <?= date('d/m/Y H:i', strtotime($dh['NgayDat'])) ?></span></span>
+                            
+                            <?php if ($dh['TrangThai'] == 0): ?><span class="badge bg-warning text-dark rounded-pill px-3 py-1">Chờ xác nhận</span>
+                            <?php elseif ($dh['TrangThai'] == 1): ?><span class="badge bg-info text-dark rounded-pill px-3 py-1">Đang chuẩn bị</span>
+                            <?php elseif ($dh['TrangThai'] == 2): ?><span class="badge bg-primary rounded-pill px-3 py-1">Đang giao</span>
+                            <?php elseif ($dh['TrangThai'] == 3): ?><span class="badge bg-success rounded-pill px-3 py-1">Hoàn thành</span>
+                            <?php else: ?><span class="badge bg-danger rounded-pill px-3 py-1">Đã hủy</span><?php endif; ?>
+                        </div>
+                        
+                        <!-- THANH TIẾN ĐỘ ĐƠN HÀNG -->
+                        <?php if ($dh['TrangThai'] != 4): ?>
+                        <div class="stepper-wrapper px-2">
+                            <div class="stepper-item <?= $dh['TrangThai'] >= 0 ? ($dh['TrangThai'] == 0 ? 'active' : 'completed') : '' ?>">
+                                <div class="step-counter"><i data-lucide="clock" style="width: 12px; color: white;"></i></div>
+                                <div class="step-name">Chờ xác nhận</div>
+                            </div>
+                            <div class="stepper-item <?= $dh['TrangThai'] >= 1 ? ($dh['TrangThai'] == 1 ? 'active' : 'completed') : '' ?>">
+                                <div class="step-counter"><i data-lucide="package" style="width: 12px; color: white;"></i></div>
+                                <div class="step-name">Chuẩn bị hàng</div>
+                            </div>
+                            <div class="stepper-item <?= $dh['TrangThai'] >= 2 ? ($dh['TrangThai'] == 2 ? 'active' : 'completed') : '' ?>">
+                                <div class="step-counter"><i data-lucide="truck" style="width: 12px; color: white;"></i></div>
+                                <div class="step-name">Đang giao</div>
+                            </div>
+                            <div class="stepper-item <?= $dh['TrangThai'] == 3 ? 'completed' : '' ?>">
+                                <div class="step-counter"><i data-lucide="check" style="width: 12px; color: white;"></i></div>
+                                <div class="step-name">Đã nhận</div>
+                            </div>
+                        </div>
+                        <?php endif; ?>
+
+                        <div class="d-flex gap-3 mb-3">
+                            <?php if(!empty($dh['HinhAnh'])): ?>
+                                <img src="<?= htmlspecialchars($dh['HinhAnh']) ?>" class="product-img border <?= $dh['TrangThai'] == 4 ? 'opacity-50' : '' ?>">
+                            <?php else: ?>
+                                <div class="product-img bg-light border d-flex align-items-center justify-content-center <?= $dh['TrangThai'] == 4 ? 'opacity-50' : '' ?>"><i data-lucide="image" class="text-muted opacity-50"></i></div>
+                            <?php endif; ?>
+                            
+                            <div class="flex-grow-1">
+                                <div class="d-flex justify-content-between">
+                                    <h5 class="fw-bold <?= $dh['TrangThai'] == 4 ? 'text-muted text-decoration-line-through' : 'text-dark' ?> mb-1"><?= htmlspecialchars($dh['TenNS']) ?></h5>
+                                    <span class="text-muted">x<?= floatval($dh['SoLuong']) ?></span>
+                                </div>
+                                <div class="small text-muted mb-1">Vườn: <span class="text-dark fw-medium"><?= htmlspecialchars($dh['TenChuVuon']) ?></span></div>
+                                <div class="small text-muted">TT: <?= htmlspecialchars($dh['PhuongThucThanhToan']) ?></div>
+                            </div>
+                        </div>
+
+                        <?php if (!empty($dh['CodeGiamGia'])): ?>
+                            <div class="voucher-box d-flex justify-content-between align-items-center <?= $dh['TrangThai'] == 4 ? 'opacity-50' : '' ?>">
+                                <div class="d-flex align-items-center gap-2">
+                                    <i data-lucide="ticket" style="width: 18px;" class="text-warning mb-1"></i>
+                                    <span class="small text-warning fw-bold">Mã đã dùng:</span>
+                                    <span class="badge bg-warning text-dark border border-warning border-opacity-50 rounded-2"><?= htmlspecialchars($dh['CodeGiamGia']) ?></span>
+                                </div>
+                                <span class="small text-danger fw-bold">-<?= number_format($dh['SoTienDuocGiam'], 0, ',', '.') ?>đ</span>
+                            </div>
+                        <?php endif; ?>
+
+                        <?php if (isset($dh['TienSànBù']) && $dh['TienSànBù'] > 0): ?>
+                            <div class="flashsale-box d-flex justify-content-between align-items-center <?= $dh['TrangThai'] == 4 ? 'opacity-50' : '' ?>">
+                                <div class="d-flex align-items-center gap-2">
+                                    <i data-lucide="zap" style="width: 18px;" class="text-danger mb-1"></i>
+                                    <span class="small text-danger fw-bold">Flash Sale (Trợ giá):</span>
+                                </div>
+                                <span class="small text-danger fw-bold">-<?= number_format($dh['TienSànBù'], 0, ',', '.') ?>đ</span>
+                            </div>
+                        <?php endif; ?>
+
+                        <?php if ($dh['TrangThai'] == 4 && !empty($dh['LyDoHuy'])): ?>
+                            <div class="alert alert-danger py-2 px-3 small border-0 mb-3" style="background-color: #fef2f2;">
+                                <i data-lucide="info" style="width: 14px;" class="mb-1 me-1 text-danger"></i> 
+                                <span class="text-danger fw-bold">Lý do:</span> <span class="text-dark"><?= htmlspecialchars($dh['LyDoHuy']) ?></span>
+                            </div>
+                        <?php endif; ?>
+
+                        <div class="mt-auto d-flex justify-content-between align-items-center pt-3 border-top">
+                            <div>
+                                <h4 class="fw-bold <?= $dh['TrangThai'] == 4 ? 'text-muted' : 'text-danger' ?> mb-0 d-inline-block"><?= number_format($dh['TongTien'], 0, ',', '.') ?>đ</h4>
+                                <?php 
+                                    $tong_gia_goc = $dh['TongTien'] + $dh['SoTienDuocGiam'] + (isset($dh['TienSànBù']) ? $dh['TienSànBù'] : 0);
+                                    if (($dh['SoTienDuocGiam'] > 0 || (isset($dh['TienSànBù']) && $dh['TienSànBù'] > 0)) && $dh['TrangThai'] != 4): 
+                                ?>
+                                    <span class="small text-muted text-decoration-line-through ms-2">Gốc: <?= number_format($tong_gia_goc, 0, ',', '.') ?>đ</span>
+                                <?php endif; ?>
+                            </div>
+                            
+                            <?php if ($dh['TrangThai'] == 3): ?>
+                                <?php if ($dh['DaDanhGia']): ?>
+                                    <span class="badge bg-light text-success border border-success px-3 py-2 rounded-pill"><i data-lucide="check-circle-2" style="width: 14px;" class="d-inline mb-1"></i> Đã đánh giá</span>
+                                <?php else: ?>
+                                    <button class="btn btn-warning rounded-pill px-4 fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#modalDanhGia<?= $dh['MaDH'] ?>">
+                                        <i data-lucide="star" style="width: 16px;" class="d-inline mb-1 me-1"></i> Đánh giá ngay
+                                    </button>
+                                <?php endif; ?>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                </div>
+                <?php endforeach; ?>
+
+                <!-- THANH ĐIỀU HƯỚNG PHÂN TRANG -->
+                <?php if ($total_pages > 1): ?>
+                    <nav aria-label="Page navigation" class="mt-4 w-100">
+                        <ul class="pagination justify-content-center">
+                            <li class="page-item <?= ($page <= 1) ? 'disabled' : '' ?>">
+                                <a class="page-link rounded-pill px-4 me-2 shadow-sm" href="?tab=<?= $tab_hien_tai ?>&page=<?= $page - 1 ?>">Trước</a>
+                            </li>
+                            <?php for($i = 1; $i <= $total_pages; $i++): ?>
+                                <li class="page-item <?= ($page == $i) ? 'active' : '' ?>">
+                                    <a class="page-link rounded-circle mx-1 shadow-sm d-flex justify-content-center align-items-center" style="width: 40px; height: 40px;" href="?tab=<?= $tab_hien_tai ?>&page=<?= $i ?>"><?= $i ?></a>
+                                </li>
+                            <?php endfor; ?>
+                            <li class="page-item <?= ($page >= $total_pages) ? 'disabled' : '' ?>">
+                                <a class="page-link rounded-pill px-4 ms-2 shadow-sm" href="?tab=<?= $tab_hien_tai ?>&page=<?= $page + 1 ?>">Sau</a>
+                            </li>
+                        </ul>
+                    </nav>
+                <?php endif; ?>
+
+            <?php else: ?>
+                <div class="col-12 text-center py-5">
+                    <i data-lucide="shopping-bag" class="text-white opacity-25 mb-3" style="width: 64px; height: 64px;"></i>
+                    <h5 class="text-white fw-bold">Không có đơn hàng nào trong mục này!</h5>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
+</div>
+
+<!-- CÁC MODAL ĐÁNH GIÁ -->
+<?php foreach ($danh_sach_hien_thi as $dh): ?>
+    <?php if ($dh['TrangThai'] == 3 && !$dh['DaDanhGia']): ?>
+        <div class="modal fade" id="modalDanhGia<?= $dh['MaDH'] ?>" tabindex="-1">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content modal-content-glass shadow-lg border-0">
+                    <div class="modal-header border-0 pb-0 pt-4 px-4 text-center d-block">
+                        <h4 class="fw-bold text-dark mb-1">Đánh Giá Sản Phẩm</h4>
+                        <p class="text-muted small">Chia sẻ trải nghiệm của bạn về <?= htmlspecialchars($dh['TenNS']) ?></p>
+                    </div>
+                    <form action="" method="POST">
+                        <div class="modal-body px-4 py-3">
+                            <input type="hidden" name="action" value="danh_gia">
+                            <input type="hidden" name="ma_dh" value="<?= $dh['MaDH'] ?>">
+                            <input type="hidden" name="ma_ns" value="<?= $dh['MaNS'] ?>">
+                            <input type="hidden" name="tab" value="<?= $tab_hien_tai ?>"> 
+                            
+                            <div class="mb-4">
+                                <label class="form-label fw-bold text-dark">Chất lượng sản phẩm</label>
+                                <select name="so_sao" class="form-select glass-input fw-bold text-warning fs-5 text-center" required>
+                                    <option value="5">⭐⭐⭐⭐⭐ Tuyệt vời</option>
+                                    <option value="4">⭐⭐⭐⭐ Rất tốt</option>
+                                    <option value="3">⭐⭐⭐ Bình thường</option>
+                                    <option value="2">⭐⭐ Tệ</option>
+                                    <option value="1">⭐ Rất tệ</option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label fw-bold text-dark">Nhận xét chi tiết</label>
+                                <textarea name="noi_dung" class="form-control glass-input" rows="4" placeholder="Sản phẩm có tươi không? Đóng gói thế nào? Giao hàng nhanh không?..." required></textarea>
+                            </div>
+                        </div>
+                        <div class="modal-footer border-0 pb-4 px-4 pt-0">
+                            <button type="button" class="btn btn-light rounded-pill px-4 fw-medium" data-bs-dismiss="modal">Hủy</button>
+                            <button type="submit" class="btn btn-warning rounded-pill px-5 fw-bold shadow-sm">Gửi Đánh Giá</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    <?php endif; ?>
+<?php endforeach; ?>
+
+<script>lucide.createIcons();</script>
+<?php include 'footer.php'; ?>
