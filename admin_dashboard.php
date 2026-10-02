@@ -182,7 +182,8 @@ $page = isset($_GET['page']) ? $_GET['page'] : 'overview';
             <div class="menu-title">Hệ Thống</div>
             
             <li>
-                <a href="#menuGiaoTiep" data-bs-toggle="collapse" style="justify-content: space-between; padding-right: 1.5rem;" class="prevent-jump <?= in_array($page, ['thong_bao', 'ho_tro']) ? 'active' : '' ?>" aria-expanded="<?= in_array($page, ['thong_bao', 'ho_tro']) ? 'true' : 'false' ?>">
+                <!-- Đã cập nhật class mảng in_array để giữ mở tab dropdown cho tin_hot -->
+                <a href="#menuGiaoTiep" data-bs-toggle="collapse" style="justify-content: space-between; padding-right: 1.5rem;" class="prevent-jump <?= in_array($page, ['thong_bao', 'ho_tro', 'tin_hot']) ? 'active' : '' ?>" aria-expanded="<?= in_array($page, ['thong_bao', 'ho_tro', 'tin_hot']) ? 'true' : 'false' ?>">
                     <div style="display: flex; align-items: center; gap: 12px; flex-grow: 1;">
                         <i data-lucide="message-square-more"></i> 
                         <span>Giao Tiếp & Hỗ Trợ</span>
@@ -193,7 +194,7 @@ $page = isset($_GET['page']) ? $_GET['page'] : 'overview';
                     </div>
                     <i data-lucide="chevron-down" style="width: 16px;"></i>
                 </a>
-                <div class="collapse <?= in_array($page, ['thong_bao', 'ho_tro']) ? 'show' : '' ?>" id="menuGiaoTiep">
+                <div class="collapse <?= in_array($page, ['thong_bao', 'ho_tro', 'tin_hot']) ? 'show' : '' ?>" id="menuGiaoTiep">
                     <ul class="list-unstyled submenu-list">
                         <li>
                             <a href="?page=thong_bao" class="<?= $page == 'thong_bao' ? 'active-sub' : '' ?>">
@@ -210,6 +211,12 @@ $page = isset($_GET['page']) ? $_GET['page'] : 'overview';
                                 <?php endif; ?>
                             </a>
                         </li>
+                        <!-- ĐÃ THÊM: TIN HOT VÀO DROPDOWN NÀY -->
+                        <li>
+                            <a href="?page=tin_hot" class="<?= $page == 'tin_hot' ? 'active-sub' : '' ?>">
+                                <i data-lucide="megaphone" style="width: 16px;"></i> <span class="flex-grow-1">Tin Hot Trang Chủ</span>
+                            </a>
+                        </li>
                     </ul>
                 </div>
             </li>
@@ -223,7 +230,8 @@ $page = isset($_GET['page']) ? $_GET['page'] : 'overview';
         <?= $thong_bao ?>
 
         <?php
-        $allowed_pages = ['overview', 'doi_soat', 'rut_tien', 'categories', 'approve', 'all_products', 'all_orders', 'users', 'vouchers', 'flashsale', 'thong_bao', 'ho_tro'];
+        // ĐÃ THÊM tin_hot VÀO DANH SÁCH CHO PHÉP TRUY CẬP
+        $allowed_pages = ['overview', 'doi_soat', 'rut_tien', 'categories', 'approve', 'all_products', 'all_orders', 'users', 'vouchers', 'flashsale', 'thong_bao', 'ho_tro', 'tin_hot'];
         
         if (in_array($page, $allowed_pages)) {
             include "admin_{$page}.php"; 
