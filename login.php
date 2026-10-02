@@ -12,9 +12,26 @@ if (isset($_SESSION['user_id'])) {
 }
 
 $thong_bao = "";
+$is_locked = false;
 
-// XỬ LÝ ĐĂNG NHẬP
-if ($_SERVER["REQUEST_METHOD"] == "POST") {
+// KIỂM TRA TRẠNG THÁI KHÓA TÀI KHOẢN TRƯỚC KHI XỬ LÝ (5 lần sai -> Khóa 5 phút = 300 giây)
+if (isset($_SESSION['login_lockout_time'])) {
+    if (time() < $_SESSION['login_lockout_time']) {
+        $remaining = $_SESSION['login_lockout_time'] - time();
+        $min = floor($remaining / 60);
+        $sec = $remaining % 60;
+        $thong_bao = "<div class='alert alert-danger bg-danger bg-opacity-25 text-white border-0 rounded-4 text-center small'><i data-lucide='lock' class='d-inline' style='width: 16px;'></i> Bạn đã nhập sai quá nhiều lần. Vui lòng thử lại sau <b>{$min}p {$sec}s</b>.</div>";
+        $is_locked = true;
+    } else {
+        // Hết thời gian phạt -> Mở khóa và reset lại bộ đếm
+        unset($_SESSION['login_attempts']);
+        unset($_SESSION['login_lockout_time']);
+        $is_locked = false;
+    }
+}
+
+// XỬ LÝ ĐĂNG NHẬP (Chỉ chạy khi không bị khóa)
+if ($_SERVER["REQUEST_METHOD"] == "POST" && !$is_locked) {
     $tai_khoan = trim($_POST['tai_khoan']);
     $mat_khau = $_POST['mat_khau'];
 
@@ -35,10 +52,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             if ($stmt->rowCount() > 0) {
                 $row = $stmt->fetch(PDO::FETCH_ASSOC);
                 
-                // --- CẬP NHẬT BẢO MẬT: Kiểm tra mật khẩu đã mã hóa ---
                 if (password_verify($mat_khau, $row['MatKhau'])) { 
+                    // NHẬP ĐÚNG MẬT KHẨU: Xóa lịch sử nhập sai
+                    unset($_SESSION['login_attempts']);
+                    unset($_SESSION['login_lockout_time']);
                     
-                    // --- CHẶN ADMIN ---
                     if ($row['VaiTro'] == 1) {
                         $thong_bao = "<div class='alert alert-danger bg-danger bg-opacity-25 text-white border-0 rounded-4 text-center small'><i data-lucide='shield-alert' class='d-inline' style='width: 16px;'></i> Tài khoản Quản trị viên vui lòng đăng nhập qua Cổng Admin riêng!</div>";
                     } 
@@ -51,7 +69,22 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                         exit();
                     }
                 } else {
-                    $thong_bao = "<div class='alert alert-danger bg-danger bg-opacity-25 text-white border-0 rounded-4 text-center small'><i data-lucide='alert-triangle' class='d-inline' style='width: 16px;'></i> Sai mật khẩu! Vui lòng thử lại.</div>";
+                    // NHẬP SAI MẬT KHẨU: Tăng bộ đếm
+                    if (!isset($_SESSION['login_attempts'])) {
+                        $_SESSION['login_attempts'] = 0;
+                    }
+                    $_SESSION['login_attempts']++;
+
+                    if ($_SESSION['login_attempts'] >= 5) {
+                        // Đạt mốc 5 lần -> Bắt đầu khóa 300 giây (5 phút)
+                        $_SESSION['login_lockout_time'] = time() + 300;
+                        $thong_bao = "<div class='alert alert-danger bg-danger bg-opacity-25 text-white border-0 rounded-4 text-center small'><i data-lucide='lock' class='d-inline' style='width: 16px;'></i> Sai 5 lần liên tiếp! Tạm khóa chức năng đăng nhập 5 phút.</div>";
+                        $is_locked = true;
+                    } else {
+                        // Chưa đến 5 lần -> Cảnh báo số lần còn lại
+                        $attempts_left = 5 - $_SESSION['login_attempts'];
+                        $thong_bao = "<div class='alert alert-danger bg-danger bg-opacity-25 text-white border-0 rounded-4 text-center small'><i data-lucide='alert-triangle' class='d-inline' style='width: 16px;'></i> Sai mật khẩu! Bạn còn <b>{$attempts_left}</b> lần thử.</div>";
+                    }
                 }
             } else {
                 $thong_bao = "<div class='alert alert-danger bg-danger bg-opacity-25 text-white border-0 rounded-4 text-center small'><i data-lucide='user-x' class='d-inline' style='width: 16px;'></i> Tài khoản không tồn tại!</div>";
@@ -99,12 +132,26 @@ include 'header.php';
     }
     .glass-input::placeholder { color: rgba(255, 255, 255, 0.6); }
 
+    /* Không gian cho con mắt */
+    .glass-input-pw { padding-right: 2.5rem !important; }
+
     .input-icon-wrapper { position: relative; }
     .input-icon {
         position: absolute; left: 15px; top: 50%;
         transform: translateY(-50%);
         color: rgba(255, 255, 255, 0.6); pointer-events: none;
     }
+
+    /* Nút con mắt mật khẩu */
+    .toggle-password { 
+        position: absolute; right: 15px; top: 50%; 
+        transform: translateY(-50%); 
+        color: rgba(255, 255, 255, 0.6); 
+        cursor: pointer; z-index: 10; 
+        display: flex; align-items: center; justify-content: center; 
+        transition: color 0.3s; 
+    }
+    .toggle-password:hover { color: #10b981; }
 </style>
 
 <div class="container login-container animate-fade-up">
@@ -120,35 +167,42 @@ include 'header.php';
         <form action="login.php" method="POST">
             <div class="mb-4 input-icon-wrapper">
                 <i data-lucide="mail" class="input-icon" style="width: 18px;"></i>
-                <input type="text" name="tai_khoan" class="form-control glass-input py-3 rounded-pill" placeholder="Số điện thoại hoặc Email..." required>
+                <input type="text" name="tai_khoan" class="form-control glass-input py-3 rounded-pill" placeholder="Số điện thoại hoặc Email..." required <?= $is_locked ? 'disabled' : '' ?>>
             </div>
             
+            <!-- Ô NHẬP MẬT KHẨU CÓ ICON CON MẮT -->
             <div class="mb-4 input-icon-wrapper">
                 <i data-lucide="lock" class="input-icon" style="width: 18px;"></i>
-                <input type="password" name="mat_khau" class="form-control glass-input py-3 rounded-pill" placeholder="Mật khẩu..." required>
+                <input type="password" name="mat_khau" id="mat_khau_login" class="form-control glass-input glass-input-pw py-3 rounded-pill" placeholder="Mật khẩu..." required <?= $is_locked ? 'disabled' : '' ?>>
+                <?php if (!$is_locked): ?>
+                <div class="toggle-password" onclick="togglePass('mat_khau_login', 'eye-login', 'eye-off-login')">
+                    <i data-lucide="eye" id="eye-login" style="width: 18px;"></i>
+                    <i data-lucide="eye-off" id="eye-off-login" style="width: 18px; display: none;"></i>
+                </div>
+                <?php endif; ?>
             </div>
             
             <div class="d-flex justify-content-between align-items-center mb-4 px-2">
                 <div class="form-check">
-                    <input class="form-check-input" type="checkbox" id="rememberMe">
+                    <input class="form-check-input" type="checkbox" id="rememberMe" <?= $is_locked ? 'disabled' : '' ?>>
                     <label class="form-check-label text-light small" for="rememberMe">Nhớ mật khẩu</label>
                 </div>
                 <a href="quen_mat_khau.php" class="text-success text-decoration-none small fw-medium">Quên mật khẩu?</a>
             </div>
 
-            <button type="submit" class="btn btn-success w-100 py-3 rounded-pill fw-bold fs-5 shadow-lg mb-3" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); border: none;">
+            <!-- Nếu bị khóa, làm mờ nút đăng nhập -->
+            <button type="submit" class="btn btn-success w-100 py-3 rounded-pill fw-bold fs-5 shadow-lg mb-3" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); border: none; opacity: <?= $is_locked ? '0.5' : '1' ?>;" <?= $is_locked ? 'disabled' : '' ?>>
                 Đăng Nhập
             </button>
         </form>
 
-        <!-- KHU VỰC ĐĂNG NHẬP GOOGLE MỚI THÊM -->
+        <!-- KHU VỰC ĐĂNG NHẬP GOOGLE -->
         <div class="text-center my-3 position-relative">
             <hr class="border-light border-opacity-25">
             <span class="bg-transparent text-light opacity-75 small px-3 position-absolute top-50 start-50 translate-middle" style="background: rgba(15, 35, 25, 0.65) !important;">Hoặc đăng nhập nhanh bằng</span>
         </div>
 
-        <!-- 1 NÚT DUY NHẤT -->
-        <a href="<?= isset($google_login_url) ? $google_login_url : '#' ?>" class="btn w-100 rounded-pill py-2 fw-bold d-flex align-items-center justify-content-center gap-2 mb-4" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: white; transition: all 0.3s;">
+        <a href="<?= isset($google_login_url) && !$is_locked ? $google_login_url : '#' ?>" class="btn w-100 rounded-pill py-2 fw-bold d-flex align-items-center justify-content-center gap-2 mb-4" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: white; transition: all 0.3s; opacity: <?= $is_locked ? '0.5' : '1' ?>;" <?= $is_locked ? 'style="pointer-events: none;"' : '' ?>>
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="18px" height="18px">
                 <path fill="#FFC107" d="M43.611,20.083H42V20H24v8h11.303c-1.649,4.657-6.08,8-11.303,8c-6.627,0-12-5.373-12-12c0-6.627,5.373-12,12-12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C12.955,4,4,12.955,4,24c0,11.045,8.955,20,20,20c11.045,0,20-8.955,20-20C44,22.659,43.862,21.35,43.611,20.083z"/>
                 <path fill="#FF3D00" d="M6.306,14.691l6.571,4.819C14.655,15.108,18.961,12,24,12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C16.318,4,9.656,8.337,6.306,14.691z"/>
@@ -157,13 +211,31 @@ include 'header.php';
             </svg>
             Đăng nhập bằng Google
         </a>
-        <!-- KẾT THÚC KHU VỰC ĐĂNG NHẬP GOOGLE -->
 
         <div class="text-center">
             <span class="text-light small">Chưa có tài khoản?</span> 
-            <a href="dang_ky.php" class="text-white fw-bold text-decoration-none border-bottom border-white pb-1 ms-1">Đăng ký ngay</a>
+            <a href="dang_ky.php" class="text-white fw-bold text-decoration-none border-bottom border-white pb-1 ms-1" <?= $is_locked ? 'style="pointer-events: none; opacity: 0.5;"' : '' ?>>Đăng ký ngay</a>
         </div>
     </div>
 </div>
+
+<script>
+    // Hàm xử lý Bật/Tắt con mắt mật khẩu (Dùng chung)
+    function togglePass(inputId, eyeId, eyeOffId) {
+        const input = document.getElementById(inputId);
+        const eye = document.getElementById(eyeId);
+        const eyeOff = document.getElementById(eyeOffId);
+        
+        if (input.type === "password") {
+            input.type = "text";
+            eye.style.display = 'none';
+            eyeOff.style.display = 'inline-block';
+        } else {
+            input.type = "password";
+            eye.style.display = 'inline-block';
+            eyeOff.style.display = 'none';
+        }
+    }
+</script>
 
 <?php include 'footer.php'; ?>

@@ -11,23 +11,20 @@ $thong_bao = "";
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $ho_ten = trim($_POST['ho_ten']);
-    $tai_khoan = trim($_POST['tai_khoan']); 
+    // Đã tách riêng 2 biến email và sdt
+    $email = trim($_POST['email_dk']); 
+    $sdt = trim($_POST['sdt_dk']); 
     $mat_khau = $_POST['mat_khau'];
     $xac_nhan_mk = $_POST['xac_nhan_mk'];
     $vai_tro = $_POST['vai_tro']; 
 
-    if (empty($ho_ten) or empty($tai_khoan) or empty($mat_khau) or empty($vai_tro)) {
+    if (empty($ho_ten) or empty($email) or empty($sdt) or empty($mat_khau) or empty($vai_tro)) {
         $thong_bao = "<div class='alert alert-warning bg-warning bg-opacity-25 text-warning border-0 rounded-4 text-center small'>Vui lòng nhập đầy đủ thông tin cơ bản!</div>";
     } elseif ($mat_khau !== $xac_nhan_mk) {
         $thong_bao = "<div class='alert alert-danger bg-danger bg-opacity-25 text-white border-0 rounded-4 text-center small'>Mật khẩu xác nhận không khớp!</div>";
     } else {
         $database = new Database();
         $db = $database->getConnection();
-
-        // Xử lý tài khoản cơ bản
-        $is_email = filter_var($tai_khoan, FILTER_VALIDATE_EMAIL);
-        $email = $is_email ? $tai_khoan : null;
-        $sdt = !$is_email ? $tai_khoan : null;
 
         // Các biến mở rộng cho Chủ Vườn
         $ten_vuon = null; $dia_chi = null; $cccd = null; $anh_mat = null;
@@ -36,9 +33,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $ten_vuon = trim($_POST['ten_vuon']);
             $dia_chi = trim($_POST['dia_chi']);
             $cccd = trim($_POST['cccd']);
-            // Ghi đè SĐT và Email chi tiết của Chủ vườn để Admin tiện liên hệ
-            $sdt = trim($_POST['cv_sdt']);
-            $email = trim($_POST['cv_email']);
+            // SĐT và Email đã được lấy ở phần chung nên không cần lấy lại ở đây nữa
 
             // Xử lý upload ảnh mặt / CCCD
             if (isset($_FILES['anh_mat']) && $_FILES['anh_mat']['error'] == 0) {
@@ -60,12 +55,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
         if (empty($thong_bao)) {
             try {
-                // Kiểm tra trùng lặp tài khoản
+                // Kiểm tra trùng lặp tài khoản bằng cả Email VÀ Số điện thoại
                 $check_stmt = $db->prepare("SELECT MaND FROM NguoiDung WHERE Email = ? OR SoDienThoai = ? LIMIT 1");
-                $check_stmt->execute([$tai_khoan, $tai_khoan]);
+                $check_stmt->execute([$email, $sdt]);
                 
                 if ($check_stmt->rowCount() > 0) {
-                    $thong_bao = "<div class='alert alert-danger bg-danger bg-opacity-25 text-white border-0 rounded-4 text-center small'>Số điện thoại hoặc Email này đã được đăng ký!</div>";
+                    $thong_bao = "<div class='alert alert-danger bg-danger bg-opacity-25 text-white border-0 rounded-4 text-center small'>Số điện thoại hoặc Email này đã được đăng ký trên hệ thống!</div>";
                 } else {
                     // Mã hóa mật khẩu
                     $mat_khau_hashed = password_hash($mat_khau, PASSWORD_DEFAULT);
@@ -104,9 +99,15 @@ include 'header.php';
     .glass-input { background: rgba(255, 255, 255, 0.1) !important; border: 1px solid rgba(255, 255, 255, 0.2) !important; color: #ffffff !important; transition: all 0.3s; padding-left: 2.8rem !important; }
     .glass-input:focus { background: rgba(255, 255, 255, 0.2) !important; border-color: #10b981 !important; box-shadow: 0 0 15px rgba(16, 185, 129, 0.3) !important; }
     .glass-input::placeholder { color: rgba(255, 255, 255, 0.6); }
+    .glass-input-pw { padding-right: 2.5rem !important; } /* Chừa chỗ cho con mắt */
+    
     .input-icon-wrapper { position: relative; }
     .input-icon { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: rgba(255, 255, 255, 0.6); pointer-events: none; }
     
+    /* Nút con mắt mật khẩu */
+    .toggle-password { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); color: rgba(255, 255, 255, 0.6); cursor: pointer; z-index: 10; display: flex; align-items: center; justify-content: center; transition: color 0.3s; }
+    .toggle-password:hover { color: #10b981; }
+
     .btn-outline-glass { color: rgba(255, 255, 255, 0.7); border: 1px solid rgba(255, 255, 255, 0.3); transition: all 0.3s ease; }
     .btn-check:checked + .btn-outline-glass { background: rgba(16, 185, 129, 0.8); color: white; border-color: #10b981; box-shadow: 0 0 15px rgba(16, 185, 129, 0.4); }
 
@@ -146,19 +147,34 @@ include 'header.php';
                 <input type="text" name="ho_ten" class="form-control glass-input py-2 rounded-pill" placeholder="Họ và tên của bạn..." required>
             </div>
             
+            <!-- ĐÃ TÁCH RIÊNG 2 Ô EMAIL VÀ SỐ ĐIỆN THOẠI -->
             <div class="mb-3 input-icon-wrapper">
                 <i data-lucide="mail" class="input-icon" style="width: 18px;"></i>
-                <input type="text" name="tai_khoan" class="form-control glass-input py-2 rounded-pill" placeholder="Tên đăng nhập (SĐT hoặc Email)..." required>
+                <input type="email" name="email_dk" class="form-control glass-input py-2 rounded-pill" placeholder="Địa chỉ Email..." required>
+            </div>
+
+            <div class="mb-3 input-icon-wrapper">
+                <i data-lucide="phone" class="input-icon" style="width: 18px;"></i>
+                <input type="text" name="sdt_dk" class="form-control glass-input py-2 rounded-pill" placeholder="Số điện thoại..." required>
             </div>
             
+            <!-- Ô NHẬP MẬT KHẨU CÓ ICON CON MẮT -->
             <div class="mb-3 input-icon-wrapper">
                 <i data-lucide="lock" class="input-icon" style="width: 18px;"></i>
-                <input type="password" name="mat_khau" class="form-control glass-input py-2 rounded-pill" placeholder="Mật khẩu..." required>
+                <input type="password" name="mat_khau" id="input_mk1" class="form-control glass-input glass-input-pw py-2 rounded-pill" placeholder="Mật khẩu..." required>
+                <div class="toggle-password" onclick="togglePass('input_mk1', 'eye1', 'eye-off1')">
+                    <i data-lucide="eye" id="eye1" style="width: 18px;"></i>
+                    <i data-lucide="eye-off" id="eye-off1" style="width: 18px; display: none;"></i>
+                </div>
             </div>
 
             <div class="mb-3 input-icon-wrapper">
                 <i data-lucide="check-circle" class="input-icon" style="width: 18px;"></i>
-                <input type="password" name="xac_nhan_mk" class="form-control glass-input py-2 rounded-pill" placeholder="Xác nhận lại mật khẩu..." required>
+                <input type="password" name="xac_nhan_mk" id="input_mk2" class="form-control glass-input glass-input-pw py-2 rounded-pill" placeholder="Xác nhận lại mật khẩu..." required>
+                <div class="toggle-password" onclick="togglePass('input_mk2', 'eye2', 'eye-off2')">
+                    <i data-lucide="eye" id="eye2" style="width: 18px;"></i>
+                    <i data-lucide="eye-off" id="eye-off2" style="width: 18px; display: none;"></i>
+                </div>
             </div>
 
             <!-- ===== KHU VỰC THÔNG TIN DÀNH RIÊNG CHO CHỦ VƯỜN ===== -->
@@ -176,14 +192,7 @@ include 'header.php';
                         <div class="cv-label">Địa chỉ vườn (Tỉnh, Huyện, Xã)</div>
                         <input type="text" name="dia_chi" id="cv_dc" class="form-control glass-input glass-input-sm py-2 rounded-3" placeholder="VD: Thôn 1, Xã Tà Nung, TP Đà Lạt, Lâm Đồng">
                     </div>
-                    <div class="col-md-6">
-                        <div class="cv-label">Số điện thoại liên hệ</div>
-                        <input type="text" name="cv_sdt" id="cv_sdt" class="form-control glass-input glass-input-sm py-2 rounded-3" placeholder="SĐT gọi xác minh">
-                    </div>
-                    <div class="col-md-6">
-                        <div class="cv-label">Email liên hệ</div>
-                        <input type="email" name="cv_email" id="cv_email" class="form-control glass-input glass-input-sm py-2 rounded-3" placeholder="Email nhận thông báo">
-                    </div>
+                    <!-- Đã lược bỏ 2 ô cv_sdt và cv_email vì đã thu thập ở trên -->
                     <div class="col-md-6">
                         <div class="cv-label">Số CCCD / CMND</div>
                         <input type="text" name="cccd" id="cv_cccd" class="form-control glass-input glass-input-sm py-2 rounded-3" placeholder="Nhập số CCCD">
@@ -194,7 +203,7 @@ include 'header.php';
                     </div>
                 </div>
                 <div class="mt-3 text-light small opacity-75 text-center">
-                    <i data-lucide="shield-check" class="d-inline mb-1" style="width: 14px;"></i> Thông tin của bạn được bảo mật và chỉ dùng để Admin duyệt tài khoản.
+                    <i data-lucide="shield-check" class="d-inline mb-1" style="width: 14px;"></i> Thông tin pháp lý được bảo mật tuyệt đối.
                 </div>
             </div>
             <!-- =================================================== -->
@@ -212,22 +221,39 @@ include 'header.php';
 </div>
 
 <script>
-    // JS Ẩn/Hiện form Chủ Vườn
+    // Hàm xử lý Bật/Tắt con mắt mật khẩu
+    function togglePass(inputId, eyeId, eyeOffId) {
+        const input = document.getElementById(inputId);
+        const eye = document.getElementById(eyeId);
+        const eyeOff = document.getElementById(eyeOffId);
+        
+        if (input.type === "password") {
+            input.type = "text";
+            eye.style.display = 'none';
+            eyeOff.style.display = 'inline-block';
+        } else {
+            input.type = "password";
+            eye.style.display = 'inline-block';
+            eyeOff.style.display = 'none';
+        }
+    }
+
+    // Hàm Ẩn/Hiện form Chủ Vườn
     function toggleChuVuonFields() {
         var isChuVuon = document.getElementById('roleChuVuon').checked;
         var chuVuonFields = document.getElementById('chuVuonFields');
         var mainPanel = document.getElementById('mainPanel');
         
-        // Mảng các ô input cần bắt buộc nhập khi là Chủ vườn
-        var requiredInputs = ['cv_ten', 'cv_dc', 'cv_sdt', 'cv_email', 'cv_cccd', 'cv_anh'];
+        // Mảng các ô input bắt buộc nhập khi là Chủ vườn (đã lược bỏ email/sdt)
+        var requiredInputs = ['cv_ten', 'cv_dc', 'cv_cccd', 'cv_anh'];
 
         if (isChuVuon) {
             chuVuonFields.style.display = 'block';
-            mainPanel.style.maxWidth = '650px'; // Nới rộng panel ra một chút cho đẹp
+            mainPanel.style.maxWidth = '650px'; 
             requiredInputs.forEach(id => document.getElementById(id).required = true);
         } else {
             chuVuonFields.style.display = 'none';
-            mainPanel.style.maxWidth = '550px'; // Thu lại như cũ
+            mainPanel.style.maxWidth = '550px'; 
             requiredInputs.forEach(id => document.getElementById(id).required = false);
         }
     }

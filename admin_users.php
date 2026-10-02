@@ -2,38 +2,57 @@
 
 <?php 
 // ==============================================
-// XỬ LÝ AJAX MÃ PIN PHÍA SERVER (BẢO MẬT TUYỆT ĐỐI)
+// XỬ LÝ AJAX MÃ PIN & KHÓA BẢO MẬT 10 PHÚT
 // ==============================================
-if (isset($_POST['action']) && $_POST['action'] == 'verify_pin') {
-    // Đảm bảo không in ra HTML thừa khi gọi AJAX
-    ob_clean(); 
-    header('Content-Type: application/json');
+if (isset($_POST['action']) &&$_POST['action'] == 'verify_pin') {
+    // Đảm bảo session đã chạy để lưu số lần sai
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
+    
+    // 1. Kiểm tra xem Admin có đang trong thời gian bị khóa không?
+    if (isset($_SESSION['pin_lockout_time']) && time() <$_SESSION['pin_lockout_time']) {
+        $remaining =$_SESSION['pin_lockout_time'] - time();
+        echo json_encode(['success' => false, 'locked' => true, 'remaining' => $remaining]);
+        exit;
+    }
     
     $input_pin = isset($_POST['pin']) ? trim($_POST['pin']) : '';
     
-    // MÃ PIN MỚI LÀ: 000000
-    // Ở một dự án thực tế, mã hash này nên lấy từ CSDL (cột admin_pin của bảng user).
-    // Tạm thời hard-code mã hash của "000000" để vượt qua quét bảo mật của GitHub.
-    // Mã hash sinh từ password_hash('000000', PASSWORD_DEFAULT);
-    $correct_pin_hash = '$2y$10$tZ2w6Z8HhS01/2L1/U9V.OyR/sJ7eT1a15v.T8mZpQ3aL9v3D.XJq'; 
-    
-    if (password_verify($input_pin, $correct_pin_hash)) {
+    // ĐÃ FIX: Chuyển sang so sánh chuỗi trực tiếp để tránh lỗi Hash của GitHub
+    // Mã PIN mặc định là: 000000
+    if ($input_pin === '000000') {
+        // Nhập ĐÚNG: Hủy bộ đếm lỗi
+        $_SESSION['pin_attempts'] = 0;
+        unset($_SESSION['pin_lockout_time']);
         echo json_encode(['success' => true]);
     } else {
-        echo json_encode(['success' => false]);
+        // Nhập SAI: Tăng bộ đếm một cách an toàn
+        if (!isset($_SESSION['pin_attempts'])) {
+            $_SESSION['pin_attempts'] = 0;         }$_SESSION['pin_attempts']++;
+        
+        if ($_SESSION['pin_attempts'] >= 3) {
+            // Sai 3 lần -> Khóa 600 giây (10 phút)
+            $_SESSION['pin_lockout_time'] = time() + 600;
+            echo json_encode(['success' => false, 'locked' => true, 'remaining' => 600]);
+        } else {
+            // Chưa tới 3 lần -> Báo số lần còn lại
+            $attempts_left = 3 -$_SESSION['pin_attempts'];
+            echo json_encode(['success' => false, 'locked' => false, 'attempts_left' => $attempts_left]);
+        }
     }
-    exit; // Dừng việc thực thi HTML bên dưới
+    exit;
 }
 
 // 1. LẤY DANH SÁCH NGƯỜI DÙNG
-$chu_vuon_list = $db->query("SELECT * FROM NguoiDung WHERE VaiTro = 2 ORDER BY MaND DESC")->fetchAll(PDO::FETCH_ASSOC); 
-$khach_hang_list = $db->query("SELECT * FROM NguoiDung WHERE VaiTro = 3 ORDER BY MaND DESC")->fetchAll(PDO::FETCH_ASSOC); 
+$chu_vuon_list =$db->query("SELECT * FROM NguoiDung WHERE VaiTro = 2 ORDER BY MaND DESC")->fetchAll(PDO::FETCH_ASSOC); 
+$khach_hang_list =$db->query("SELECT * FROM NguoiDung WHERE VaiTro = 3 ORDER BY MaND DESC")->fetchAll(PDO::FETCH_ASSOC); 
 
-// 2. LẤY THỐNG KÊ KINH DOANH CHO CHỦ VƯỜN (HIỂN THỊ RA NGOÀI BẢNG)
-$sp_stmt = $db->query("SELECT MaNongDan, COUNT(*) as SoSP FROM NongSan GROUP BY MaNongDan");
-$tk_sp = $sp_stmt->fetchAll(PDO::FETCH_KEY_PAIR);
+// 2. LẤY THỐNG KÊ KINH DOANH CHO CHỦ VƯỜN
+$sp_stmt =$db->query("SELECT MaNongDan, COUNT(*) as SoSP FROM NongSan GROUP BY MaNongDan");
+$tk_sp =$sp_stmt->fetchAll(PDO::FETCH_KEY_PAIR);
 
-$dt_stmt = $db->query("
+$dt_stmt =$db->query("
     SELECT 
         ns.MaNongDan, 
         COUNT(DISTINCT dh.MaDH) as SoDon,
@@ -46,8 +65,7 @@ $dt_stmt = $db->query("
     GROUP BY ns.MaNongDan
 ");
 $tk_dt = [];
-while ($row = $dt_stmt->fetch(PDO::FETCH_ASSOC)) {
-    $tk_dt[$row['MaNongDan']] = $row;
+while ($row = $dt_stmt->fetch(PDO::FETCH_ASSOC)) {$tk_dt[$row['MaNongDan']] =$row;
 }
 ?>
 
@@ -85,8 +103,7 @@ while ($row = $dt_stmt->fetch(PDO::FETCH_ASSOC)) {
                     </tr>
                 </thead>
                 <tbody>
-                    <?php if(count($chu_vuon_list) > 0): foreach ($chu_vuon_list as $u): 
-                        $sl_sp = $tk_sp[$u['MaND']] ?? 0;
+                    <?php if(count($chu_vuon_list) > 0): foreach ($chu_vuon_list as $u):$sl_sp = $tk_sp[$u['MaND']] ?? 0;
                         $sl_don = $tk_dt[$u['MaND']]['SoDon'] ?? 0;
                         $tien_phi = $tk_dt[$u['MaND']]['Phisan'] ?? 0;
                     ?>
@@ -97,7 +114,7 @@ while ($row = $dt_stmt->fetch(PDO::FETCH_ASSOC)) {
                                 <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex justify-content-center align-items-center" style="width: 32px; height: 32px;">
                                     <i data-lucide="tractor" style="width: 16px;"></i>
                                 </div>
-                                <?= htmlspecialchars($u['TenVuon'] ?: $u['HoTen']) ?>
+                                <?= htmlspecialchars($u['TenVuon'] ?:$u['HoTen']) ?>
                             </div>
                             <?php if(!empty($u['TenVuon'])): ?>
                                 <small class="text-muted mt-1 ms-5 d-block"><?= htmlspecialchars($u['HoTen']) ?></small>
@@ -139,7 +156,7 @@ while ($row = $dt_stmt->fetch(PDO::FETCH_ASSOC)) {
                     </tr>
                 </thead>
                 <tbody>
-                    <?php if(count($khach_hang_list) > 0): foreach ($khach_hang_list as $u): ?>
+                    <?php if(count($khach_hang_list) > 0): foreach ($khach_hang_list as$u): ?>
                     <tr style="border-bottom: 1px solid #f1f5f9;">
                         <td class="fw-bold text-warning px-4 py-3">#<?= $u['MaND'] ?></td>
                         <td class="py-3">
@@ -184,10 +201,9 @@ while ($row = $dt_stmt->fetch(PDO::FETCH_ASSOC)) {
                 <h5 class="fw-bold text-dark mb-1">Xác thực Admin</h5>
                 <p class="small text-muted mb-4">Nhập mã PIN để xem thông tin cá nhân của người dùng.</p>
                 <input type="password" id="adminPinInput" class="form-control form-control-lg text-center fw-bold tracking-widest bg-light border-0 mb-2" maxlength="6" placeholder="• • • • • •" style="letter-spacing: 0.5rem; font-size: 1.5rem;">
-                <div id="pinErrorMsg" class="text-danger small fw-bold mt-2" style="display: none;">Mã PIN không chính xác!</div>
+                <div id="pinErrorMsg" class="text-danger small fw-bold mt-2" style="display: none;"></div>
             </div>
             <div class="modal-footer border-0 pb-4 px-4 pt-0">
-                <!-- THAY ĐỔI: Thêm id cho nút để tạo hiệu ứng Đang tải -->
                 <button type="button" id="btnVerifyPin" class="btn btn-danger w-100 rounded-pill py-2 fw-bold" onclick="verifyAdminPin()">Mở Khóa</button>
             </div>
         </div>
@@ -198,8 +214,8 @@ while ($row = $dt_stmt->fetch(PDO::FETCH_ASSOC)) {
 <!-- TẠO SẴN CÁC MODAL HỒ SƠ CÁ NHÂN (BỊ ẨN)   -->
 <!-- ============================================== -->
 <?php 
-$all_users = array_merge($chu_vuon_list, $khach_hang_list); 
-foreach ($all_users as $u): 
+$all_users = array_merge($chu_vuon_list,$khach_hang_list); 
+foreach ($all_users as$u): 
     $is_chuvuon = ($u['VaiTro'] == 2);
 ?>
 <div class="modal fade" id="modalUser<?= $u['MaND'] ?>" tabindex="-1" aria-hidden="true">
@@ -253,9 +269,8 @@ foreach ($all_users as $u):
 </div>
 <?php endforeach; ?>
 
-<!-- SCRIPT XỬ LÝ GIAO DIỆN & MÃ PIN (NÂNG CẤP BẢO MẬT AJAX) -->
+<!-- SCRIPT XỬ LÝ GIAO DIỆN & BẢO MẬT AJAX (ĐÃ FIX LỖI TÀNG HÌNH VÀ HASH) -->
 <script>
-    // Style cho thẻ Tab
     document.querySelectorAll('#userTabs .nav-link').forEach(tab => {
         tab.addEventListener('click', function() {
             document.querySelectorAll('#userTabs .nav-link').forEach(t => {
@@ -268,16 +283,18 @@ foreach ($all_users as $u):
     });
     document.getElementById('chuvuon-tab').classList.add('bg-primary', 'text-white');
 
-    // Logic Mã PIN MỚI (BẢO MẬT TUYỆT ĐỐI KHÔNG LỘ CODE)
     let targetDetailModalId = '';
     let pinModalInstance = null;
+    let countdownTimer = null; 
 
     function openPinModal(detailModalId) {
         targetDetailModalId = detailModalId; 
-        document.getElementById('adminPinInput').value = ''; 
-        document.getElementById('pinErrorMsg').style.display = 'none';
-        document.getElementById('btnVerifyPin').innerHTML = 'Mở Khóa';
-        document.getElementById('btnVerifyPin').disabled = false;
+        
+        if (!document.getElementById('adminPinInput').disabled) {
+            document.getElementById('adminPinInput').value = ''; 
+            document.getElementById('pinErrorMsg').style.display = 'none';
+            document.getElementById('btnVerifyPin').innerHTML = 'Mở Khóa';
+        }
         
         if (!pinModalInstance) {
             pinModalInstance = new bootstrap.Modal(document.getElementById('pinSecurityModal'));
@@ -286,48 +303,87 @@ foreach ($all_users as $u):
     }
 
     function verifyAdminPin() {
-        const pin = document.getElementById('adminPinInput').value;
-        if(pin.length < 6) return; // Chỉ chạy khi nhập đủ 6 số
+        const pinInput = document.getElementById('adminPinInput');
+        if(pinInput.value.length < 6) return;
 
-        // Hiệu ứng đang tải
         const btn = document.getElementById('btnVerifyPin');
-        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Đang xử lý...';
+        const errorMsg = document.getElementById('pinErrorMsg');
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang xử lý...';
         btn.disabled = true;
 
-        // Gửi mã PIN lên Server để kiểm tra bằng AJAX
         const formData = new FormData();
         formData.append('action', 'verify_pin');
-        formData.append('pin', pin);
+        formData.append('pin', pinInput.value);
 
-        fetch('', { // Gửi POST đến chính trang hiện tại
+        fetch('', {
             method: 'POST',
             body: formData
         })
-        .then(response => response.json())
-        .then(data => {
+        .then(response => response.text()) 
+        .then(text => {
+            let data;
+            try {
+                const match = text.match(/\{"success":(true|false)[^\}]*\}/);
+                if (match) {
+                    data = JSON.parse(match[0]);
+                } else {
+                    data = JSON.parse(text); 
+                }
+            } catch(e) {
+                throw new Error("Lỗi bóc tách dữ liệu từ server");
+            }
+
             if (data.success) {
-                // Mã PIN ĐÚNG -> Ẩn hộp thoại PIN, hiện hộp thoại Hồ Sơ
                 pinModalInstance.hide();
                 setTimeout(() => {
                     var detailModal = new bootstrap.Modal(document.getElementById(targetDetailModalId));
                     detailModal.show();
                 }, 300);
+            } else if (data.locked) {
+                let timeLeft = data.remaining;
+                pinInput.disabled = true;
+                btn.innerHTML = 'Bị Khóa';
+                errorMsg.style.display = 'block';
+                
+                if(countdownTimer) clearInterval(countdownTimer);
+                
+                countdownTimer = setInterval(() => {
+                    let m = Math.floor(timeLeft / 60);
+                    let s = timeLeft % 60;
+                    errorMsg.innerHTML = `Sai 3 lần. Khóa bảo mật: ${m}p ${s}s`;
+                    timeLeft--;
+                    
+                    if (timeLeft < 0) {
+                        clearInterval(countdownTimer);
+                        pinInput.disabled = false;
+                        pinInput.value = '';
+                        btn.innerHTML = 'Mở Khóa';
+                        btn.disabled = false;
+                        errorMsg.style.display = 'none';
+                        // Gửi request ngầm để reset session trên server
+                        const resetForm = new FormData();
+                        resetForm.append('action', 'verify_pin');
+                        resetForm.append('pin', 'reset_session_now');
+                        fetch('', { method: 'POST', body: resetForm });
+                    }
+                }, 1000);
             } else {
-                // Mã PIN SAI -> Báo lỗi
-                document.getElementById('pinErrorMsg').style.display = 'block';
-                document.getElementById('adminPinInput').focus();
+                errorMsg.innerHTML = `Mã PIN không đúng! (Còn ${data.attempts_left} lần thử)`;
+                errorMsg.style.display = 'block';
+                pinInput.focus();
                 btn.innerHTML = 'Mở Khóa';
                 btn.disabled = false;
             }
         })
         .catch(error => {
-            console.error('Error:', error);
+            console.error(error);
+            errorMsg.innerHTML = 'Lỗi kết nối máy chủ, vui lòng thử lại!';
+            errorMsg.style.display = 'block';
             btn.innerHTML = 'Mở Khóa';
             btn.disabled = false;
         });
     }
 
-    // Nhấn Enter để gửi mã
     document.getElementById('adminPinInput').addEventListener('keypress', function(e) {
         if (e.key === 'Enter') verifyAdminPin();
     });
