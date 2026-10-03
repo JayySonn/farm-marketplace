@@ -113,7 +113,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             ]);
             $ma_dh =$db->lastInsertId();
 
-            // 3.2 LƯU CHI TIẾT ĐƠN HÀNG (ĐÃ SỬA: TÍNH TIỀN SÀN BÙ NHÂN CHUẨN XÁC THEO SỐ LƯỢNG MUA)
+            // 3.2 LƯU CHI TIẾT ĐƠN HÀNG
             $tien_san_bu_1_sp =$is_flash_sale ? ($san_pham['GiaBan'] -$san_pham['GiaFlashSale']) : 0;
             $tong_tien_san_bu = $tien_san_bu_1_sp * $so_luong_mua; // Đã nhân với số lượng khách đặt
             
@@ -205,7 +205,8 @@ include 'header.php';
                             <div class="mb-2">
                                 <?php if($is_flash_sale): ?>
                                     <div class="fs-3 fw-bold text-danger"><?= number_format($gia_thuc_te, 0, ',', '.') ?>đ <span class="fs-6 text-light fw-normal">/ <?= htmlspecialchars($san_pham['DonViTinh']) ?></span></div>
-                                    <div class="text-muted text-decoration-line-through mt-1">Giá gốc: <?= number_format($san_pham['GiaBan'], 0, ',', '.') ?>đ</div>
+                                    <!-- ĐÃ SỬA LỖI MỜ CHỮ: Thay thế text-muted bằng text-white-50 -->
+                                    <div class="text-white-50 text-decoration-line-through mt-1">Giá gốc: <?= number_format($san_pham['GiaBan'], 0, ',', '.') ?>đ</div>
                                 <?php else: ?>
                                     <div class="fs-3 fw-bold text-success"><?= number_format($gia_thuc_te, 0, ',', '.') ?>đ <span class="fs-6 text-light fw-normal">/ <?= htmlspecialchars($san_pham['DonViTinh']) ?></span></div>
                                 <?php endif; ?>
@@ -245,7 +246,7 @@ include 'header.php';
                                 </div>
                             </div>
 
-                            <!-- KHUNG NHẬP MÃ GIẢM GIÁ (VOUCHER) ĐÂY RỒI! -->
+                            <!-- KHUNG NHẬP MÃ GIẢM GIÁ -->
                             <div class="mb-4 bg-light bg-opacity-10 p-3 rounded-4 border border-light border-opacity-25 shadow-sm">
                                 <label class="form-label text-white fw-bold small text-uppercase mb-2"><i data-lucide="ticket" style="width: 16px;" class="me-1 mb-1 text-warning"></i> Mã Khuyến Mãi (Nếu có)</label>
                                 <div class="input-group">

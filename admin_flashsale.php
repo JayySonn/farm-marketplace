@@ -19,18 +19,28 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         }
     }
     
-    // 2. Thêm sản phẩm vào Flash Sale (ĐÃ NÂNG CẤP HỖ TRỢ THÊM NHIỀU)
+    // 2. Thêm sản phẩm vào Flash Sale (ĐÃ NÂNG CẤP HỖ TRỢ BỘ LỌC GIÁ)
     elseif (isset($_POST['add_product_fs'])) {
         $gia_fs = intval($_POST['gia_fs']);
         $sl_km = intval($_POST['sl_km']);
         $loai_them = $_POST['loai_them']; // Lấy chế độ Single (Lẻ) hay Batch (Hàng loạt)
 
         $added_count = 0;
+        $skipped_price_count = 0; // Biến đếm số lượng SP bị bỏ qua do giá thấp
 
         if ($loai_them == 'single' && !empty($_POST['ma_ns'])) {
             try {
-                $db->prepare("INSERT INTO ChiTietFlashSale (MaFS, MaNS, GiaFlashSale, SoLuongKhuyenMai, DaBan) VALUES (?, ?, ?, ?, 0)")->execute([$ma_fs, $_POST['ma_ns'], $gia_fs, $sl_km]);
-                $thong_bao_fs = "<div class='alert alert-success'>Đã thêm 1 sản phẩm vào chương trình Sale!</div>";
+                // Kiểm tra giá gốc trước khi thêm (Cho chế độ lẻ)
+                $stmt_check = $db->prepare("SELECT GiaBan FROM NongSan WHERE MaNS = ?");
+                $stmt_check->execute([$_POST['ma_ns']]);
+                $sp = $stmt_check->fetch();
+                
+                if ($sp && $sp['GiaBan'] <= $gia_fs) {
+                    $thong_bao_fs = "<div class='alert alert-danger'>Lỗi: Giá Flash Sale (" . number_format($gia_fs, 0, ',', '.') . "đ) phải nhỏ hơn giá gốc của sản phẩm (" . number_format($sp['GiaBan'], 0, ',', '.') . "đ)!</div>";
+                } else {
+                    $db->prepare("INSERT INTO ChiTietFlashSale (MaFS, MaNS, GiaFlashSale, SoLuongKhuyenMai, DaBan) VALUES (?, ?, ?, ?, 0)")->execute([$ma_fs, $_POST['ma_ns'], $gia_fs, $sl_km]);
+                    $thong_bao_fs = "<div class='alert alert-success'>Đã thêm 1 sản phẩm vào chương trình Sale!</div>";
+                }
             } catch (PDOException $e) {
                 $thong_bao_fs = "<div class='alert alert-warning'>Sản phẩm này đã có trong danh sách Sale.</div>";
             }
@@ -38,16 +48,36 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             // Lặp qua mảng các ID sản phẩm được tick
             foreach ($_POST['ma_ns_arr'] as $ma_ns) {
                 try {
-                    $db->prepare("INSERT INTO ChiTietFlashSale (MaFS, MaNS, GiaFlashSale, SoLuongKhuyenMai, DaBan) VALUES (?, ?, ?, ?, 0)")->execute([$ma_fs, $ma_ns, $gia_fs, $sl_km]);
-                    $added_count++;
+                    // ĐÃ FIX LỖI: Kiểm tra giá gốc của từng sản phẩm trước khi thêm
+                    $stmt_check = $db->prepare("SELECT GiaBan FROM NongSan WHERE MaNS = ?");
+                    $stmt_check->execute([$ma_ns]);
+                    $sp = $stmt_check->fetch();
+                    
+                    if ($sp && $sp['GiaBan'] > $gia_fs) {
+                        // Chỉ thêm nếu giá gốc lớn hơn giá Flash Sale
+                        $db->prepare("INSERT INTO ChiTietFlashSale (MaFS, MaNS, GiaFlashSale, SoLuongKhuyenMai, DaBan) VALUES (?, ?, ?, ?, 0)")->execute([$ma_fs, $ma_ns, $gia_fs, $sl_km]);
+                        $added_count++;
+                    } else {
+                        // Bỏ qua nếu giá gốc nhỏ hơn hoặc bằng giá Flash Sale
+                        $skipped_price_count++;
+                    }
                 } catch (PDOException $e) {
                     // Nếu lỗi (do trùng lặp) thì bỏ qua sản phẩm đó, insert tiếp sản phẩm khác
                 }
             }
+            
             if ($added_count > 0) {
-                $thong_bao_fs = "<div class='alert alert-success'>Đã thêm hàng loạt $added_count sản phẩm vào Sale!</div>";
+                $msg = "Đã thêm hàng loạt $added_count sản phẩm vào Sale!";
+                if ($skipped_price_count > 0) {
+                    $msg .= "<br><small class='fw-medium'>(Hệ thống đã tự động bỏ qua $skipped_price_count sản phẩm do giá gốc thấp hơn hoặc bằng mức giá Sale " . number_format($gia_fs, 0, ',', '.') . "đ)</small>";
+                }
+                $thong_bao_fs = "<div class='alert alert-success'>$msg</div>";
             } else {
-                $thong_bao_fs = "<div class='alert alert-warning'>Các sản phẩm bạn chọn đều đã tồn tại trong đợt Sale này.</div>";
+                if ($skipped_price_count > 0) {
+                    $thong_bao_fs = "<div class='alert alert-danger'>Không có sản phẩm nào được thêm! (Do giá gốc của các sản phẩm bạn chọn đều thấp hơn hoặc bằng mức giá Sale " . number_format($gia_fs, 0, ',', '.') . "đ).</div>";
+                } else {
+                    $thong_bao_fs = "<div class='alert alert-warning'>Các sản phẩm bạn chọn đều đã tồn tại trong đợt Sale này.</div>";
+                }
             }
         } else {
             $thong_bao_fs = "<div class='alert alert-warning'>Vui lòng chọn ít nhất 1 sản phẩm!</div>";
