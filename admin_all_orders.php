@@ -14,7 +14,47 @@ $danh_sach_nha_vuon = $stmt_vendors->fetchAll(PDO::FETCH_ASSOC);
 $stmt_thang = $db->query("SELECT DISTINCT DATE_FORMAT(NgayDat, '%Y-%m') FROM DonHang ORDER BY 1 DESC");
 $danh_sach_thang = $stmt_thang->fetchAll(PDO::FETCH_COLUMN);
 
-// 3. XÂY DỰNG CÂU TRUY VẤN ĐỘNG DỰA VÀO BỘ LỌC
+// 3. XÂY DỰNG ĐIỀU KIỆN LỌC
+$where_sql = " WHERE 1=1 ";
+$params = [];
+
+if ($filter_nha_vuon !== '') {
+    $where_sql .= " AND ns.MaNongDan = :nha_vuon ";
+    $params[':nha_vuon'] = $filter_nha_vuon;
+}
+
+if ($filter_trang_thai !== '') {
+    $where_sql .= " AND dh.TrangThai = :trang_thai ";
+    $params[':trang_thai'] = $filter_trang_thai;
+}
+
+if ($filter_thang !== '') {
+    $where_sql .= " AND DATE_FORMAT(dh.NgayDat, '%Y-%m') = :thang ";
+    $params[':thang'] = $filter_thang;
+}
+
+// 4. THUẬT TOÁN PHÂN TRANG (PAGINATION)
+$limit = 10; // Số đơn hàng trên 1 trang
+// CHÚ Ý: Dùng biến 'p' thay vì 'page' để không xung đột với biến 'page' của Admin Layout
+$p = isset($_GET['p']) && is_numeric($_GET['p']) ? (int)$_GET['p'] : 1;
+if ($p <= 0) $p = 1;
+
+// 4.1 Đếm tổng số lượng bản ghi theo bộ lọc
+$count_query = "SELECT COUNT(*) FROM DonHang dh
+                JOIN NguoiDung nd_mua ON dh.MaNguoiMua = nd_mua.MaND
+                JOIN ChiTietDonHang ctdh ON dh.MaDH = ctdh.MaDH
+                JOIN NongSan ns ON ctdh.MaNS = ns.MaNS
+                JOIN NguoiDung nd_ban ON ns.MaNongDan = nd_ban.MaND " . $where_sql;
+$stmt_count = $db->prepare($count_query);
+$stmt_count->execute($params);
+$total_records = $stmt_count->fetchColumn();
+
+// 4.2 Tính toán OFFSET
+$total_pages = ceil($total_records / $limit);
+if ($p > $total_pages && $total_pages > 0) $p = $total_pages;
+$offset = ($p - 1) * $limit;
+
+// 5. TRUY VẤN LẤY DỮ LIỆU ĐÃ PHÂN TRANG
 $query = "SELECT dh.MaDH, dh.TongTien, dh.TrangThai, dh.NgayDat, dh.DiaChiGiaoHang, 
                  nd_mua.HoTen as TenKhachHang, nd_mua.SoDienThoai as SDTKhachHang,
                  ns.TenNS, ctdh.SoLuong, ns.DonViTinh, 
@@ -25,32 +65,27 @@ $query = "SELECT dh.MaDH, dh.TongTien, dh.TrangThai, dh.NgayDat, dh.DiaChiGiaoHa
           JOIN ChiTietDonHang ctdh ON dh.MaDH = ctdh.MaDH
           JOIN NongSan ns ON ctdh.MaNS = ns.MaNS
           JOIN NguoiDung nd_ban ON ns.MaNongDan = nd_ban.MaND
-          LEFT JOIN DanhMuc dm ON ns.MaDM = dm.MaDM
-          WHERE 1=1 "; // 1=1 Để dễ dàng nối thêm các điều kiện AND bên dưới
-
-$params = [];
-
-if ($filter_nha_vuon !== '') {
-    $query .= " AND ns.MaNongDan = :nha_vuon ";
-    $params[':nha_vuon'] = $filter_nha_vuon;
-}
-
-if ($filter_trang_thai !== '') {
-    $query .= " AND dh.TrangThai = :trang_thai ";
-    $params[':trang_thai'] = $filter_trang_thai;
-}
-
-// Lọc theo Tháng
-if ($filter_thang !== '') {
-    $query .= " AND DATE_FORMAT(dh.NgayDat, '%Y-%m') = :thang ";
-    $params[':thang'] = $filter_thang;
-}
-
-$query .= " ORDER BY dh.MaDH DESC"; // Đơn mới nhất xếp lên đầu
+          LEFT JOIN DanhMuc dm ON ns.MaDM = dm.MaDM 
+          $where_sql 
+          ORDER BY dh.MaDH DESC 
+          LIMIT :limit OFFSET :offset";
 
 $stmt = $db->prepare($query);
-$stmt->execute($params);
+// Bind các tham số bộ lọc
+foreach ($params as $key => $val) {
+    $stmt->bindValue($key, $val);
+}
+// Bind LIMIT và OFFSET phải là số nguyên (PARAM_INT)
+$stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+$stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+$stmt->execute();
 $danh_sach_don = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+// Chuẩn bị chuỗi URL cho các nút phân trang giữ nguyên bộ lọc
+$url_params = "&page=all_orders";
+if($filter_nha_vuon != '') $url_params .= "&nha_vuon=".urlencode($filter_nha_vuon);
+if($filter_trang_thai != '') $url_params .= "&trang_thai=".urlencode($filter_trang_thai);
+if($filter_thang != '') $url_params .= "&thang=".urlencode($filter_thang);
 
 // Hàm tính số ngày trôi qua so với hiện tại
 function soNgayQua($ngay_dat) {
@@ -72,12 +107,19 @@ function soNgayQua($ngay_dat) {
     
     @keyframes blinkWarning { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
     .warning-blink { animation: blinkWarning 1.5s infinite; }
+    
+    /* CSS PHÂN TRANG */
+    .pagination .page-link { color: #10b981; border: none; font-weight: 600; background-color: transparent; }
+    .pagination .page-item.active .page-link { background-color: #10b981; color: white; box-shadow: 0 4px 10px rgba(16, 185, 129, 0.3); }
+    .pagination .page-link:hover { background-color: rgba(16, 185, 129, 0.1); color: #059669; }
+    .pagination .page-item.disabled .page-link { color: #94a3b8; background: transparent; }
 </style>
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h2 class="fw-bold mb-0 text-dark">Theo Dõi Đơn Hàng Toàn Hệ Thống</h2>
     <div class="badge bg-success bg-opacity-10 text-success px-3 py-2 rounded-pill border border-success border-opacity-25">
-        Tổng: <b><?= count($danh_sach_don) ?></b> đơn hàng
+        <!-- Đã sửa: Hiển thị Tổng số đơn thực tế trên toàn DB, không phải số đơn trên 1 trang -->
+        Tổng: <b><?= number_format($total_records) ?></b> đơn hàng
     </div>
 </div>
 
@@ -126,6 +168,7 @@ function soNgayQua($ngay_dat) {
                     <option value="0" <?= $filter_trang_thai === '0' ? 'selected' : '' ?>>Chờ xác nhận</option>
                     <option value="1" <?= $filter_trang_thai === '1' ? 'selected' : '' ?>>Đang chuẩn bị</option>
                     <option value="2" <?= $filter_trang_thai === '2' ? 'selected' : '' ?>>Đang giao hàng</option>
+                    <option value="5" <?= $filter_trang_thai === '5' ? 'selected' : '' ?>>Khách chờ nhận (Gần tới)</option>
                     <option value="3" <?= $filter_trang_thai === '3' ? 'selected' : '' ?>>Đã hoàn thành</option>
                     <option value="4" <?= $filter_trang_thai === '4' ? 'selected' : '' ?>>Đã hủy</option>
                 </select>
@@ -166,8 +209,9 @@ function soNgayQua($ngay_dat) {
                     // Tính thời gian trễ nải
                     $so_ngay_cho = soNgayQua($don['NgayDat']);
                     $canh_bao_tre = false;
-                    if (in_array($don['TrangThai'], [1, 2]) && $so_ngay_cho >= 3) {
-                        $canh_bao_tre = true; // Bật cờ cảnh báo nếu đang chuẩn bị/giao mà quá 3 ngày
+                    // Bật cờ cảnh báo nếu đang chuẩn bị/giao/gần tới mà quá 3 ngày
+                    if (in_array($don['TrangThai'], [1, 2, 5]) && $so_ngay_cho >= 3) {
+                        $canh_bao_tre = true; 
                     }
                 ?>
                 <tr>
@@ -231,6 +275,8 @@ function soNgayQua($ngay_dat) {
                             <span class="badge badge-status bg-info bg-opacity-10 text-info border border-info border-opacity-50 mb-1">Đang Chuẩn Bị</span>
                         <?php elseif ($don['TrangThai'] == 2): ?>
                             <span class="badge badge-status bg-primary bg-opacity-10 text-primary border border-primary border-opacity-50 mb-1">Đang Giao Hàng</span>
+                        <?php elseif ($don['TrangThai'] == 5): ?>
+                            <span class="badge badge-status bg-danger text-white border border-danger mb-1 shadow-sm"><i data-lucide="bell" style="width:12px;"></i> Khách Chuẩn Bị Nhận</span>
                         <?php elseif ($don['TrangThai'] == 3): ?>
                             <span class="badge badge-status bg-success bg-opacity-10 text-success border border-success border-opacity-50">Đã Hoàn Thành</span>
                         <?php elseif ($don['TrangThai'] == 4): ?>
@@ -247,6 +293,31 @@ function soNgayQua($ngay_dat) {
             </tbody>
         </table>
     </div>
+    
+    <!-- GIAO DIỆN PHÂN TRANG CHO BẢNG ADMIN -->
+    <?php if ($total_pages > 1): ?>
+        <nav aria-label="Page navigation" class="mt-4 pt-3 border-top w-100">
+            <ul class="pagination justify-content-end mb-0">
+                <li class="page-item <?= ($p <= 1) ? 'disabled' : '' ?>">
+                    <a class="page-link rounded-pill px-4 me-2 shadow-sm" href="?<?= $url_params ?>&p=<?= $p - 1 ?>">Trước</a>
+                </li>
+                <?php for($i = 1; $i <= $total_pages; $i++): ?>
+                    <!-- Rút gọn trang nếu quá nhiều (chỉ hiển thị 5 trang gần nhất) -->
+                    <?php if($i == 1 || $i == $total_pages || ($i >= $p - 2 && $i <= $p + 2)): ?>
+                        <li class="page-item <?= ($p == $i) ? 'active' : '' ?>">
+                            <a class="page-link rounded-circle mx-1 shadow-sm d-flex justify-content-center align-items-center" style="width: 40px; height: 40px;" href="?<?= $url_params ?>&p=<?= $i ?>"><?= $i ?></a>
+                        </li>
+                    <?php elseif($i == $p - 3 || $i == $p + 3): ?>
+                        <li class="page-item disabled"><span class="page-link border-0">...</span></li>
+                    <?php endif; ?>
+                <?php endfor; ?>
+                <li class="page-item <?= ($p >= $total_pages) ? 'disabled' : '' ?>">
+                    <a class="page-link rounded-pill px-4 ms-2 shadow-sm" href="?<?= $url_params ?>&p=<?= $p + 1 ?>">Sau</a>
+                </li>
+            </ul>
+        </nav>
+    <?php endif; ?>
+
     <?php else: ?>
         <div class="text-center py-5">
             <div class="bg-light rounded-circle d-inline-flex p-4 mb-3">

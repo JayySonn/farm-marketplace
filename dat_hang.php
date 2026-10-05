@@ -58,12 +58,13 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $ten_nguoi_nhan = trim($_POST['ten_nguoi_nhan']); 
     $sdt_nguoi_nhan = trim($_POST['sdt_nguoi_nhan']); 
     $dia_chi_giao = trim($_POST['dia_chi']);
-    $pttt = $_POST['pttt'];
+    // Đổi value select cho chuẩn mô hình VNPay
+    $pttt = $_POST['pttt']; 
     
     // Tính tổng tiền gốc (Dựa trên giá thực tế)
     $tong_tien_goc = $so_luong_mua * $gia_thuc_te;
 
-    // --- KIỂM TRA MÃ GIẢM GIÁ (BACK-END CHỐNG HACK) ---
+    // --- KIỂM TRA MÃ GIẢM GIÁ ---
     $ma_giam_gia = isset($_POST['ma_giam_gia_hidden']) ? strtoupper(trim($_POST['ma_giam_gia_hidden'])) : null;
     $so_tien_giam = 0;
 
@@ -85,7 +86,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     }
     
     $tong_tien_thanh_toan = $tong_tien_goc - $so_tien_giam;
-    // ----------------------------------------------------
 
     if (!$cho_phep_le && floor($so_luong_mua) != $so_luong_mua) {
         $thong_bao = "<div class='alert alert-warning bg-warning bg-opacity-25 text-white border-0 rounded-4'><i data-lucide='alert-triangle' class='me-2 d-inline'></i> Sản phẩm tính theo '{$san_pham['DonViTinh']}' không thể mua số lượng lẻ!</div>";
@@ -97,16 +97,17 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         try {
             $db->beginTransaction();
 
-            // 3.1 LƯU ĐƠN HÀNG (Bao gồm cả mã Voucher và số tiền được giảm)
-            $query_dh = "INSERT INTO DonHang (MaNguoiMua, TongTien, PhuongThucThanhToan, DiaChiGiaoHang, TrangThai, CodeGiamGia, SoTienDuocGiam) 
-                         VALUES (:ma_nguoi_mua, :tong_tien, :pttt, :dia_chi, 0, :code, :tien_giam)";
+            // 3.1 LƯU ĐƠN HÀNG (Lưu ý cột TrangThaiThanhToan mặc định là 0 - Chưa thanh toán)
+            // Nếu là VNPay, trạng thái sẽ được update sau ở file return
+            $query_dh = "INSERT INTO DonHang (MaNguoiMua, TongTien, PhuongThucThanhToan, DiaChiGiaoHang, TrangThai, TrangThaiThanhToan, CodeGiamGia, SoTienDuocGiam) 
+                         VALUES (:ma_nguoi_mua, :tong_tien, :pttt, :dia_chi, 0, 0, :code, :tien_giam)";
             $stmt_dh = $db->prepare($query_dh);
             $dia_chi_gop = "Người nhận: " . $ten_nguoi_nhan . " | SĐT: " . $sdt_nguoi_nhan . " | ĐC: " . $dia_chi_giao;
             
             $stmt_dh->execute([
                 ':ma_nguoi_mua' => $ma_nguoi_mua,
                 ':tong_tien' => $tong_tien_thanh_toan,
-                ':pttt' => $pttt,
+                ':pttt' => ($pttt == 'VNPAY' ? 'Thanh toán VNPay' : 'Thanh toán khi nhận hàng (COD)'),
                 ':dia_chi' => $dia_chi_gop,
                 ':code' => $ma_giam_gia,
                 ':tien_giam' => $so_tien_giam
@@ -115,10 +116,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
             // 3.2 LƯU CHI TIẾT ĐƠN HÀNG
             $tien_san_bu_1_sp =$is_flash_sale ? ($san_pham['GiaBan'] -$san_pham['GiaFlashSale']) : 0;
-            $tong_tien_san_bu = $tien_san_bu_1_sp * $so_luong_mua; // Đã nhân với số lượng khách đặt
+            $tong_tien_san_bu = $tien_san_bu_1_sp * $so_luong_mua;
             
             $query_ct = "INSERT INTO ChiTietDonHang (MaDH, MaNS, SoLuong, DonGia, `TienSànBù`) VALUES (:ma_dh, :ma_ns, :so_luong, :don_gia, :tien_san_bu)";
-            $stmt_ct =$db->prepare($query_ct);$stmt_ct->execute([
+            $stmt_ct =$db->prepare($query_ct);
+            $stmt_ct->execute([
                 ':ma_dh' => $ma_dh, 
                 ':ma_ns' => $ma_ns, 
                 ':so_luong' => $so_luong_mua, 
@@ -126,33 +128,41 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 ':tien_san_bu' => $tong_tien_san_bu
             ]);
 
-            // 3.3 Trừ tồn kho Nông sản
+            // 3.3 Trừ tồn kho & Voucher
             $db->prepare("UPDATE NongSan SET SoLuongTon = SoLuongTon - ? WHERE MaNS = ?")->execute([$so_luong_mua,$ma_ns]);
-            
-            // 3.4 Trừ 1 lượt dùng của Voucher (nếu có dùng)
             if ($ma_giam_gia) {
                 $db->prepare("UPDATE MaGiamGia SET SoLuong = SoLuong - 1 WHERE MaCode = ?")->execute([$ma_giam_gia]);
             }
-            
-            // 3.5 Tăng số lượng Đã bán trong Flash Sale (Nếu có Flash Sale)
             if ($is_flash_sale) {
                 $db->prepare("UPDATE ChiTietFlashSale SET DaBan = DaBan + ? WHERE MaNS = ? AND MaFS = ?")->execute([$so_luong_mua, $ma_ns,$san_pham['MaFS']]);
             }
-
-            if (isset($_POST['luu_dia_chi']) &&$_POST['luu_dia_chi'] == 1) {
+            if (isset($_POST['luu_dia_chi']) && $_POST['luu_dia_chi'] == 1) {
                 try {
                     $db->prepare("UPDATE NguoiDung SET SoDienThoai = ?, DiaChi = ? WHERE MaND = ?")->execute([$sdt_nguoi_nhan, $dia_chi_giao,$ma_nguoi_mua]);
                 } catch (PDOException $e) { } 
             }
 
-            $db->commit();$dat_hang_thanh_cong = true;
-            $thong_bao = "<div class='alert alert-success bg-success bg-opacity-25 text-white border-0 rounded-4 p-4 text-center'>
-                            <i data-lucide='check-circle-2' class='text-success mb-3' style='width: 48px; height: 48px;'></i>
-                            <h4 class='fw-bold'>Đặt Hàng Thành Công!</h4>
-                            <p class='mb-4 text-light'>Đơn hàng của bạn đã được gửi đến nhà vườn và đang chờ xác nhận.</p>
-                            <a href='lich_su_mua_hang.php' class='btn btn-success rounded-pill px-4 fw-bold'>Xem đơn mua</a>
-                          </div>";
+            $db->commit();
             $san_pham['SoLuongTon'] -=$so_luong_mua;
+
+            // ==========================================
+            // LOGIC CHUYỂN HƯỚNG DỰA THEO PHƯƠNG THỨC TT
+            // ==========================================
+            if ($pttt == 'VNPAY') {
+                // Nếu chọn VNPay -> Chuyển hướng tới cổng VNPay (vnpay_create_payment.php)
+                // Cần truyền qua biến GET mã đơn hàng và tổng tiền
+                echo "<script>window.location.href='vnpay_create_payment.php?order_id={$ma_dh}&amount={$tong_tien_thanh_toan}';</script>";
+                exit();
+            } else {
+                // Nếu COD -> Hiển thị thành công như cũ
+                $dat_hang_thanh_cong = true;
+                $thong_bao = "<div class='alert alert-success bg-success bg-opacity-25 text-white border-0 rounded-4 p-4 text-center'>
+                                <i data-lucide='check-circle-2' class='text-success mb-3' style='width: 48px; height: 48px;'></i>
+                                <h4 class='fw-bold'>Đặt Hàng COD Thành Công!</h4>
+                                <p class='mb-4 text-light'>Đơn hàng của bạn đã được gửi đến nhà vườn. Hãy chuẩn bị tiền mặt khi nhận hàng nhé.</p>
+                                <a href='lich_su_mua_hang.php' class='btn btn-success rounded-pill px-4 fw-bold'>Xem đơn mua</a>
+                              </div>";
+            }
 
         } catch (Exception $e) {
             $db->rollBack();$thong_bao = "<div class='alert alert-danger bg-danger bg-opacity-25 text-white border-0 rounded-4'><i data-lucide='alert-triangle' class='me-2 d-inline'></i> Lỗi xử lý: " . $e->getMessage() . "</div>";
@@ -205,7 +215,6 @@ include 'header.php';
                             <div class="mb-2">
                                 <?php if($is_flash_sale): ?>
                                     <div class="fs-3 fw-bold text-danger"><?= number_format($gia_thuc_te, 0, ',', '.') ?>đ <span class="fs-6 text-light fw-normal">/ <?= htmlspecialchars($san_pham['DonViTinh']) ?></span></div>
-                                    <!-- ĐÃ SỬA LỖI MỜ CHỮ: Thay thế text-muted bằng text-white-50 -->
                                     <div class="text-white-50 text-decoration-line-through mt-1">Giá gốc: <?= number_format($san_pham['GiaBan'], 0, ',', '.') ?>đ</div>
                                 <?php else: ?>
                                     <div class="fs-3 fw-bold text-success"><?= number_format($gia_thuc_te, 0, ',', '.') ?>đ <span class="fs-6 text-light fw-normal">/ <?= htmlspecialchars($san_pham['DonViTinh']) ?></span></div>
@@ -233,7 +242,6 @@ include 'header.php';
                                         <span class="fw-bold text-white" id="tam_tinh_hien_thi"><?= number_format($gia_thuc_te * $min_input, 0, ',', '.') ?>đ</span>
                                     </div>
                                     
-                                    <!-- HIỂN THỊ SỐ TIỀN TRỢ GIÁ TRÊN GIAO DIỆN -->
                                     <div class="d-flex justify-content-between justify-content-sm-end gap-3 mb-1" id="box_giam_gia" style="display: none !important;">
                                         <span class="text-warning small text-uppercase">Voucher Sàn:</span>
                                         <span class="fw-bold text-warning" id="giam_gia_hien_thi">-0đ</span>
@@ -256,7 +264,6 @@ include 'header.php';
                                 <div id="voucher_message" class="small mt-2 fw-medium"></div>
                             </div>
                             
-                            <!-- TRƯỜNG ẨN ĐỂ GỬI MÃ CODE QUA POST KHI NHẤN ĐẶT HÀNG -->
                             <input type="hidden" name="ma_giam_gia_hidden" id="ma_giam_gia_hidden" value="">
 
                             <div class="row g-3 mb-4">
@@ -280,11 +287,12 @@ include 'header.php';
                                 <label class="form-check-label text-light small opacity-75" for="luuDiaChi">Lưu làm địa chỉ mặc định</label>
                             </div>
 
+                            <!-- ĐÃ NÂNG CẤP CHỌN PHƯƠNG THỨC THANH TOÁN (COD HOẶC VNPAY) -->
                             <div class="mb-4">
                                 <label class="form-label text-light fw-medium small text-uppercase">Phương thức thanh toán</label>
-                                <select name="pttt" class="form-select glass-input py-2 rounded-pill" required>
-                                    <option value="COD">Thanh toán khi nhận hàng (COD)</option>
-                                    <option value="Chuyển khoản">Chuyển khoản ngân hàng</option>
+                                <select name="pttt" class="form-select glass-input py-2 rounded-pill fw-bold text-success" required>
+                                    <option value="COD" class="text-dark">Thanh toán khi nhận hàng (COD)</option>
+                                    <option value="VNPAY" class="text-primary">💳 Thanh toán Online (VNPay / Thẻ ATM)</option>
                                 </select>
                             </div>
                             
@@ -313,7 +321,7 @@ include 'header.php';
 <!-- SCRIPT GỌI API KIỂM TRA MÃ VÀ TÍNH TOÁN GIÁ -->
 <script>
     let tienGiamGia = 0; 
-    const giaThucTe = <?= $gia_thuc_te ?>; // Lấy giá thực tế (Giá gốc hoặc giá Flash Sale)
+    const giaThucTe = <?= $gia_thuc_te ?>; 
     const choPhepLe = <?= $cho_phep_le ? 'true' : 'false' ?>;
 
     function tinhTongTien() {

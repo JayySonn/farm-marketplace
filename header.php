@@ -1,117 +1,57 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
+if (isset($_GET['logout'])) { session_destroy(); header("Location: index.php"); exit(); }
 
-if (isset($_GET['logout'])) {
-    session_destroy();
-    header("Location: index.php");
-    exit();
-}
-
-// 1. Logic đếm Giỏ Hàng (Khách hàng)
-if (!isset($_SESSION['cart'])) {
-    $_SESSION['cart'] = [];
-}
+if (!isset($_SESSION['cart'])) { $_SESSION['cart'] = []; }
 $cart_count = is_array($_SESSION['cart']) ? count($_SESSION['cart']) : 0;
 
-// 2. Logic dành riêng cho Chủ Vườn & Khách hàng đã đăng nhập
-$so_don_moi = 0;
-$thieu_stk = false; // Mặc định
-$so_thong_bao_moi = 0;
-$danh_sach_thong_bao = [];
+$so_don_moi = 0; $thieu_stk = false; $so_thong_bao_moi = 0; $danh_sach_thong_bao = [];
 
 if (isset($_SESSION['user_id'])) {
-    require_once 'Database.php';
-    $db_header = (new Database())->getConnection();
+    require_once 'Database.php'; $db_header = (new Database())->getConnection();
     $user_id_hien_tai = $_SESSION['user_id'];
     
-    // TỰ ĐỘNG TẠO BẢNG THÔNG BÁO (NẾU CHƯA CÓ)
-    try {
-        $db_header->exec("CREATE TABLE IF NOT EXISTS ThongBao (
-            MaTB INT AUTO_INCREMENT PRIMARY KEY,
-            MaND INT NOT NULL,
-            TieuDe VARCHAR(255) NOT NULL,
-            NoiDung TEXT NOT NULL,
-            LoaiTB VARCHAR(50) DEFAULT 'info', /* success, warning, danger, info */
-            TrangThaiDoc INT DEFAULT 0, /* 0: Chưa đọc, 1: Đã đọc */
-            NgayTao DATETIME DEFAULT CURRENT_TIMESTAMP,
-            LienKet VARCHAR(255) NULL
-        )");
-    } catch (Exception $e) {} 
+    try { $db_header->exec("CREATE TABLE IF NOT EXISTS ThongBao (MaTB INT AUTO_INCREMENT PRIMARY KEY, MaND INT NOT NULL, TieuDe VARCHAR(255) NOT NULL, NoiDung TEXT NOT NULL, LoaiTB VARCHAR(50) DEFAULT 'info', TrangThaiDoc INT DEFAULT 0, NgayTao DATETIME DEFAULT CURRENT_TIMESTAMP, LienKet VARCHAR(255) NULL)"); } catch (Exception $e) {} 
 
-    // --- CẢI TIẾN: XỬ LÝ ĐÁNH DẤU ĐÃ ĐỌC THÔNG BÁO (VÀ CHUYỂN HƯỚNG NẾU CÓ LINK ĐÍNH KÈM) ---
     if(isset($_GET['doc_tb']) && is_numeric($_GET['doc_tb'])) {
         $ma_tb_can_doc = $_GET['doc_tb'];
-        
-        // Cập nhật trạng thái thành Đã đọc
         $db_header->prepare("UPDATE ThongBao SET TrangThaiDoc = 1 WHERE MaTB = ? AND MaND = ?")->execute([$ma_tb_can_doc, $user_id_hien_tai]);
-        
-        // Kiểm tra xem thông báo này có link đính kèm không
         $stmt_check_link = $db_header->prepare("SELECT LienKet FROM ThongBao WHERE MaTB = ?");
         $stmt_check_link->execute([$ma_tb_can_doc]);
         $link_dinh_kem = $stmt_check_link->fetchColumn();
         
-        // Nếu CÓ LINK ĐÍNH KÈM do Admin gài vào -> Chuyển hướng thẳng đến trang đó
-        if (!empty(trim($link_dinh_kem))) {
-            header("Location: " . trim($link_dinh_kem));
-            exit;
-        } else {
-            // Nếu KHÔNG có link đính kèm -> Tải lại trang hiện tại (xóa tham số doc_tb đi để không bị lặp vô tận)
+        if (!empty(trim($link_dinh_kem))) { header("Location: " . trim($link_dinh_kem)); exit; } 
+        else {
             $current_url = strtok($_SERVER["REQUEST_URI"], '?');
-            $query_string = $_SERVER['QUERY_STRING'];
-            $query_string = preg_replace('/&?doc_tb=[^&]*/', '', $query_string);
-            header("Location: " . $current_url . ($query_string ? "?$query_string" : ""));
-            exit;
+            $query_string = preg_replace('/&?doc_tb=[^&]*/', '', $_SERVER['QUERY_STRING']);
+            header("Location: " . $current_url . ($query_string ? "?$query_string" : "")); exit;
         }
     }
 
-    // LẤY DANH SÁCH THÔNG BÁO CỦA NGƯỜI DÙNG NÀY ĐỂ HIỂN THỊ LÊN CHUÔNG
     try {
         $stmt_tb = $db_header->prepare("SELECT * FROM ThongBao WHERE MaND = ? ORDER BY MaTB DESC LIMIT 10");
         $stmt_tb->execute([$user_id_hien_tai]);
         $danh_sach_thong_bao = $stmt_tb->fetchAll(PDO::FETCH_ASSOC);
-        
-        // Đếm số thông báo chưa đọc
-        foreach($danh_sach_thong_bao as $tb) {
-            if($tb['TrangThaiDoc'] == 0) $so_thong_bao_moi++;
-        }
+        foreach($danh_sach_thong_bao as $tb) { if($tb['TrangThaiDoc'] == 0) $so_thong_bao_moi++; }
     } catch (Exception $e) {}
 
-
-    // LOGIC DÀNH RIÊNG CHO CHỦ VƯỜN (VaiTro = 2)
     if (isset($_SESSION['user_role']) && $_SESSION['user_role'] == 2) {
+        try { $db_header->exec("ALTER TABLE NguoiDung ADD COLUMN NganHang VARCHAR(100) NULL; ALTER TABLE NguoiDung ADD COLUMN SoTaiKhoan VARCHAR(50) NULL;"); } catch (Exception $e) {}
         
-        // TỰ ĐỘNG THÊM CỘT NGÂN HÀNG VÀO DATABASE NẾU CHƯA CÓ
-        try {
-            $db_header->exec("ALTER TABLE NguoiDung ADD COLUMN NganHang VARCHAR(100) NULL");
-            $db_header->exec("ALTER TABLE NguoiDung ADD COLUMN SoTaiKhoan VARCHAR(50) NULL");
-        } catch (Exception $e) {}
-        
-        // KIỂM TRA THIẾU THÔNG TIN NGÂN HÀNG
         $thieu_stk = true;
         try {
             $stmt_check_stk = $db_header->prepare("SELECT NganHang, SoTaiKhoan FROM NguoiDung WHERE MaND = ?");
             $stmt_check_stk->execute([$user_id_hien_tai]);
             $info_stk = $stmt_check_stk->fetch(PDO::FETCH_ASSOC);
-            if ($info_stk && !empty(trim($info_stk['NganHang'] ?? '')) && !empty(trim($info_stk['SoTaiKhoan'] ?? ''))) {
-                $thieu_stk = false; 
-            }
+            if ($info_stk && !empty(trim($info_stk['NganHang'] ?? '')) && !empty(trim($info_stk['SoTaiKhoan'] ?? ''))) { $thieu_stk = false; }
         } catch (Exception $e) { }
         
-        // ĐẾM SỐ LƯỢNG ĐƠN HÀNG MỚI CHỜ XÁC NHẬN
         try {
-            $query_count = "SELECT COUNT(DISTINCT dh.MaDH) as SoDon
-                            FROM DonHang dh
-                            JOIN ChiTietDonHang ct ON dh.MaDH = ct.MaDH
-                            JOIN NongSan ns ON ct.MaNS = ns.MaNS
-                            WHERE dh.TrangThai = 0 AND ns.MaNongDan = :ma_chu_vuon";
+            $query_count = "SELECT COUNT(DISTINCT dh.MaDH) as SoDon FROM DonHang dh JOIN ChiTietDonHang ct ON dh.MaDH = ct.MaDH JOIN NongSan ns ON ct.MaNS = ns.MaNS WHERE dh.TrangThai = 0 AND ns.MaNongDan = :ma_chu_vuon";
             $stmt_count = $db_header->prepare($query_count);
             $stmt_count->execute([':ma_chu_vuon' => $user_id_hien_tai]);
             $row_count = $stmt_count->fetch(PDO::FETCH_ASSOC);
-            if ($row_count) {
-                $so_don_moi = $row_count['SoDon'];
-            }
+            if ($row_count) { $so_don_moi = $row_count['SoDon']; }
         } catch (Exception $e) { }
     }
 }
@@ -123,7 +63,6 @@ if (isset($_SESSION['user_id'])) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Nông Sản Việt - Trực tiếp từ vườn</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- THÊM BOOTSTRAP JS ĐỂ MENU XỔ XUỐNG HOẠT ĐỘNG -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -133,14 +72,13 @@ if (isset($_SESSION['user_id'])) {
             font-family: 'Plus Jakarta Sans', sans-serif; 
             background: linear-gradient(rgba(15, 35, 25, 0.75), rgba(5, 120, 80, 0.65)), 
                         url('https://images.unsplash.com/photo-1542838132-92c53300491e?q=80&w=1974&auto=format&fit=crop') center/cover fixed no-repeat;
-            color: #ffffff; 
-            display: flex; flex-direction: column; min-height: 100vh; 
-            overflow-y: scroll; 
+            color: #ffffff; display: flex; flex-direction: column; min-height: 100vh; overflow-y: scroll; 
         }
 
         @keyframes fadeUp { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
         .animate-fade-up { animation: fadeUp 0.4s ease-out forwards; }
         
+        /* ĐÃ FIX: Trả lại Header gốc, bám dính ở trên cùng (Sticky) */
         .glass-nav { 
             background: rgba(10, 30, 20, 0.5) !important; 
             backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); 
@@ -148,9 +86,7 @@ if (isset($_SESSION['user_id'])) {
         }
         
         .custom-brand-logo {
-            height: 85px;
-            width: auto;
-            object-fit: contain;
+            height: 85px; width: auto; object-fit: contain;
             filter: brightness(0) invert(1) drop-shadow(0 2px 4px rgba(0,0,0,0.5));
             transition: transform 0.3s ease;
         }
@@ -187,15 +123,10 @@ if (isset($_SESSION['user_id'])) {
         .user-pill .icon-box { width: 32px; height: 32px; background: #10b981; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
         .user-pill .user-name { font-size: 0.95rem; font-weight: 600; color: #ffffff; max-width: 140px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         
-        @keyframes pulseAlert {
-            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.8); }
-            70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
-            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
-        }
+        @keyframes pulseAlert { 0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.8); } 70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); } 100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
         .pulse-dot { animation: pulseAlert 1.5s infinite; }
 
         .dropdown-toggle::after { display: none; }
-        
         .notification-dropdown { width: 350px; max-height: 450px; overflow-y: auto; padding: 0;}
         .notification-dropdown::-webkit-scrollbar { width: 5px; } 
         .notification-dropdown::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px;}
@@ -262,7 +193,6 @@ if (isset($_SESSION['user_id'])) {
                         </a>
                     <?php endif; ?>
 
-                    <!-- QUẢ CHUÔNG THÔNG BÁO -->
                     <div class="dropdown mx-1">
                         <div class="position-relative cursor-pointer d-flex align-items-center justify-content-center p-2 rounded-circle" data-bs-toggle="dropdown" aria-expanded="false" style="background: rgba(255,255,255,0.1); transition: background 0.2s; cursor: pointer;">
                             <i data-lucide="bell" style="width: 20px; height: 20px; color: white;"></i>
@@ -291,13 +221,11 @@ if (isset($_SESSION['user_id'])) {
                                         
                                         $unread_class = ($tb['TrangThaiDoc'] == 0) ? "{$bg_op} bg-opacity-10 border-start border-3 {$border}" : "border-start border-3 border-transparent";
                                         
-                                        // ĐÂY LÀ CHỖ CHUYỀN THAM SỐ LÊN URL ĐỂ KÍCH HOẠT HÀNH ĐỘNG "ĐỌC & CHUYỂN HƯỚNG"
                                         $current_url = strtok($_SERVER["REQUEST_URI"], '?');
                                         $query_string = $_SERVER['QUERY_STRING'];
                                         $query_string = preg_replace('/&?doc_tb=[^&]*/', '', $query_string);
                                         $final_link = $current_url . "?" . ($query_string ? $query_string . "&" : "") . "doc_tb=" . $tb['MaTB'];
                                     ?>
-                                        <!-- Thẻ a chứa final_link -->
                                         <a href="<?= $final_link ?>" class="noti-item <?= $unread_class ?>">
                                             <div class="d-flex gap-3">
                                                 <div class="mt-1"><i data-lucide="<?= $icon ?>" class="<?= $color ?>" style="width: 20px; height: 20px;"></i></div>

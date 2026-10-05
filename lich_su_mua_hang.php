@@ -14,7 +14,55 @@ $thong_bao = "";
 
 $tab_hien_tai = isset($_GET['tab']) ? $_GET['tab'] : 'tat_ca';
 
-// --- 1. XỬ LÝ LƯU ĐÁNH GIÁ VÀO DATABASE ---
+// --- XỬ LÝ KHÁCH HÀNG XÁC NHẬN ĐÃ NHẬN HÀNG (CỘNG TIỀN VÀO VÍ CHỦ VƯỜN) ---
+if (isset($_GET['action']) && $_GET['action'] == 'khach_xac_nhan_nhan_hang' && isset($_GET['ma_dh'])) {
+    $ma_dh = $_GET['ma_dh'];
+    try {
+        $db->beginTransaction();
+
+        // 1. Kiểm tra xem đơn hàng đã ở trạng thái 3 chưa (tránh trường hợp F5 cộng tiền nhiều lần)
+        $stmt_check = $db->prepare("SELECT TrangThai FROM DonHang WHERE MaDH = ? AND MaNguoiMua = ?");
+        $stmt_check->execute([$ma_dh, $khach_hang_id]);
+        $trang_thai_hien_tai = $stmt_check->fetchColumn();
+
+        if ($trang_thai_hien_tai !== false && $trang_thai_hien_tai != 3) {
+            
+            // 2. Cập nhật trạng thái lên 3 (Hoàn thành)
+            $db->prepare("UPDATE DonHang SET TrangThai = 3 WHERE MaDH = ?")->execute([$ma_dh]);
+            
+            // 3. Tính toán số tiền thực nhận của Chủ vườn (Tổng tiền hàng + Bù FlashSale - Phí Sàn)
+            // Lưu ý: SoTienDuocGiam (Voucher) là tiền khách được giảm, Admin chịu lỗ bù vào nên tiền chủ vườn không bị ảnh hưởng bởi Voucher.
+            $stmt_tinh_tien = $db->prepare("
+                SELECT ctdh.SoLuong, ctdh.DonGia, ctdh.TienSànBù, ns.MaNongDan, IFNULL(dm.HoaHong, 3) as HoaHong 
+                FROM ChiTietDonHang ctdh 
+                JOIN NongSan ns ON ctdh.MaNS = ns.MaNS 
+                LEFT JOIN DanhMuc dm ON ns.MaDM = dm.MaDM
+                WHERE ctdh.MaDH = ?
+            ");
+            $stmt_tinh_tien->execute([$ma_dh]);
+            $chi_tiet_don = $stmt_tinh_tien->fetchAll(PDO::FETCH_ASSOC);
+
+            // Duyệt qua từng sản phẩm trong giỏ để cộng tiền vào đúng ví của từng Chủ vườn
+            foreach ($chi_tiet_don as $ct) {
+                $tong_tien_mon_nay = ($ct['SoLuong'] * $ct['DonGia']) + $ct['TienSànBù'];
+                $phi_san = $tong_tien_mon_nay * ($ct['HoaHong'] / 100);
+                $chu_vuon_nhan = $tong_tien_mon_nay - $phi_san;
+
+                // Cộng tiền vào Ví của Chủ vườn
+                $db->prepare("UPDATE NguoiDung SET SoDuVi = SoDuVi + ? WHERE MaND = ?")->execute([$chu_vuon_nhan, $ct['MaNongDan']]);
+            }
+
+            $thong_bao = "<div class='alert alert-success bg-success bg-opacity-25 text-white border-0 rounded-4'><i data-lucide='check-circle-2' class='me-2 d-inline'></i> Tuyệt vời! Bạn đã xác nhận nhận hàng cho đơn #{$ma_dh}.</div>";
+        }
+
+        $db->commit();
+    } catch (PDOException $e) {
+        $db->rollBack();
+        $thong_bao = "<div class='alert alert-danger'>Lỗi: " . $e->getMessage() . "</div>";
+    }
+}
+
+// --- XỬ LÝ LƯU ĐÁNH GIÁ VÀO DATABASE ---
 if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['action']) && $_POST['action'] == 'danh_gia') {
     $ma_dh = $_POST['ma_dh'];
     $ma_ns = $_POST['ma_ns'];
@@ -30,33 +78,33 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['action']) && $_POST['a
     }
 }
 
-// --- 2. THỐNG KÊ SỐ LƯỢNG ĐƠN HÀNG ĐỂ HIỆN SỐ ĐỎ TRÊN TAB ---
+// --- THỐNG KÊ SỐ LƯỢNG ĐƠN HÀNG ĐỂ HIỆN SỐ ĐỎ TRÊN TAB ---
 $thong_ke = ['don_cho' => 0, 'don_chuan_bi' => 0, 'don_giao' => 0];
 try {
-    $query_tk = "SELECT TrangThai, COUNT(MaDH) as SoLuong FROM DonHang WHERE MaNguoiMua = ? AND TrangThai IN (0, 1, 2) GROUP BY TrangThai";
+    // Lấy cả trạng thái 5 (Giao thành công - Chờ khách xác nhận) gộp vào Đang Giao
+    $query_tk = "SELECT TrangThai, COUNT(MaDH) as SoLuong FROM DonHang WHERE MaNguoiMua = ? AND TrangThai IN (0, 1, 2, 5) GROUP BY TrangThai";
     $stmt_tk = $db->prepare($query_tk);
     $stmt_tk->execute([$khach_hang_id]);
     while($row = $stmt_tk->fetch(PDO::FETCH_ASSOC)) {
-        if($row['TrangThai'] == 0) $thong_ke['don_cho'] = $row['SoLuong'];
-        elseif($row['TrangThai'] == 1) $thong_ke['don_chuan_bi'] = $row['SoLuong'];
-        elseif($row['TrangThai'] == 2) $thong_ke['don_giao'] = $row['SoLuong'];
+        if($row['TrangThai'] == 0) $thong_ke['don_cho'] += $row['SoLuong'];
+        elseif($row['TrangThai'] == 1) $thong_ke['don_chuan_bi'] += $row['SoLuong'];
+        elseif($row['TrangThai'] == 2 || $row['TrangThai'] == 5) $thong_ke['don_giao'] += $row['SoLuong'];
     }
 } catch (PDOException $e) {}
 
-// --- 3. LOGIC LỌC TRẠNG THÁI VÀ PHÂN TRANG (PAGINATION) ---
+// --- LOGIC LỌC TRẠNG THÁI VÀ PHÂN TRANG (PAGINATION) ---
 $trang_thai_loc = "";
 if ($tab_hien_tai == 'cho_xac_nhan') $trang_thai_loc = "AND dh.TrangThai = 0";
 elseif ($tab_hien_tai == 'dang_chuan_bi') $trang_thai_loc = "AND dh.TrangThai = 1";
-elseif ($tab_hien_tai == 'dang_giao') $trang_thai_loc = "AND dh.TrangThai = 2";
+elseif ($tab_hien_tai == 'dang_giao') $trang_thai_loc = "AND dh.TrangThai IN (2, 5)"; // Bao gồm cả Đang giao và Gần tới
 elseif ($tab_hien_tai == 'da_giao') $trang_thai_loc = "AND dh.TrangThai = 3";
 elseif ($tab_hien_tai == 'da_huy') $trang_thai_loc = "AND dh.TrangThai = 4";
 
-$limit = 10; // Hiển thị 10 sản phẩm mỗi trang
+$limit = 10;
 $page = isset($_GET['page']) && is_numeric($_GET['page']) ? (int)$_GET['page'] : 1;
 if ($page <= 0) $page = 1;
 $offset = ($page - 1) * $limit;
 
-// Đếm tổng số lượng bản ghi để tính số trang
 $query_count = "SELECT COUNT(*) 
                 FROM DonHang dh
                 JOIN ChiTietDonHang ctdh ON dh.MaDH = ctdh.MaDH
@@ -67,7 +115,6 @@ $stmt_count->execute();
 $total_records = $stmt_count->fetchColumn();
 $total_pages = ceil($total_records / $limit);
 
-// Lấy dữ liệu thực tế cho trang hiện tại
 $query = "SELECT dh.*, ns.MaNS, ns.TenNS, ns.HinhAnh, ns.GiaBan as GiaGocNongSan,
                  nd_ban.HoTen as TenChuVuon, ctdh.SoLuong, ctdh.TienSànBù, dg.MaDG as DaDanhGia
           FROM DonHang dh
@@ -119,6 +166,13 @@ include 'header.php';
     .stepper-item.active .step-counter { background-color: #f59e0b; color: white; box-shadow: 0 0 10px rgba(245, 158, 11, 0.6); }
     .stepper-item.active::before { border-color: #10b981; }
 
+    /* Trạng thái Gần Tới (5) */
+    .stepper-item.near .step-counter { background-color: #e11d48; color: white; box-shadow: 0 0 15px rgba(225, 29, 72, 0.6); animation: pulseDanger 1.5s infinite; }
+    .stepper-item.near .step-name { color: #e11d48 !important; font-weight: 800; }
+    .stepper-item.near::before { border-color: #10b981; }
+
+    @keyframes pulseDanger { 0% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.7); } 70% { box-shadow: 0 0 0 10px rgba(225, 29, 72, 0); } 100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0); } }
+
     .stepper-item:first-child::before { content: none; }
     .stepper-item:last-child::after { content: none; }
     
@@ -145,7 +199,7 @@ include 'header.php';
 
         <?= $thong_bao ?>
 
-        <!-- TABS LỌC TRẠNG THÁI CÓ SỐ BÁO ĐỎ -->
+        <!-- TABS LỌC TRẠNG THÁI -->
         <ul class="nav nav-tabs-custom">
             <li class="nav-item"><a class="nav-link <?= $tab_hien_tai == 'tat_ca' ? 'active' : '' ?>" href="?tab=tat_ca">Tất cả</a></li>
             <li class="nav-item position-relative">
@@ -174,13 +228,15 @@ include 'header.php';
             <?php if (count($danh_sach_hien_thi) > 0): ?>
                 <?php foreach ($danh_sach_hien_thi as $dh): ?>
                 <div class="col-md-6">
-                    <div class="order-card d-flex flex-column h-100 <?= $dh['TrangThai'] == 4 ? 'bg-light' : '' ?>">
+                    <!-- NẾU TRẠNG THÁI 5 (GẦN TỚI) SẼ CÓ VIỀN ĐỎ -->
+                    <div class="order-card d-flex flex-column h-100 <?= $dh['TrangThai'] == 4 ? 'bg-light' : '' ?>" style="<?= $dh['TrangThai'] == 5 ? 'border: 2px solid #e11d48; box-shadow: 0 0 15px rgba(225, 29, 72, 0.2);' : '' ?>">
                         <div class="d-flex justify-content-between border-bottom pb-2 mb-3">
                             <span class="fw-bold text-success">#<?= $dh['MaDH'] ?> <span class="text-muted small ms-2 fw-normal"><i data-lucide="calendar" style="width:12px;"></i> <?= date('d/m/Y H:i', strtotime($dh['NgayDat'])) ?></span></span>
                             
                             <?php if ($dh['TrangThai'] == 0): ?><span class="badge bg-warning text-dark rounded-pill px-3 py-1">Chờ xác nhận</span>
                             <?php elseif ($dh['TrangThai'] == 1): ?><span class="badge bg-info text-dark rounded-pill px-3 py-1">Đang chuẩn bị</span>
                             <?php elseif ($dh['TrangThai'] == 2): ?><span class="badge bg-primary rounded-pill px-3 py-1">Đang giao</span>
+                            <?php elseif ($dh['TrangThai'] == 5): ?><span class="badge bg-danger rounded-pill px-3 py-1"><i data-lucide="truck" style="width:12px;"></i> Gần tới bạn</span>
                             <?php elseif ($dh['TrangThai'] == 3): ?><span class="badge bg-success rounded-pill px-3 py-1">Hoàn thành</span>
                             <?php else: ?><span class="badge bg-danger rounded-pill px-3 py-1">Đã hủy</span><?php endif; ?>
                         </div>
@@ -196,9 +252,9 @@ include 'header.php';
                                 <div class="step-counter"><i data-lucide="package" style="width: 12px; color: white;"></i></div>
                                 <div class="step-name">Chuẩn bị hàng</div>
                             </div>
-                            <div class="stepper-item <?= $dh['TrangThai'] >= 2 ? ($dh['TrangThai'] == 2 ? 'active' : 'completed') : '' ?>">
+                            <div class="stepper-item <?= $dh['TrangThai'] >= 2 ? ($dh['TrangThai'] == 2 ? 'active' : ($dh['TrangThai'] == 5 ? 'near' : 'completed')) : '' ?>">
                                 <div class="step-counter"><i data-lucide="truck" style="width: 12px; color: white;"></i></div>
-                                <div class="step-name">Đang giao</div>
+                                <div class="step-name"><?= $dh['TrangThai'] == 5 ? 'Gần tới bạn!' : 'Đang giao' ?></div>
                             </div>
                             <div class="stepper-item <?= $dh['TrangThai'] == 3 ? 'completed' : '' ?>">
                                 <div class="step-counter"><i data-lucide="check" style="width: 12px; color: white;"></i></div>
@@ -262,6 +318,13 @@ include 'header.php';
                                     <span class="small text-muted text-decoration-line-through ms-2">Gốc: <?= number_format($tong_gia_goc, 0, ',', '.') ?>đ</span>
                                 <?php endif; ?>
                             </div>
+                            
+                            <!-- BỔ SUNG NÚT XÁC NHẬN NẾU TRẠNG THÁI LÀ 5 (GẦN TỚI) -->
+                            <?php if ($dh['TrangThai'] == 5 || $dh['TrangThai'] == 2): ?>
+                                <a href="?action=khach_xac_nhan_nhan_hang&ma_dh=<?= $dh['MaDH'] ?>&tab=<?= $tab_hien_tai ?>&page=<?= $page ?>" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm <?= $dh['TrangThai'] == 5 ? 'animation-pulse' : '' ?>" onclick="return confirm('Bạn xác nhận đã nhận được hàng nguyên vẹn chứ?');">
+                                    <i data-lucide="check-circle" style="width: 16px;" class="d-inline mb-1 me-1"></i> Đã nhận được hàng
+                                </a>
+                            <?php endif; ?>
                             
                             <?php if ($dh['TrangThai'] == 3): ?>
                                 <?php if ($dh['DaDanhGia']): ?>

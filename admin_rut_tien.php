@@ -15,16 +15,38 @@ if ($thang_loc != 'all') {
     $sql_time_filter = " AND DATE_FORMAT(yc.NgayYeuCau, '%Y-%m') = :thang_loc";
 }
 
-// --- XỬ LÝ CÁC HÀNH ĐỘNG DUYỆT / TỪ CHỐI (CÓ GIỮ LẠI THÁNG ĐANG LỌC TRÊN URL) ---
+// --- XỬ LÝ CÁC HÀNH ĐỘNG DUYỆT / TỪ CHỐI ---
 if (isset($_GET['action']) && isset($_GET['id'])) {
     $action = $_GET['action']; 
     $ma_yc = $_GET['id'];
     
     try {
         if ($action == 'duyet_rut_tien') {
-            // Chuyển trạng thái sang 1 (Thành công), ghi lại thời gian xử lý
-            $db->prepare("UPDATE YeuCauRutTien SET TrangThai = 1, NgayXuLy = NOW(), GhiChu = 'Đã chuyển khoản thành công' WHERE MaYC = ?")->execute([$ma_yc]);
-            $thong_bao = "<div class='alert alert-success'>Đã duyệt yêu cầu rút tiền #RT{$ma_yc}!</div>";
+            // Xử lý upload ảnh minh chứng
+            $hinh_anh_path = null;
+            if (isset($_FILES['anh_minh_chung']) && $_FILES['anh_minh_chung']['error'] == 0) {
+                $upload_dir = 'uploads/bien_lai/';
+                if (!is_dir($upload_dir)) mkdir($upload_dir, 0777, true);
+                
+                $file_extension = pathinfo($_FILES['anh_minh_chung']['name'], PATHINFO_EXTENSION);
+                $new_filename = 'bienlai_RT' . $ma_yc . '_' . time() . '.' . $file_extension;
+                $target_path = $upload_dir . $new_filename;
+                
+                if (move_uploaded_file($_FILES['anh_minh_chung']['tmp_name'], $target_path)) {
+                    $hinh_anh_path = $target_path;
+                }
+            }
+
+            $ma_giao_dich = isset($_POST['ma_giao_dich']) ? trim($_POST['ma_giao_dich']) : null;
+
+            if ($hinh_anh_path && $ma_giao_dich) {
+                // Cập nhật trạng thái = 1, lưu ảnh minh chứng và mã giao dịch
+                $db->prepare("UPDATE YeuCauRutTien SET TrangThai = 1, NgayXuLy = NOW(), GhiChu = 'Đã chuyển khoản thành công', HinhAnhMinhChung = ?, MaGiaoDich = ? WHERE MaYC = ?")->execute([$hinh_anh_path, $ma_giao_dich, $ma_yc]);
+                $thong_bao = "<div class='alert alert-success'>Đã duyệt yêu cầu rút tiền #RT{$ma_yc} thành công và lưu minh chứng!</div>";
+            } else {
+                 $thong_bao = "<div class='alert alert-danger'>Vui lòng cung cấp đầy đủ Mã giao dịch và Ảnh biên lai chuyển tiền!</div>";
+            }
+
         } elseif ($action == 'tu_choi_rut_tien') {
             // Chuyển trạng thái sang 2 (Từ chối)
             $ly_do = isset($_POST['ly_do_tu_choi']) ? trim($_POST['ly_do_tu_choi']) : 'Thông tin tài khoản không hợp lệ';
@@ -42,7 +64,7 @@ $query_rut_tien = "SELECT yc.*, nd.HoTen, nd.SoDienThoai, nd.NganHang, nd.SoTaiK
                    JOIN NguoiDung nd ON yc.MaND = nd.MaND
                    WHERE 1=1 " . $sql_time_filter . "
                    ORDER BY 
-                      CASE WHEN yc.TrangThai = 0 THEN 1 ELSE 2 END, -- Ưu tiên đưa các yêu cầu Đang chờ (0) lên đầu
+                      CASE WHEN yc.TrangThai = 0 THEN 1 ELSE 2 END, 
                       yc.NgayYeuCau DESC";
 $stmt_rut_tien = $db->prepare($query_rut_tien);
 if ($thang_loc != 'all') {
@@ -56,6 +78,20 @@ $tong_dang_cho = 0; $tong_da_duyet = 0;
 foreach($danh_sach_yeu_cau as $yc) {
     if($yc['TrangThai'] == 0) $tong_dang_cho += $yc['SoTien'];
     if($yc['TrangThai'] == 1) $tong_da_duyet += $yc['SoTien'];
+}
+
+// Hàm hỗ trợ format ngân hàng cho VietQR
+function formatBankNameForVietQR($bankName) {
+    $bankName = strtoupper($bankName);
+    // Ánh xạ một số tên ngân hàng phổ biến (Bạn có thể mở rộng danh sách này)
+    if (strpos($bankName, 'VIETCOMBANK') !== false || strpos($bankName, 'VCB') !== false) return 'VCB';
+    if (strpos($bankName, 'VIETINBANK') !== false) return 'ICB';
+    if (strpos($bankName, 'TECHCOMBANK') !== false) return 'TCB';
+    if (strpos($bankName, 'MBBANK') !== false || strpos($bankName, 'MB') !== false) return 'MB';
+    if (strpos($bankName, 'AGRIBANK') !== false) return 'VBA';
+    if (strpos($bankName, 'BIDV') !== false) return 'BIDV';
+    // Trả về tên gốc nếu không có trong danh sách ánh xạ, VietQR API sẽ tự cố gắng xử lý
+    return $bankName; 
 }
 ?>
 
@@ -147,13 +183,13 @@ foreach($danh_sach_yeu_cau as $yc) {
                 
                 <td class="text-center pe-4 border-bottom">
                     <?php if ($yc['TrangThai'] == 0): ?>
-                        <!-- NẾU ĐANG CHỜ DUYỆT -> HIỆN NÚT THAO TÁC (ĐÃ CHÈN THÊM THÁNG ĐANG LỌC VÀO NÚT BẤM) -->
                         <div class="d-flex justify-content-center gap-2">
                             <button class="btn btn-sm btn-outline-danger rounded-pill fw-bold px-3" data-bs-toggle="modal" data-bs-target="#modalTuChoi<?= $yc['MaYC'] ?>">Từ chối</button>
-                            <a href="?page=rut_tien&action=duyet_rut_tien&id=<?= $yc['MaYC'] ?>&month=<?= $thang_loc ?>" class="btn btn-sm btn-success rounded-pill fw-bold px-3 shadow-sm" onclick="return confirm('Xác nhận bạn ĐÃ CHUYỂN KHOẢN số tiền này cho Chủ vườn?');">Đã chuyển khoản</a>
+                            <!-- NÚT MỚI: MỞ MODAL XỬ LÝ THANH TOÁN QR -->
+                            <button class="btn btn-sm btn-success rounded-pill fw-bold px-3 shadow-sm" data-bs-toggle="modal" data-bs-target="#modalThanhToanQR<?= $yc['MaYC'] ?>"><i data-lucide="qr-code" style="width: 14px; margin-bottom: 2px;" class="me-1"></i> Xử lý & Thanh toán</button>
                         </div>
                         
-                        <!-- Modal Từ Chối -->
+                        <!-- MODAL TỪ CHỐI -->
                         <div class="modal fade text-start" id="modalTuChoi<?= $yc['MaYC'] ?>" tabindex="-1">
                             <div class="modal-dialog modal-dialog-centered">
                                 <div class="modal-content rounded-4 border-0 shadow-lg">
@@ -174,9 +210,86 @@ foreach($danh_sach_yeu_cau as $yc) {
                             </div>
                         </div>
 
+                        <!-- MODAL THANH TOÁN QR VÀ UPLOAD BIÊN LAI -->
+                        <div class="modal fade text-start" id="modalThanhToanQR<?= $yc['MaYC'] ?>" tabindex="-1">
+                            <div class="modal-dialog modal-lg modal-dialog-centered">
+                                <div class="modal-content rounded-4 border-0 shadow-lg">
+                                    <div class="modal-header border-bottom pb-3 pt-4 px-4">
+                                        <h5 class="fw-bold text-dark mb-0 d-flex align-items-center"><i data-lucide="qr-code" class="text-success me-2"></i> Thanh Toán Yêu Cầu #RT<?= $yc['MaYC'] ?></h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                    </div>
+                                    <form action="?page=rut_tien&action=duyet_rut_tien&id=<?= $yc['MaYC'] ?>&month=<?= $thang_loc ?>" method="POST" enctype="multipart/form-data">
+                                        <div class="modal-body p-4">
+                                            <div class="row g-4">
+                                                <!-- CỘT 1: HIỂN THỊ MÃ QR -->
+                                                <div class="col-md-6 text-center border-end">
+                                                    <h6 class="fw-bold text-primary mb-3">1. Quét mã thanh toán</h6>
+                                                    <p class="small text-muted mb-3">Sử dụng ứng dụng ngân hàng để quét mã QR bên dưới. Số tiền và nội dung sẽ được nhập tự động.</p>
+                                                    
+                                                    <?php 
+                                                        $bankCodeQR = formatBankNameForVietQR($yc['NganHang']);
+                                                        $accountNumberQR = $yc['SoTaiKhoan'];
+                                                        $amountQR = $yc['SoTien'];
+                                                        $descriptionQR = "Thanh toan doanh thu yeu cau RT" . $yc['MaYC'];
+                                                        // Sử dụng API của VietQR để sinh mã
+                                                        $qrUrl = "https://img.vietqr.io/image/{$bankCodeQR}-{$accountNumberQR}-compact2.png?amount={$amountQR}&addInfo=" . urlencode($descriptionQR);
+                                                    ?>
+                                                    <img src="<?= $qrUrl ?>" alt="Mã VietQR" class="img-fluid rounded-3 border p-2 shadow-sm mb-3" style="max-width: 250px;">
+                                                    
+                                                    <div class="bg-light p-3 rounded-3 text-start small">
+                                                        <div><span class="fw-bold">Ngân hàng:</span> <?= htmlspecialchars($yc['NganHang']) ?></div>
+                                                        <div><span class="fw-bold">Số tài khoản:</span> <span class="text-primary fw-bold"><?= htmlspecialchars($yc['SoTaiKhoan']) ?></span></div>
+                                                        <div><span class="fw-bold">Số tiền:</span> <span class="text-danger fw-bold fs-6"><?= number_format($yc['SoTien'], 0, ',', '.') ?>đ</span></div>
+                                                    </div>
+                                                </div>
+
+                                                <!-- CỘT 2: UPLOAD BIÊN LAI VÀ XÁC NHẬN -->
+                                                <div class="col-md-6">
+                                                    <h6 class="fw-bold text-success mb-3">2. Xác nhận & Lưu biên lai</h6>
+                                                    <p class="small text-muted mb-4">Sau khi chuyển khoản thành công, vui lòng nhập mã giao dịch và tải lên hình ảnh biên lai để làm bằng chứng đối soát.</p>
+                                                    
+                                                    <div class="mb-3">
+                                                        <label class="form-label fw-bold small text-dark">Mã giao dịch (Bắt buộc) <span class="text-danger">*</span></label>
+                                                        <input type="text" name="ma_giao_dich" class="form-control fw-bold" placeholder="VD: FT260... hoặc VCB..." required>
+                                                    </div>
+
+                                                    <div class="mb-4">
+                                                        <label class="form-label fw-bold small text-dark">Hình ảnh Biên lai chuyển tiền <span class="text-danger">*</span></label>
+                                                        <input type="file" name="anh_minh_chung" class="form-control" accept="image/*" required>
+                                                        <div class="form-text small mt-1">Chấp nhận JPG, PNG. Khuyên dùng ảnh chụp màn hình điện thoại giao dịch thành công.</div>
+                                                    </div>
+                                                    
+                                                    <div class="alert alert-warning py-2 small border-0 bg-warning bg-opacity-10 d-flex align-items-center">
+                                                        <i data-lucide="info" style="width: 18px;" class="me-2 text-warning flex-shrink-0"></i>
+                                                        Hành động này không thể hoàn tác. Tiền sẽ được trừ vào tài khoản ngân hàng của bạn.
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer border-top p-3 bg-light">
+                                            <button type="button" class="btn btn-outline-secondary rounded-pill px-4 fw-bold" data-bs-dismiss="modal">Đóng</button>
+                                            <button type="submit" class="btn btn-success rounded-pill px-5 fw-bold shadow-sm"><i data-lucide="check" style="width: 18px;" class="me-1"></i> Hoàn Tất Thanh Toán</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+
                     <?php elseif ($yc['TrangThai'] == 1): ?>
                         <span class="badge bg-success px-3 py-2 rounded-pill"><i data-lucide="check-circle-2" style="width: 14px;" class="mb-1 me-1"></i> Đã thanh toán</span>
-                        <div class="small text-muted mt-1"><?= date('d/m/Y H:i', strtotime($yc['NgayXuLy'])) ?></div>
+                        <div class="small text-muted mt-1 mb-2"><?= date('d/m/Y H:i', strtotime($yc['NgayXuLy'])) ?></div>
+                        
+                        <!-- HIỂN THỊ THÔNG TIN BIÊN LAI NẾU ĐÃ THANH TOÁN -->
+                        <?php if(!empty($yc['MaGiaoDich'])): ?>
+                            <div class="small text-dark font-monospace mb-1">Mã GD: <b><?= htmlspecialchars($yc['MaGiaoDich']) ?></b></div>
+                        <?php endif; ?>
+                        
+                        <?php if(!empty($yc['HinhAnhMinhChung'])): ?>
+                            <a href="<?= htmlspecialchars($yc['HinhAnhMinhChung']) ?>" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill mt-1" style="font-size: 0.75rem;">
+                                <i data-lucide="file-image" style="width: 12px; margin-bottom: 2px;" class="me-1"></i> Xem biên lai
+                            </a>
+                        <?php endif; ?>
+
                     <?php elseif ($yc['TrangThai'] == 2): ?>
                         <span class="badge bg-danger px-3 py-2 rounded-pill"><i data-lucide="x-circle" style="width: 14px;" class="mb-1 me-1"></i> Bị từ chối</span>
                         <div class="small text-danger fw-medium mt-1" title="<?= htmlspecialchars($yc['GhiChu']) ?>">Xem lý do</div>

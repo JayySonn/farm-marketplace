@@ -184,18 +184,26 @@ document.addEventListener("DOMContentLoaded", function () {
       animationId = requestAnimationFrame(drawWeather);
     }
 
+    // ĐÃ SỬA: Hàm setWeather giờ đây sẽ LƯU trạng thái vào localStorage
     window.setWeather = function (effect, btnElement = null) {
       currentEffect = effect;
+
+      // Lưu lựa chọn vào bộ nhớ trình duyệt
+      localStorage.setItem("savedWeatherEffect", effect);
+
       document
         .querySelectorAll(".weather-btn")
         .forEach((b) => b.classList.remove("active"));
-      if (btnElement) btnElement.classList.add("active");
-      else {
+
+      if (btnElement) {
+        btnElement.classList.add("active");
+      } else {
         let targetBtn = document.querySelector(
           `button[onclick*="'${effect}'"]`
         );
         if (targetBtn) targetBtn.classList.add("active");
       }
+
       cancelAnimationFrame(animationId);
       createParticles();
       if (effect !== "none") drawWeather();
@@ -204,8 +212,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
     let autoWeatherInterval;
     const weatherEffectsList = ["none", "firefly", "snow", "rain", "fog"];
+
+    // ĐÃ SỬA: Hàm tự động đổi thời tiết cũng sẽ LƯU trạng thái bật/tắt vào localStorage
     window.toggleAutoWeather = function () {
       const isAuto = document.getElementById("autoWeatherSwitch").checked;
+
+      // Lưu trạng thái công tắc vào bộ nhớ trình duyệt
+      localStorage.setItem("autoWeatherSwitch", isAuto);
+
       if (isAuto) {
         setWeather(
           weatherEffectsList[
@@ -218,14 +232,34 @@ document.addEventListener("DOMContentLoaded", function () {
               Math.floor(Math.random() * weatherEffectsList.length)
             ]
           );
-        }, 15 * 60 * 1000);
+        }, 15 * 60 * 1000); // 15 phút đổi 1 lần
       } else {
         clearInterval(autoWeatherInterval);
       }
     };
+
+    // ==========================================
+    // KHÔI PHỤC TRẠNG THÁI KHI LOAD LẠI TRANG
+    // ==========================================
+
+    // Khôi phục Hiệu ứng thời tiết
+    const savedEffect = localStorage.getItem("savedWeatherEffect");
+    if (savedEffect) {
+      setWeather(savedEffect);
+    }
+
+    // Khôi phục Công tắc tự động đổi
+    const savedAutoSwitch = localStorage.getItem("autoWeatherSwitch");
+    if (savedAutoSwitch === "true") {
+      const autoSwitchBtn = document.getElementById("autoWeatherSwitch");
+      if (autoSwitchBtn) {
+        autoSwitchBtn.checked = true;
+        toggleAutoWeather(); // Kích hoạt lại vòng lặp
+      }
+    }
   }
 
-  // 5. DARK MODE
+  // 5. DARK MODE (Phần này đã có sẵn bộ nhớ)
   window.toggleDarkMode = function () {
     const isDark = document.getElementById("darkModeSwitch").checked;
     if (isDark) {
@@ -242,4 +276,18 @@ document.addEventListener("DOMContentLoaded", function () {
     if (sw) sw.checked = true;
     document.body.classList.add("dark-mode");
   }
+
+  // 6. LOGIC TRƯỢT SLIDER TOP BÁN CHẠY
+  window.slideTopSeller = function (direction) {
+    const slider = document.getElementById("topSellerSlider");
+    if (!slider) return;
+
+    const scrollAmount = 300;
+
+    if (direction === "left") {
+      slider.scrollBy({ left: -scrollAmount, behavior: "smooth" });
+    } else {
+      slider.scrollBy({ left: scrollAmount, behavior: "smooth" });
+    }
+  };
 });

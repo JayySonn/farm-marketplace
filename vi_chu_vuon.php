@@ -26,58 +26,22 @@ try {
     )");
 } catch (PDOException $e) {}
 
-// 2. LẤY THÔNG TIN NGÂN HÀNG
-$stmt_nd = $db->prepare("SELECT NganHang, SoTaiKhoan FROM NguoiDung WHERE MaND = ?");
+// 2. LẤY THÔNG TIN NGÂN HÀNG & SỐ DƯ VÍ
+$stmt_nd = $db->prepare("SELECT NganHang, SoTaiKhoan, SoDuVi FROM NguoiDung WHERE MaND = ?");
 $stmt_nd->execute([$user_id]);
 $info_nd = $stmt_nd->fetch(PDO::FETCH_ASSOC);
+
 $co_stk = (!empty(trim($info_nd['NganHang'] ?? '')) && !empty(trim($info_nd['SoTaiKhoan'] ?? '')));
-
-// --- LẤY DANH SÁCH THÁNG/NĂM ĐỂ LÀM BỘ LỌC KẾ TOÁN ---
-$stmt_thang = $db->prepare("
-    SELECT ThangNam FROM (
-        SELECT DATE_FORMAT(dh.NgayDat, '%Y-%m') as ThangNam FROM DonHang dh JOIN ChiTietDonHang ctdh ON dh.MaDH = ctdh.MaDH JOIN NongSan ns ON ctdh.MaNS = ns.MaNS WHERE ns.MaNongDan = ?
-        UNION
-        SELECT DATE_FORMAT(NgayYeuCau, '%Y-%m') as ThangNam FROM YeuCauRutTien WHERE MaND = ?
-    ) AS BangThang WHERE ThangNam IS NOT NULL ORDER BY ThangNam DESC
-");
-$stmt_thang->execute([$user_id, $user_id]);
-$danh_sach_thang = $stmt_thang->fetchAll(PDO::FETCH_COLUMN);
-
-// Mặc định chọn Tháng hiện tại, đảm bảo tháng hiện tại luôn có trong danh sách
-$current_m = date('Y-m');
-if(!in_array($current_m, $danh_sach_thang)) { array_unshift($danh_sach_thang, $current_m); }
-$thang_loc = isset($_GET['month']) ? $_GET['month'] : $current_m; 
-
-
-// ============================================================================
-// PHẦN A: TÍNH TOÁN "SỐ DƯ KHẢ DỤNG" (LUÔN LÀ TỔNG CỦA TẤT CẢ THỜI GIAN)
-// ============================================================================
-$stmt_dt_all = $db->prepare("SELECT SUM(ctdh.SoLuong * ctdh.DonGia) as TienKhachTra, SUM(((ctdh.SoLuong * ctdh.DonGia) + ctdh.TienSànBù) * (IFNULL(dm.HoaHong, 0) / 100)) as TongPhi, SUM(ctdh.TienSànBù) as TongBuFlashSale FROM ChiTietDonHang ctdh JOIN DonHang dh ON ctdh.MaDH = dh.MaDH JOIN NongSan ns ON ctdh.MaNS = ns.MaNS LEFT JOIN DanhMuc dm ON ns.MaDM = dm.MaDM WHERE dh.TrangThai = 3 AND ns.MaNongDan = ?");
-$stmt_dt_all->execute([$user_id]);
-$row_dt_all = $stmt_dt_all->fetch(PDO::FETCH_ASSOC);
-
-$stmt_vc_all = $db->prepare("SELECT dh.MaDH, dh.SoTienDuocGiam FROM DonHang dh JOIN ChiTietDonHang ctdh ON dh.MaDH = ctdh.MaDH JOIN NongSan ns ON ctdh.MaNS = ns.MaNS WHERE dh.TrangThai = 3 AND ns.MaNongDan = ? AND dh.SoTienDuocGiam > 0 GROUP BY dh.MaDH, dh.SoTienDuocGiam");
-$stmt_vc_all->execute([$user_id]);
-$tong_bu_voucher_all = 0; while($vc = $stmt_vc_all->fetch(PDO::FETCH_ASSOC)){ $tong_bu_voucher_all += $vc['SoTienDuocGiam']; }
-
-$stmt_rut_all = $db->prepare("SELECT TrangThai, SUM(SoTien) as TongTien FROM YeuCauRutTien WHERE MaND = ? GROUP BY TrangThai");
-$stmt_rut_all->execute([$user_id]);
-$tong_dang_cho_all = 0; $tong_da_rut_all = 0;
-while($row = $stmt_rut_all->fetch(PDO::FETCH_ASSOC)) {
-    if($row['TrangThai'] == 0) $tong_dang_cho_all = $row['TongTien'];
-    elseif($row['TrangThai'] == 1) $tong_da_rut_all = $row['TongTien'];
+// Nếu Số dư ví bị âm do lỗi cũ, tự động ép về 0 để hiển thị cho đẹp
+$so_du_kha_dung = isset($info_nd['SoDuVi']) ? (float)$info_nd['SoDuVi'] : 0;
+if ($so_du_kha_dung < 0) {
+    $so_du_kha_dung = 0;
+    // Cập nhật lại Database cho chuẩn
+    $db->prepare("UPDATE NguoiDung SET SoDuVi = 0 WHERE MaND = ?")->execute([$user_id]);
 }
 
-$tien_khach_thuc_tra_all = ($row_dt_all['TienKhachTra'] ?? 0) - $tong_bu_voucher_all;
-$tong_san_bu_all = ($row_dt_all['TongBuFlashSale'] ?? 0) + $tong_bu_voucher_all;
-$tong_thu_nhap_all = ($tien_khach_thuc_tra_all + $tong_san_bu_all) - ($row_dt_all['TongPhi'] ?? 0);
-
-// ĐÂY LÀ SỐ TIỀN THẬT TRONG VÍ CỦA CHỦ VƯỜN (KHÔNG BAO GIỜ BỊ LỌC THEO THÁNG)
-$so_du_kha_dung = $tong_thu_nhap_all - $tong_da_rut_all - $tong_dang_cho_all;
-
-
 // ============================================================================
-// XỬ LÝ LỆNH RÚT TIỀN (SỬ DỤNG SỐ DƯ TẤT CẢ THỜI GIAN ĐỂ XÁC NHẬN)
+// XỬ LÝ LỆNH RÚT TIỀN (SỬ DỤNG SỐ DƯ TỪ CỘT SoDuVi)
 // ============================================================================
 if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['rut_tien'])) {
     $so_tien_rut = isset($_POST['so_tien_rut']) ? (int)str_replace(['.', ','], '', $_POST['so_tien_rut']) : 0;
@@ -90,14 +54,41 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['rut_tien'])) {
         $thong_bao = "<div class='alert alert-danger'><i data-lucide='x-circle' class='me-2 d-inline'></i> Số dư khả dụng không đủ!</div>";
     } else {
         try {
+            $db->beginTransaction();
+            // 1. Trừ tiền khỏi ví
+            $stmt_update_vi = $db->prepare("UPDATE NguoiDung SET SoDuVi = SoDuVi - ? WHERE MaND = ?");
+            $stmt_update_vi->execute([$so_tien_rut, $user_id]);
+            
+            // 2. Tạo lệnh rút tiền
             $stmt_insert = $db->prepare("INSERT INTO YeuCauRutTien (MaND, SoTien, TrangThai) VALUES (?, ?, 0)");
             $stmt_insert->execute([$user_id, $so_tien_rut]);
+            
+            $db->commit();
+            
+            $so_du_kha_dung -= $so_tien_rut; // Cập nhật lại số dư trên màn hình
             $thong_bao = "<div class='alert alert-success bg-success bg-opacity-25 text-white border-0'><i data-lucide='check-circle-2' class='me-2 d-inline'></i> Đã gửi yêu cầu rút <b>".number_format($so_tien_rut, 0, ',', '.')."đ</b> thành công! Vui lòng chờ Admin xử lý.</div>";
-            $so_du_kha_dung -= $so_tien_rut; // Trừ hiển thị Số dư khả dụng ngay lập tức
-        } catch (PDOException $e) { $thong_bao = "<div class='alert alert-danger'>Lỗi: " . $e->getMessage() . "</div>"; }
+        } catch (PDOException $e) { 
+            $db->rollBack();
+            $thong_bao = "<div class='alert alert-danger'>Lỗi: " . $e->getMessage() . "</div>"; 
+        }
     }
 }
 
+// --- LẤY DANH SÁCH THÁNG/NĂM ĐỂ LÀM BỘ LỌC KẾ TOÁN ---
+$stmt_thang = $db->prepare("
+    SELECT ThangNam FROM (
+        SELECT DATE_FORMAT(dh.NgayDat, '%Y-%m') as ThangNam FROM DonHang dh JOIN ChiTietDonHang ctdh ON dh.MaDH = ctdh.MaDH JOIN NongSan ns ON ctdh.MaNS = ns.MaNS WHERE ns.MaNongDan = ?
+        UNION
+        SELECT DATE_FORMAT(NgayYeuCau, '%Y-%m') as ThangNam FROM YeuCauRutTien WHERE MaND = ?
+    ) AS BangThang WHERE ThangNam IS NOT NULL ORDER BY ThangNam DESC
+");
+$stmt_thang->execute([$user_id, $user_id]);
+$danh_sach_thang = $stmt_thang->fetchAll(PDO::FETCH_COLUMN);
+
+// Mặc định chọn Tháng hiện tại
+$current_m = date('Y-m');
+if(!in_array($current_m, $danh_sach_thang)) { array_unshift($danh_sach_thang, $current_m); }
+$thang_loc = isset($_GET['month']) ? $_GET['month'] : $current_m; 
 
 // ============================================================================
 // PHẦN B: TÍNH TOÁN CÁC CON SỐ THỐNG KÊ (BỊ LỌC THEO THÁNG ĐỂ BÁO CÁO)
@@ -188,7 +179,7 @@ include 'header.php';
         <?= $thong_bao ?>
 
         <div class="row g-4 mb-5">
-            <!-- THẺ VÍ CHÍNH (KHÔNG BỊ LỌC THEO THÁNG) -->
+            <!-- THẺ VÍ CHÍNH (SỐ DƯ TỪ CỘT DATABASE) -->
             <div class="col-lg-5">
                 <div class="wallet-card h-100 d-flex flex-column justify-content-between">
                     <div>
@@ -218,7 +209,7 @@ include 'header.php';
                 </div>
             </div>
             
-            <!-- THỐNG KÊ PHỤ (SẼ TỰ ĐỘNG CẬP NHẬT KHI CHỦ VƯỜN ĐỔI THÁNG LỌC) -->
+            <!-- THỐNG KÊ PHỤ (TỰ ĐỘNG CẬP NHẬT KHI ĐỔI THÁNG) -->
             <div class="col-lg-7">
                 <div class="row g-3 h-100">
                     <div class="col-sm-6">
@@ -243,7 +234,7 @@ include 'header.php';
             </div>
         </div>
 
-        <!-- BẢNG LỊCH SỬ (SẼ TỰ ĐỘNG CẬP NHẬT KHI ĐỔI THÁNG) -->
+        <!-- BẢNG LỊCH SỬ -->
         <h4 class="fw-bold text-dark mb-3"><i data-lucide="history" class="me-2 text-success"></i> Lịch Sử Lệnh Rút Tiền</h4>
         
         <div class="table-responsive bg-white border rounded-4 overflow-hidden shadow-sm">

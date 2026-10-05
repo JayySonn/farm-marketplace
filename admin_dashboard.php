@@ -33,8 +33,8 @@ try {
 
 try {
     // 3. Đếm Yêu cầu Rút tiền chờ xử lý 
-    // (Lưu ý: Giả định bảng tên là RutTien và TrangThai = 0 là chờ xử lý)
-    $stmt_rt = $db->query("SELECT COUNT(*) FROM RutTien WHERE TrangThai = 0");
+    // ĐÃ SỬA: Tên bảng đúng là YeuCauRutTien
+    $stmt_rt = $db->query("SELECT COUNT(*) FROM YeuCauRutTien WHERE TrangThai = 0");
     if($stmt_rt) $count_rut_tien = $stmt_rt->fetchColumn();
 } catch(Exception $e) {}
 // ========================================================

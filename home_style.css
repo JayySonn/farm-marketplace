@@ -706,3 +706,51 @@ body.dark-mode .theme-toggle-btn {
 body.dark-mode .weather-btn.active {
   color: white;
 }
+/* ========================================= */
+/* FIX LỖI MÀU CHỮ BỊ TỐI/MỜ TRONG DARK MODE */
+/* ========================================= */
+body.dark-mode .text-muted {
+  color: #cbd5e1 !important; /* Đổi thành màu xám sáng bạc để nổi bật trên nền đen */
+  opacity: 0.85; /* Giảm độ mờ một chút để không lấn át giá Flash Sale màu đỏ */
+}
+/* ========================================= */
+/* HIỆU ỨNG XẾP CHỒNG AVATAR NHÀ VƯỜN        */
+/* ========================================= */
+.avatar-group {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.farm-avatar-overlap {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--card-bg); /* Viền tiệp màu nền để tạo khoảng cắt */
+  margin-left: -12px; /* Kéo lùi lại để đè lên nhau */
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+  position: relative;
+  z-index: 2;
+  background: #10b981;
+}
+.farm-avatar-overlap:first-child {
+  margin-left: 0;
+  z-index: 1;
+}
+.avatar-more {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #f59e0b; /* Màu cam nổi bật */
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  border: 2px solid var(--card-bg);
+  margin-left: -12px;
+  position: relative;
+  z-index: 5;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}
