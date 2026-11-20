@@ -11,7 +11,7 @@ if (isset($_GET['code'])) {
         'code'          => $_GET['code'],
         'client_id'     => $google_client_id,
         'client_secret' => $google_client_secret,
-        'redirect_uri'  => $google_redirect_uri,
+        'redirect_uri'  => $google_redirect_uri, // HÃY ĐẢM BẢO BIẾN NÀY LÀ http://localhost:8080/google_callback.php TRONG google_config.php
         'grant_type'    => 'authorization_code'
     ];
 
@@ -46,9 +46,9 @@ if (isset($_GET['code'])) {
             $db = $database->getConnection();
 
             // ========================================================
-            // 3. LOGIC PHÂN BIỆT NGƯỜI DÙNG CŨ VÀ MỚI
+            // 3. LOGIC PHÂN BIỆT NGƯỜI DÙNG CŨ VÀ MỚI (ĐÃ SỬA TÊN BẢNG THÀNH CHỮ THƯỜNG)
             // ========================================================
-            $stmt = $db->prepare("SELECT * FROM NguoiDung WHERE Email = ? LIMIT 1");
+            $stmt = $db->prepare("SELECT * FROM nguoidung WHERE Email = ? LIMIT 1");
             $stmt->execute([$email]);
             $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -64,7 +64,7 @@ if (isset($_GET['code'])) {
                 // => Ép mặc định thành Khách Hàng (VaiTro = 3) vì Chủ vườn cần nộp CCCD
                 $mat_khau_ngau_nhien = password_hash(bin2hex(random_bytes(8)), PASSWORD_DEFAULT);
                 
-                $stmt_insert = $db->prepare("INSERT INTO NguoiDung (TenDangNhap, MatKhau, HoTen, Email, VaiTro) VALUES (?, ?, ?, ?, 3)");
+                $stmt_insert = $db->prepare("INSERT INTO nguoidung (TenDangNhap, MatKhau, HoTen, Email, VaiTro) VALUES (?, ?, ?, ?, 3)");
                 $stmt_insert->execute([$email, $mat_khau_ngau_nhien, $ho_ten, $email]);
                 
                 $_SESSION['user_id'] = $db->lastInsertId();

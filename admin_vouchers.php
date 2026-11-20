@@ -27,7 +27,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['action']) && $_POST['a
         $_SESSION['flash_msg'] = "<div class='alert alert-warning'>Vui lòng nhập Mã code!</div>";
     } else {
         try {
-            $stmt = $db->prepare("INSERT INTO MaGiamGia (MaCode, PhanTramGiam, TienGiamTrucTiep, DonToiThieu, SoLuong, NgayHetHan, TrangThai) VALUES (?, ?, ?, ?, ?, ?, 1)");
+            // ĐÃ SỬA: MaGiamGia -> magiamgia
+            $stmt = $db->prepare("INSERT INTO magiamgia (MaCode, PhanTramGiam, TienGiamTrucTiep, DonToiThieu, SoLuong, NgayHetHan, TrangThai) VALUES (?, ?, ?, ?, ?, ?, 1)");
             $stmt->execute([$ma_code, $phan_tram, $tien_giam, $don_toi_thieu, $so_luong, $ngay_het_han]);
             $_SESSION['flash_msg'] = "<div class='alert alert-success'><i data-lucide='check-circle-2' class='d-inline me-2 mb-1' style='width: 18px;'></i> Đã phát hành mã trợ giá <b>{$ma_code}</b> thành công!</div>";
         } catch (PDOException $e) {
@@ -50,10 +51,12 @@ if (isset($_GET['action']) && isset($_GET['code'])) {
     
     try {
         if ($code_action == 'delete_voucher') {
-            $db->prepare("DELETE FROM MaGiamGia WHERE MaCode = ?")->execute([$ma_code]);
+            // ĐÃ SỬA: MaGiamGia -> magiamgia
+            $db->prepare("DELETE FROM magiamgia WHERE MaCode = ?")->execute([$ma_code]);
             $_SESSION['flash_msg'] = "<div class='alert alert-success'>Đã xóa vĩnh viễn mã <b>{$ma_code}</b>!</div>";
         } elseif ($code_action == 'toggle_voucher') {
-            $db->prepare("UPDATE MaGiamGia SET TrangThai = ABS(TrangThai - 1) WHERE MaCode = ?")->execute([$ma_code]);
+            // ĐÃ SỬA: MaGiamGia -> magiamgia
+            $db->prepare("UPDATE magiamgia SET TrangThai = ABS(TrangThai - 1) WHERE MaCode = ?")->execute([$ma_code]);
             $_SESSION['flash_msg'] = "<div class='alert alert-success'>Đã cập nhật trạng thái mã <b>{$ma_code}</b>!</div>";
         }
     } catch (PDOException $e) {
@@ -64,7 +67,8 @@ if (isset($_GET['action']) && isset($_GET['code'])) {
 }
 
 // 3. LẤY DANH SÁCH MÃ ĐANG CÓ (Ưu tiên mã còn hạn và đang bật lên đầu)
-$stmt_vouchers = $db->query("SELECT *, (NgayHetHan < NOW() OR SoLuong <= 0) as IsDead FROM MaGiamGia ORDER BY IsDead ASC, TrangThai DESC, NgayHetHan ASC");
+// ĐÃ SỬA: MaGiamGia -> magiamgia
+$stmt_vouchers = $db->query("SELECT *, (NgayHetHan < NOW() OR SoLuong <= 0) as IsDead FROM magiamgia ORDER BY IsDead ASC, TrangThai DESC, NgayHetHan ASC");
 $danh_sach_ma = $stmt_vouchers->fetchAll(PDO::FETCH_ASSOC);
 ?>
 

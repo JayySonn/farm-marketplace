@@ -1,7 +1,7 @@
 <?php
 class Database {
     // Thông tin cấu hình CSDL
-    private $host = "localhost";
+    private $host = "db";
     private $db_name = "web_nongsan";
     private $username = "root"; // Tài khoản mặc định của XAMPP
     private $password = ""; // XAMPP mặc định không có pass root

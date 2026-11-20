@@ -22,7 +22,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['action']) && $_POST['a
     $tieu_chuan = trim($_POST['tieu_chuan']);
     
     try {
-        $stmt_update = $db->prepare("UPDATE NongSan SET TenNS=?, GiaBan=?, SoLuongTon=?, TieuChuan=? WHERE MaNS=? AND MaNongDan=?");
+        $stmt_update = $db->prepare("UPDATE nongsan SET TenNS=?, GiaBan=?, SoLuongTon=?, TieuChuan=? WHERE MaNS=? AND MaNongDan=?");
         $stmt_update->execute([$ten_ns, $gia_ban, $so_luong_ton, $tieu_chuan, $ma_ns, $ma_nong_dan]);
         $thong_bao = "<div class='alert alert-success bg-success bg-opacity-25 text-white border-0 rounded-4'><i data-lucide='check-circle-2' class='me-2 d-inline'></i> Cập nhật sản phẩm thành công!</div>";
     } catch (PDOException $e) {
@@ -33,7 +33,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['action']) && $_POST['a
 // XỬ LÝ GET: XÓA SẢN PHẨM
 if (isset($_GET['action']) && $_GET['action'] == 'delete' && isset($_GET['id'])) {
     try {
-        $stmt_del = $db->prepare("DELETE FROM NongSan WHERE MaNS=? AND MaNongDan=?");
+        $stmt_del = $db->prepare("DELETE FROM nongsan WHERE MaNS=? AND MaNongDan=?");
         $stmt_del->execute([$_GET['id'], $ma_nong_dan]);
         $thong_bao = "<div class='alert alert-success bg-success bg-opacity-25 text-white border-0 rounded-4'><i data-lucide='trash' class='me-2 d-inline'></i> Đã xóa sản phẩm!</div>";
     } catch (PDOException $e) {
@@ -51,14 +51,14 @@ if ($search !== '') {
     $params[] = "%{$search}%";
 }
 
-// LẤY TẤT CẢ DANH MỤC TRƯỚC (Để gom nhóm)
-$dm_stmt = $db->query("SELECT * FROM DanhMuc ORDER BY MaDM ASC");
+// LẤY TẤT CẢ DANH MỤC TRƯỚC (Để gom nhóm) (Đã sửa tên bảng)
+$dm_stmt = $db->query("SELECT * FROM danhmuc ORDER BY MaDM ASC");
 $danh_muc_list = $dm_stmt->fetchAll(PDO::FETCH_ASSOC);
 
-// LẤY SẢN PHẨM CỦA CHỦ VƯỜN (Có lọc theo tìm kiếm)
+// LẤY SẢN PHẨM CỦA CHỦ VƯỜN (Có lọc theo tìm kiếm) (Đã sửa tên bảng)
 $query = "SELECT ns.*, dm.TenDM 
-          FROM NongSan ns 
-          JOIN DanhMuc dm ON ns.MaDM = dm.MaDM 
+          FROM nongsan ns 
+          JOIN danhmuc dm ON ns.MaDM = dm.MaDM 
           WHERE ns.MaNongDan = ? $search_sql 
           ORDER BY ns.MaNS DESC";
 $stmt = $db->prepare($query);

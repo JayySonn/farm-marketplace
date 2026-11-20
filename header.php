@@ -36,18 +36,18 @@ if (isset($_SESSION['user_id'])) {
     } catch (Exception $e) {}
 
     if (isset($_SESSION['user_role']) && $_SESSION['user_role'] == 2) {
-        try { $db_header->exec("ALTER TABLE NguoiDung ADD COLUMN NganHang VARCHAR(100) NULL; ALTER TABLE NguoiDung ADD COLUMN SoTaiKhoan VARCHAR(50) NULL;"); } catch (Exception $e) {}
+        try { $db_header->exec("ALTER TABLE nguoidung ADD COLUMN NganHang VARCHAR(100) NULL; ALTER TABLE nguoidung ADD COLUMN SoTaiKhoan VARCHAR(50) NULL;"); } catch (Exception $e) {}
         
         $thieu_stk = true;
         try {
-            $stmt_check_stk = $db_header->prepare("SELECT NganHang, SoTaiKhoan FROM NguoiDung WHERE MaND = ?");
+            $stmt_check_stk = $db_header->prepare("SELECT NganHang, SoTaiKhoan FROM nguoidung WHERE MaND = ?");
             $stmt_check_stk->execute([$user_id_hien_tai]);
             $info_stk = $stmt_check_stk->fetch(PDO::FETCH_ASSOC);
             if ($info_stk && !empty(trim($info_stk['NganHang'] ?? '')) && !empty(trim($info_stk['SoTaiKhoan'] ?? ''))) { $thieu_stk = false; }
         } catch (Exception $e) { }
         
         try {
-            $query_count = "SELECT COUNT(DISTINCT dh.MaDH) as SoDon FROM DonHang dh JOIN ChiTietDonHang ct ON dh.MaDH = ct.MaDH JOIN NongSan ns ON ct.MaNS = ns.MaNS WHERE dh.TrangThai = 0 AND ns.MaNongDan = :ma_chu_vuon";
+            $query_count = "SELECT COUNT(DISTINCT dh.MaDH) as SoDon FROM donhang dh JOIN chitietdonhang ct ON dh.MaDH = ct.MaDH JOIN nongsan ns ON ct.MaNS = ns.MaNS WHERE dh.TrangThai = 0 AND ns.MaNongDan = :ma_chu_vuon";
             $stmt_count = $db_header->prepare($query_count);
             $stmt_count->execute([':ma_chu_vuon' => $user_id_hien_tai]);
             $row_count = $stmt_count->fetch(PDO::FETCH_ASSOC);

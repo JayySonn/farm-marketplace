@@ -1,16 +1,19 @@
 <?php
-// Tạo bảng TinHot tự động nếu chưa có
+// Tạo bảng tinhot tự động nếu chưa có
 try {
-    $db->exec("CREATE TABLE IF NOT EXISTS TinHot (
+    // Đã sửa: TinHot -> tinhot
+    $db->exec("CREATE TABLE IF NOT EXISTS tinhot (
         MaTin INT PRIMARY KEY DEFAULT 1,
         NoiDung TEXT,
         TrangThai INT DEFAULT 1
     )");
     
     // Khởi tạo dòng dữ liệu mặc định nếu bảng trống
-    $check = $db->query("SELECT * FROM TinHot WHERE MaTin = 1");
+    // Đã sửa: TinHot -> tinhot
+    $check = $db->query("SELECT * FROM tinhot WHERE MaTin = 1");
     if ($check->rowCount() == 0) {
-        $db->exec("INSERT INTO TinHot (MaTin, NoiDung, TrangThai) VALUES (1, '🔥 SIÊU SALE NÔNG SẢN CUỐI TUẦN - Giảm giá lên tới 50%!', 1)");
+        // Đã sửa: TinHot -> tinhot
+        $db->exec("INSERT INTO tinhot (MaTin, NoiDung, TrangThai) VALUES (1, '🔥 SIÊU SALE NÔNG SẢN CUỐI TUẦN - Giảm giá lên tới 50%!', 1)");
     }
 } catch (Exception $e) {}
 
@@ -22,7 +25,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['save_tinhot'])) {
     $trang_thai = isset($_POST['trang_thai_tin']) ? 1 : 0; // 1 là Bật, 0 là Tắt
 
     try {
-        $stmt = $db->prepare("UPDATE TinHot SET NoiDung = ?, TrangThai = ? WHERE MaTin = 1");
+        // Đã sửa: TinHot -> tinhot
+        $stmt = $db->prepare("UPDATE tinhot SET NoiDung = ?, TrangThai = ? WHERE MaTin = 1");
         $stmt->execute([$noi_dung, $trang_thai]);
         $msg_thong_bao = "<div class='alert alert-success py-2 rounded-3 border-0 shadow-sm mb-4'><i data-lucide='check-circle' class='d-inline me-1' style='width:18px;'></i> Đã cập nhật Dải băng Tin Hot trên trang chủ!</div>";
     } catch (Exception $e) {
@@ -31,7 +35,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['save_tinhot'])) {
 }
 
 // Lấy dữ liệu hiện tại để hiển thị ra form
-$tin_hien_tai = $db->query("SELECT * FROM TinHot WHERE MaTin = 1")->fetch(PDO::FETCH_ASSOC);
+// Đã sửa: TinHot -> tinhot
+$tin_hien_tai = $db->query("SELECT * FROM tinhot WHERE MaTin = 1")->fetch(PDO::FETCH_ASSOC);
 ?>
 
 <div class="d-flex justify-content-between align-items-end mb-4">

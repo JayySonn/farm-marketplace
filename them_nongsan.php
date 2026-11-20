@@ -13,8 +13,8 @@ $db = $database->getConnection();
 $thong_bao = "";
 $ma_nong_dan = $_SESSION['user_id']; // Dùng session user_id làm MaNongDan
 
-// --- THAY THẾ CÂU TRUY VẤN LẤY DANH MỤC CŨ BẰNG ĐOẠN NÀY ---
-$query_dm = "SELECT MaDM, TenDM, HoaHong FROM DanhMuc";
+// --- THAY THẾ CÂU TRUY VẤN LẤY DANH MỤC CŨ BẰNG ĐOẠN NÀY (ĐÃ SỬA THÀNH CHỮ THƯỜNG) ---
+$query_dm = "SELECT MaDM, TenDM, HoaHong FROM danhmuc";
 $stmt_dm = $db->prepare($query_dm);
 $stmt_dm->execute();
 $danh_muc_list = $stmt_dm->fetchAll(PDO::FETCH_ASSOC);
@@ -61,8 +61,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $thong_bao = "<div class='alert alert-warning bg-warning bg-opacity-25 text-warning border-0 rounded-4'><i data-lucide='alert-circle' class='me-2 d-inline'></i> Vui lòng nhập đủ các thông tin bắt buộc và chọn ảnh!</div>";
         } else {
             try {
-                // ĐÃ CẬP NHẬT: Thêm cột TrangThaiDuyet = 0 (Chờ duyệt)
-                $query = "INSERT INTO NongSan (MaNongDan, MaDM, TenNS, GiaBan, DonViTinh, SoLuongTon, MoTa, TieuChuan, HinhAnh, TrangThaiDuyet) 
+                // ĐÃ CẬP NHẬT: Thêm cột TrangThaiDuyet = 0 (Chờ duyệt) & Sửa tên bảng thành "nongsan"
+                $query = "INSERT INTO nongsan (MaNongDan, MaDM, TenNS, GiaBan, DonViTinh, SoLuongTon, MoTa, TieuChuan, HinhAnh, TrangThaiDuyet) 
                           VALUES (:ma_nong_dan, :ma_dm, :ten_ns, :gia_ban, :don_vi_tinh, :so_luong_ton, :mo_ta, :tieu_chuan, :hinh_anh, 0)";
                 
                 $stmt = $db->prepare($query);
@@ -166,7 +166,7 @@ include 'header.php';
                             <input type="text" name="ten_ns" class="form-control glass-input py-2 rounded-3" placeholder="VD: Sầu Riêng Ri6 Hữu Cơ, Dâu Tây Mộc Châu..." required>
                         </div>
                         <div class="col-md-5">
-                            <label class="text-light fw-medium mb-2 small">Danh Mục <span class="text-danger">*</span></label>
+                            <label class="text-light fw-medium mb-2 small">Danh mục <span class="text-danger">*</span></label>
                             <select name="ma_dm" class="form-select glass-input py-2 rounded-3" required>
                                 <option value="" disabled selected>-- Chọn danh mục --</option>
                                 <?php foreach($danh_muc_list as $dm): ?>

@@ -55,8 +55,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
         if (empty($thong_bao)) {
             try {
-                // Kiểm tra trùng lặp tài khoản bằng cả Email VÀ Số điện thoại
-                $check_stmt = $db->prepare("SELECT MaND FROM NguoiDung WHERE Email = ? OR SoDienThoai = ? LIMIT 1");
+                // Sửa tên bảng thành "nguoidung" chữ thường
+                $check_stmt = $db->prepare("SELECT MaND FROM nguoidung WHERE Email = ? OR SoDienThoai = ? LIMIT 1");
                 $check_stmt->execute([$email, $sdt]);
                 
                 if ($check_stmt->rowCount() > 0) {
@@ -65,8 +65,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     // Mã hóa mật khẩu
                     $mat_khau_hashed = password_hash($mat_khau, PASSWORD_DEFAULT);
 
-                    // Insert dữ liệu
-                    $insert_query = "INSERT INTO NguoiDung (HoTen, Email, SoDienThoai, MatKhau, VaiTro, DiaChi, TenVuon, CCCD, AnhMat) 
+                    // Insert dữ liệu - Sửa tên bảng thành "nguoidung"
+                    $insert_query = "INSERT INTO nguoidung (HoTen, Email, SoDienThoai, MatKhau, VaiTro, DiaChi, TenVuon, CCCD, AnhMat) 
                                      VALUES (:hoten, :email, :sdt, :mk, :vaitro, :diachi, :tenvuon, :cccd, :anhmat)";
                     $insert_stmt = $db->prepare($insert_query);
                     $insert_stmt->execute([

@@ -29,10 +29,11 @@
         <div class="bg-white rounded-4 shadow-sm p-0 border-0 overflow-hidden">
             <?php 
             // Tự động đếm sản phẩm và lấy mức hoa hồng
+            // ĐÃ SỬA: DanhMuc -> danhmuc, NongSan -> nongsan
             $dm_list = $db->query("
                 SELECT dm.*, COUNT(ns.MaNS) as SoLuong 
-                FROM DanhMuc dm 
-                LEFT JOIN NongSan ns ON dm.MaDM = ns.MaDM 
+                FROM danhmuc dm 
+                LEFT JOIN nongsan ns ON dm.MaDM = ns.MaDM 
                 GROUP BY dm.MaDM 
                 ORDER BY dm.MaDM DESC
             ")->fetchAll(PDO::FETCH_ASSOC); 

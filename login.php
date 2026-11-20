@@ -42,7 +42,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && !$is_locked) {
         $db = $database->getConnection();
 
         try {
-            $query = "SELECT MaND, HoTen, MatKhau, VaiTro FROM NguoiDung WHERE Email = :email_tk OR SoDienThoai = :sdt_tk LIMIT 1";
+            // SỬA TÊN BẢNG VỀ CHỮ THƯỜNG "nguoidung"
+            $query = "SELECT MaND, HoTen, MatKhau, VaiTro FROM nguoidung WHERE Email = :email_tk OR SoDienThoai = :sdt_tk LIMIT 1";
             $stmt = $db->prepare($query);
             $stmt->execute([
                 ':email_tk' => $tai_khoan,

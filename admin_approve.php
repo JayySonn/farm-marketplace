@@ -1,7 +1,8 @@
 <?php
 // TỰ ĐỘNG THÊM CỘT 'AnhTrangChu' VÀO DATABASE (Nếu chưa có)
+// ĐÃ SỬA: NongSan -> nongsan
 try {
-    $db->exec("ALTER TABLE NongSan ADD COLUMN AnhTrangChu VARCHAR(255) NULL AFTER HinhAnh");
+    $db->exec("ALTER TABLE nongsan ADD COLUMN AnhTrangChu VARCHAR(255) NULL AFTER HinhAnh");
 } catch (PDOException $e) { /* Bỏ qua nếu cột đã tồn tại */ }
 
 // XỬ LÝ KHI ADMIN BẤM NÚT XÁC NHẬN DUYỆT TRONG MODAL
@@ -24,11 +25,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['btn_xac_nhan_duyet']))
 
     if ($anh_trang_chu) {
         // Có upload ảnh trang chủ
-        $stmt = $db->prepare("UPDATE NongSan SET TrangThaiDuyet = 1, AnhTrangChu = ? WHERE MaNS = ?");
+        // ĐÃ SỬA: NongSan -> nongsan
+        $stmt = $db->prepare("UPDATE nongsan SET TrangThaiDuyet = 1, AnhTrangChu = ? WHERE MaNS = ?");
         $stmt->execute([$anh_trang_chu, $ma_ns_duyet]);
     } else {
         // Không upload ảnh thì chỉ duyệt bình thường
-        $stmt = $db->prepare("UPDATE NongSan SET TrangThaiDuyet = 1 WHERE MaNS = ?");
+        // ĐÃ SỬA: NongSan -> nongsan
+        $stmt = $db->prepare("UPDATE nongsan SET TrangThaiDuyet = 1 WHERE MaNS = ?");
         $stmt->execute([$ma_ns_duyet]);
     }
 
@@ -40,7 +43,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['btn_xac_nhan_duyet']))
 <h3 class="fw-bold text-dark mb-4">Duyệt Bài Đăng Chờ Phê Duyệt</h3>
 <div class="bg-white rounded-4 shadow-sm p-0 overflow-hidden border-0">
     <?php
-    $stmt = $db->query("SELECT ns.*, nd.HoTen as TenChuVuon, dm.TenDM FROM NongSan ns JOIN NguoiDung nd ON ns.MaNongDan = nd.MaND JOIN DanhMuc dm ON ns.MaDM = dm.MaDM WHERE ns.TrangThaiDuyet = 0 ORDER BY ns.MaNS DESC");
+    // ĐÃ SỬA: NongSan -> nongsan, NguoiDung -> nguoidung, DanhMuc -> danhmuc
+    $stmt = $db->query("SELECT ns.*, nd.HoTen as TenChuVuon, dm.TenDM FROM nongsan ns JOIN nguoidung nd ON ns.MaNongDan = nd.MaND JOIN danhmuc dm ON ns.MaDM = dm.MaDM WHERE ns.TrangThaiDuyet = 0 ORDER BY ns.MaNS DESC");
     $pending_products = $stmt->fetchAll(PDO::FETCH_ASSOC);
     ?>
     <?php if (count($pending_products) > 0): ?>
@@ -115,7 +119,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['btn_xac_nhan_duyet']))
               <div class="bg-light p-3 rounded-3 border">
                   <label class="fw-bold text-dark small mb-2"><i data-lucide="image" style="width: 16px;"></i> TẢI LÊN ẢNH ĐẠI DIỆN CHO TRANG CHỦ</label>
                   <input type="file" name="anh_trang_chu" class="form-control" accept="image/png, image/jpeg, image/webp">
-                  <small class="text-muted mt-2 d-block fst-italic">* Mẹo: Admin nên tải lên 1 tấm ảnh thật đẹp, nền trắng hoặc chuyên nghiệp để làm ảnh bìa ngoài trang chủ. (Nếu để trống, hệ thống sẽ mượn tạm ảnh của nông dân).</small>
+                  <small class="text-muted mt-2 d-block fst-italic">Mẹo: Admin nên tải lên 1 tấm ảnh thật đẹp, nền trắng hoặc chuyên nghiệp để làm ảnh bìa ngoài trang chủ. (Nếu để trống, hệ thống sẽ mượn tạm ảnh của nông dân).</small>
               </div>
           </div>
           <div class="modal-footer border-top-0 pt-0 pb-4 d-flex justify-content-center">

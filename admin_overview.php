@@ -3,7 +3,8 @@
 $thang_loc = isset($_GET['month']) ? $_GET['month'] : 'all';
 
 // 2. LẤY DANH SÁCH CÁC THÁNG ĐÃ CÓ GIAO DỊCH ĐỂ ĐỔ VÀO DROPDOWN
-$stmt_thang = $db->query("SELECT DISTINCT DATE_FORMAT(NgayDat, '%Y-%m') FROM DonHang WHERE TrangThai = 3 ORDER BY 1 DESC");
+// ĐÃ SỬA: DonHang -> donhang
+$stmt_thang = $db->query("SELECT DISTINCT DATE_FORMAT(NgayDat, '%Y-%m') FROM donhang WHERE TrangThai = 3 ORDER BY 1 DESC");
 $danh_sach_thang = $stmt_thang->fetchAll(PDO::FETCH_COLUMN);
 
 // Đảm bảo tháng hiện tại luôn có trong danh sách
@@ -13,9 +14,10 @@ if(!in_array($current_m, $danh_sach_thang)) {
 }
 
 // 3. ĐẾM SỐ LƯỢNG NGƯỜI DÙNG VÀ SẢN PHẨM (Toàn hệ thống)
-$count_chu_vuon = $db->query("SELECT COUNT(*) as SL FROM NguoiDung WHERE VaiTro = 2")->fetch()['SL'];
-$count_khach_hang = $db->query("SELECT COUNT(*) as SL FROM NguoiDung WHERE VaiTro = 3")->fetch()['SL'];
-$count_san_pham = $db->query("SELECT COUNT(*) as SL FROM NongSan WHERE TrangThaiDuyet = 1")->fetch()['SL'];
+// ĐÃ SỬA: NguoiDung -> nguoidung, NongSan -> nongsan
+$count_chu_vuon = $db->query("SELECT COUNT(*) as SL FROM nguoidung WHERE VaiTro = 2")->fetch()['SL'];
+$count_khach_hang = $db->query("SELECT COUNT(*) as SL FROM nguoidung WHERE VaiTro = 3")->fetch()['SL'];
+$count_san_pham = $db->query("SELECT COUNT(*) as SL FROM nongsan WHERE TrangThaiDuyet = 1")->fetch()['SL'];
 
 // 4. TÍNH TỔNG TIỀN VÀ HOA HỒNG (CÓ ÁP DỤNG BỘ LỌC THÁNG)
 $sql_time_filter = "";
@@ -25,11 +27,12 @@ if ($thang_loc != 'all') {
     $params[':thang'] = $thang_loc;
 }
 
+// ĐÃ SỬA: DonHang, ChiTietDonHang, NongSan, DanhMuc thành chữ thường
 $query_doanh_thu = "SELECT dh.TongTien, dm.HoaHong 
-                    FROM DonHang dh
-                    JOIN ChiTietDonHang ctdh ON dh.MaDH = ctdh.MaDH
-                    JOIN NongSan ns ON ctdh.MaNS = ns.MaNS
-                    JOIN DanhMuc dm ON ns.MaDM = dm.MaDM
+                    FROM donhang dh
+                    JOIN chitietdonhang ctdh ON dh.MaDH = ctdh.MaDH
+                    JOIN nongsan ns ON ctdh.MaNS = ns.MaNS
+                    JOIN danhmuc dm ON ns.MaDM = dm.MaDM
                     WHERE dh.TrangThai = 3 $sql_time_filter";
 $stmt_dt = $db->prepare($query_doanh_thu);
 $stmt_dt->execute($params);
@@ -45,13 +48,14 @@ foreach ($cac_don_hoan_thanh as $don) {
 }
 
 // 5. TRUY VẤN DỮ LIỆU CHO BIỂU ĐỒ (LẤY 6 THÁNG GẦN NHẤT)
+// ĐÃ SỬA: DonHang, ChiTietDonHang, NongSan, DanhMuc thành chữ thường
 $query_chart = "SELECT DATE_FORMAT(dh.NgayDat, '%Y-%m') AS Thang,
                        SUM(dh.TongTien) AS DoanhThu,
                        SUM((dh.TongTien * dm.HoaHong) / 100) AS HoaHong
-                FROM DonHang dh
-                JOIN ChiTietDonHang ctdh ON dh.MaDH = ctdh.MaDH
-                JOIN NongSan ns ON ctdh.MaNS = ns.MaNS
-                JOIN DanhMuc dm ON ns.MaDM = dm.MaDM
+                FROM donhang dh
+                JOIN chitietdonhang ctdh ON dh.MaDH = ctdh.MaDH
+                JOIN nongsan ns ON ctdh.MaNS = ns.MaNS
+                JOIN danhmuc dm ON ns.MaDM = dm.MaDM
                 WHERE dh.TrangThai = 3
                 GROUP BY Thang
                 ORDER BY Thang DESC

@@ -20,36 +20,30 @@ if (isset($_GET['action']) && $_GET['action'] == 'khach_xac_nhan_nhan_hang' && i
     try {
         $db->beginTransaction();
 
-        // 1. Kiểm tra xem đơn hàng đã ở trạng thái 3 chưa (tránh trường hợp F5 cộng tiền nhiều lần)
-        $stmt_check = $db->prepare("SELECT TrangThai FROM DonHang WHERE MaDH = ? AND MaNguoiMua = ?");
+        $stmt_check = $db->prepare("SELECT TrangThai FROM donhang WHERE MaDH = ? AND MaNguoiMua = ?");
         $stmt_check->execute([$ma_dh, $khach_hang_id]);
         $trang_thai_hien_tai = $stmt_check->fetchColumn();
 
         if ($trang_thai_hien_tai !== false && $trang_thai_hien_tai != 3) {
             
-            // 2. Cập nhật trạng thái lên 3 (Hoàn thành)
-            $db->prepare("UPDATE DonHang SET TrangThai = 3 WHERE MaDH = ?")->execute([$ma_dh]);
+            $db->prepare("UPDATE donhang SET TrangThai = 3 WHERE MaDH = ?")->execute([$ma_dh]);
             
-            // 3. Tính toán số tiền thực nhận của Chủ vườn (Tổng tiền hàng + Bù FlashSale - Phí Sàn)
-            // Lưu ý: SoTienDuocGiam (Voucher) là tiền khách được giảm, Admin chịu lỗ bù vào nên tiền chủ vườn không bị ảnh hưởng bởi Voucher.
             $stmt_tinh_tien = $db->prepare("
                 SELECT ctdh.SoLuong, ctdh.DonGia, ctdh.TienSànBù, ns.MaNongDan, IFNULL(dm.HoaHong, 3) as HoaHong 
-                FROM ChiTietDonHang ctdh 
-                JOIN NongSan ns ON ctdh.MaNS = ns.MaNS 
-                LEFT JOIN DanhMuc dm ON ns.MaDM = dm.MaDM
+                FROM chitietdonhang ctdh 
+                JOIN nongsan ns ON ctdh.MaNS = ns.MaNS 
+                LEFT JOIN danhmuc dm ON ns.MaDM = dm.MaDM
                 WHERE ctdh.MaDH = ?
             ");
             $stmt_tinh_tien->execute([$ma_dh]);
             $chi_tiet_don = $stmt_tinh_tien->fetchAll(PDO::FETCH_ASSOC);
 
-            // Duyệt qua từng sản phẩm trong giỏ để cộng tiền vào đúng ví của từng Chủ vườn
             foreach ($chi_tiet_don as $ct) {
                 $tong_tien_mon_nay = ($ct['SoLuong'] * $ct['DonGia']) + $ct['TienSànBù'];
                 $phi_san = $tong_tien_mon_nay * ($ct['HoaHong'] / 100);
                 $chu_vuon_nhan = $tong_tien_mon_nay - $phi_san;
 
-                // Cộng tiền vào Ví của Chủ vườn
-                $db->prepare("UPDATE NguoiDung SET SoDuVi = SoDuVi + ? WHERE MaND = ?")->execute([$chu_vuon_nhan, $ct['MaNongDan']]);
+                $db->prepare("UPDATE nguoidung SET SoDuVi = SoDuVi + ? WHERE MaND = ?")->execute([$chu_vuon_nhan, $ct['MaNongDan']]);
             }
 
             $thong_bao = "<div class='alert alert-success bg-success bg-opacity-25 text-white border-0 rounded-4'><i data-lucide='check-circle-2' class='me-2 d-inline'></i> Tuyệt vời! Bạn đã xác nhận nhận hàng cho đơn #{$ma_dh}.</div>";
@@ -70,7 +64,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['action']) && $_POST['a
     $noi_dung = trim($_POST['noi_dung']);
     
     try {
-        $stmt_dg = $db->prepare("INSERT INTO DanhGia (MaDH, MaNS, MaNguoiMua, SoSao, NoiDung) VALUES (?, ?, ?, ?, ?)");
+        $stmt_dg = $db->prepare("INSERT INTO danhgia (MaDH, MaNS, MaNguoiMua, SoSao, NoiDung) VALUES (?, ?, ?, ?, ?)");
         $stmt_dg->execute([$ma_dh, $ma_ns, $khach_hang_id, $so_sao, $noi_dung]);
         $thong_bao = "<div class='alert alert-success bg-success bg-opacity-25 text-white border-0 rounded-4'><i data-lucide='check-circle-2' class='me-2 d-inline'></i> Cảm ơn bạn đã đánh giá sản phẩm!</div>";
     } catch (PDOException $e) {
@@ -81,8 +75,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['action']) && $_POST['a
 // --- THỐNG KÊ SỐ LƯỢNG ĐƠN HÀNG ĐỂ HIỆN SỐ ĐỎ TRÊN TAB ---
 $thong_ke = ['don_cho' => 0, 'don_chuan_bi' => 0, 'don_giao' => 0];
 try {
-    // Lấy cả trạng thái 5 (Giao thành công - Chờ khách xác nhận) gộp vào Đang Giao
-    $query_tk = "SELECT TrangThai, COUNT(MaDH) as SoLuong FROM DonHang WHERE MaNguoiMua = ? AND TrangThai IN (0, 1, 2, 5) GROUP BY TrangThai";
+    $query_tk = "SELECT TrangThai, COUNT(MaDH) as SoLuong FROM donhang WHERE MaNguoiMua = ? AND TrangThai IN (0, 1, 2, 5) GROUP BY TrangThai";
     $stmt_tk = $db->prepare($query_tk);
     $stmt_tk->execute([$khach_hang_id]);
     while($row = $stmt_tk->fetch(PDO::FETCH_ASSOC)) {
@@ -96,7 +89,7 @@ try {
 $trang_thai_loc = "";
 if ($tab_hien_tai == 'cho_xac_nhan') $trang_thai_loc = "AND dh.TrangThai = 0";
 elseif ($tab_hien_tai == 'dang_chuan_bi') $trang_thai_loc = "AND dh.TrangThai = 1";
-elseif ($tab_hien_tai == 'dang_giao') $trang_thai_loc = "AND dh.TrangThai IN (2, 5)"; // Bao gồm cả Đang giao và Gần tới
+elseif ($tab_hien_tai == 'dang_giao') $trang_thai_loc = "AND dh.TrangThai IN (2, 5)"; 
 elseif ($tab_hien_tai == 'da_giao') $trang_thai_loc = "AND dh.TrangThai = 3";
 elseif ($tab_hien_tai == 'da_huy') $trang_thai_loc = "AND dh.TrangThai = 4";
 
@@ -106,8 +99,8 @@ if ($page <= 0) $page = 1;
 $offset = ($page - 1) * $limit;
 
 $query_count = "SELECT COUNT(*) 
-                FROM DonHang dh
-                JOIN ChiTietDonHang ctdh ON dh.MaDH = ctdh.MaDH
+                FROM donhang dh
+                JOIN chitietdonhang ctdh ON dh.MaDH = ctdh.MaDH
                 WHERE dh.MaNguoiMua = :kh_id $trang_thai_loc";
 $stmt_count = $db->prepare($query_count);
 $stmt_count->bindValue(':kh_id', $khach_hang_id, PDO::PARAM_INT);
@@ -115,13 +108,14 @@ $stmt_count->execute();
 $total_records = $stmt_count->fetchColumn();
 $total_pages = ceil($total_records / $limit);
 
+// NÂNG CẤP: Lấy thêm cột MaVanDon_GHN để hiển thị cho Khách hàng
 $query = "SELECT dh.*, ns.MaNS, ns.TenNS, ns.HinhAnh, ns.GiaBan as GiaGocNongSan,
                  nd_ban.HoTen as TenChuVuon, ctdh.SoLuong, ctdh.TienSànBù, dg.MaDG as DaDanhGia
-          FROM DonHang dh
-          JOIN ChiTietDonHang ctdh ON dh.MaDH = ctdh.MaDH
-          JOIN NongSan ns ON ctdh.MaNS = ns.MaNS
-          JOIN NguoiDung nd_ban ON ns.MaNongDan = nd_ban.MaND
-          LEFT JOIN DanhGia dg ON dh.MaDH = dg.MaDH 
+          FROM donhang dh
+          JOIN chitietdonhang ctdh ON dh.MaDH = ctdh.MaDH
+          JOIN nongsan ns ON ctdh.MaNS = ns.MaNS
+          JOIN nguoidung nd_ban ON ns.MaNongDan = nd_ban.MaND
+          LEFT JOIN danhgia dg ON dh.MaDH = dg.MaDH 
           WHERE dh.MaNguoiMua = :kh_id $trang_thai_loc
           ORDER BY dh.MaDH DESC
           LIMIT :limit OFFSET :offset";
@@ -151,6 +145,10 @@ include 'header.php';
     
     .voucher-box { background: #fffbeb; border: 1px dashed #fcd34d; border-radius: 0.75rem; padding: 0.6rem 1rem; margin-bottom: 1rem; }
     .flashsale-box { background: #fef2f2; border: 1px dashed #fca5a5; border-radius: 0.75rem; padding: 0.6rem 1rem; margin-bottom: 1rem; }
+    
+    /* Giao diện nút Tracking GHN */
+    .tracking-box { background: #fff1f2; border: 1px solid #fda4af; border-radius: 0.75rem; padding: 0.75rem 1rem; margin-bottom: 1rem; transition: all 0.3s ease; text-decoration: none !important; display: flex; justify-content: space-between; align-items: center;}
+    .tracking-box:hover { background: #ffe4e6; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(225, 29, 72, 0.15); }
 
     /* TIẾN ĐỘ ĐƠN HÀNG */
     .stepper-wrapper { font-family: Arial, Helvetica, sans-serif; display: flex; justify-content: space-between; margin-bottom: 20px; position: relative;}
@@ -166,7 +164,6 @@ include 'header.php';
     .stepper-item.active .step-counter { background-color: #f59e0b; color: white; box-shadow: 0 0 10px rgba(245, 158, 11, 0.6); }
     .stepper-item.active::before { border-color: #10b981; }
 
-    /* Trạng thái Gần Tới (5) */
     .stepper-item.near .step-counter { background-color: #e11d48; color: white; box-shadow: 0 0 15px rgba(225, 29, 72, 0.6); animation: pulseDanger 1.5s infinite; }
     .stepper-item.near .step-name { color: #e11d48 !important; font-weight: 800; }
     .stepper-item.near::before { border-color: #10b981; }
@@ -228,7 +225,6 @@ include 'header.php';
             <?php if (count($danh_sach_hien_thi) > 0): ?>
                 <?php foreach ($danh_sach_hien_thi as $dh): ?>
                 <div class="col-md-6">
-                    <!-- NẾU TRẠNG THÁI 5 (GẦN TỚI) SẼ CÓ VIỀN ĐỎ -->
                     <div class="order-card d-flex flex-column h-100 <?= $dh['TrangThai'] == 4 ? 'bg-light' : '' ?>" style="<?= $dh['TrangThai'] == 5 ? 'border: 2px solid #e11d48; box-shadow: 0 0 15px rgba(225, 29, 72, 0.2);' : '' ?>">
                         <div class="d-flex justify-content-between border-bottom pb-2 mb-3">
                             <span class="fw-bold text-success">#<?= $dh['MaDH'] ?> <span class="text-muted small ms-2 fw-normal"><i data-lucide="calendar" style="width:12px;"></i> <?= date('d/m/Y H:i', strtotime($dh['NgayDat'])) ?></span></span>
@@ -261,6 +257,20 @@ include 'header.php';
                                 <div class="step-name">Đã nhận</div>
                             </div>
                         </div>
+                        <?php endif; ?>
+
+                        <!-- NÂNG CẤP: KHUNG TRA CỨU MÃ VẬN ĐƠN GHN DÀNH CHO KHÁCH HÀNG -->
+                        <?php if (!empty($dh['MaVanDon_GHN'])): ?>
+                            <a href="https://donhang.ghn.vn/?order_code=<?= $dh['MaVanDon_GHN'] ?>" target="_blank" class="tracking-box">
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="bg-danger rounded-circle p-2 d-flex align-items-center justify-content-center text-white"><i data-lucide="map" style="width: 16px; height: 16px;"></i></div>
+                                    <div>
+                                        <div class="small text-danger fw-bold lh-1 mb-1">Tra cứu hành trình đơn hàng</div>
+                                        <div class="small text-muted fw-medium lh-1">Mã GHN: <span class="text-dark font-monospace fw-bold"><?= $dh['MaVanDon_GHN'] ?></span></div>
+                                    </div>
+                                </div>
+                                <div class="btn btn-sm btn-outline-danger rounded-pill fw-bold" style="font-size: 0.75rem;">Theo dõi ngay <i data-lucide="arrow-right" style="width: 12px;" class="ms-1"></i></div>
+                            </a>
                         <?php endif; ?>
 
                         <div class="d-flex gap-3 mb-3">
@@ -319,7 +329,6 @@ include 'header.php';
                                 <?php endif; ?>
                             </div>
                             
-                            <!-- BỔ SUNG NÚT XÁC NHẬN NẾU TRẠNG THÁI LÀ 5 (GẦN TỚI) -->
                             <?php if ($dh['TrangThai'] == 5 || $dh['TrangThai'] == 2): ?>
                                 <a href="?action=khach_xac_nhan_nhan_hang&ma_dh=<?= $dh['MaDH'] ?>&tab=<?= $tab_hien_tai ?>&page=<?= $page ?>" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm <?= $dh['TrangThai'] == 5 ? 'animation-pulse' : '' ?>" onclick="return confirm('Bạn xác nhận đã nhận được hàng nguyên vẹn chứ?');">
                                     <i data-lucide="check-circle" style="width: 16px;" class="d-inline mb-1 me-1"></i> Đã nhận được hàng

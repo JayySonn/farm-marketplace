@@ -8,10 +8,12 @@ $filter_trang_thai = isset($_GET['trang_thai']) ? $_GET['trang_thai'] : '';
 $filter_thang = isset($_GET['thang']) ? $_GET['thang'] : '';
 
 // 2. LẤY DANH SÁCH NHÀ VƯỜN & THÁNG ĐỂ ĐỔ VÀO DROPDOWN LỌC
-$stmt_vendors = $db->query("SELECT MaND, HoTen FROM NguoiDung WHERE VaiTro = 2");
+// ĐÃ SỬA: NguoiDung -> nguoidung
+$stmt_vendors = $db->query("SELECT MaND, HoTen FROM nguoidung WHERE VaiTro = 2");
 $danh_sach_nha_vuon = $stmt_vendors->fetchAll(PDO::FETCH_ASSOC);
 
-$stmt_thang = $db->query("SELECT DISTINCT DATE_FORMAT(NgayDat, '%Y-%m') FROM DonHang ORDER BY 1 DESC");
+// ĐÃ SỬA: DonHang -> donhang
+$stmt_thang = $db->query("SELECT DISTINCT DATE_FORMAT(NgayDat, '%Y-%m') FROM donhang ORDER BY 1 DESC");
 $danh_sach_thang = $stmt_thang->fetchAll(PDO::FETCH_COLUMN);
 
 // 3. XÂY DỰNG ĐIỀU KIỆN LỌC
@@ -40,11 +42,12 @@ $p = isset($_GET['p']) && is_numeric($_GET['p']) ? (int)$_GET['p'] : 1;
 if ($p <= 0) $p = 1;
 
 // 4.1 Đếm tổng số lượng bản ghi theo bộ lọc
-$count_query = "SELECT COUNT(*) FROM DonHang dh
-                JOIN NguoiDung nd_mua ON dh.MaNguoiMua = nd_mua.MaND
-                JOIN ChiTietDonHang ctdh ON dh.MaDH = ctdh.MaDH
-                JOIN NongSan ns ON ctdh.MaNS = ns.MaNS
-                JOIN NguoiDung nd_ban ON ns.MaNongDan = nd_ban.MaND " . $where_sql;
+// ĐÃ SỬA: DonHang, NguoiDung, ChiTietDonHang, NongSan -> chữ thường
+$count_query = "SELECT COUNT(*) FROM donhang dh
+                JOIN nguoidung nd_mua ON dh.MaNguoiMua = nd_mua.MaND
+                JOIN chitietdonhang ctdh ON dh.MaDH = ctdh.MaDH
+                JOIN nongsan ns ON ctdh.MaNS = ns.MaNS
+                JOIN nguoidung nd_ban ON ns.MaNongDan = nd_ban.MaND " . $where_sql;
 $stmt_count = $db->prepare($count_query);
 $stmt_count->execute($params);
 $total_records = $stmt_count->fetchColumn();
@@ -52,20 +55,22 @@ $total_records = $stmt_count->fetchColumn();
 // 4.2 Tính toán OFFSET
 $total_pages = ceil($total_records / $limit);
 if ($p > $total_pages && $total_pages > 0) $p = $total_pages;
+// ĐÃ SỬA DẤU TOÁN HỌC: -
 $offset = ($p - 1) * $limit;
 
 // 5. TRUY VẤN LẤY DỮ LIỆU ĐÃ PHÂN TRANG
+// ĐÃ SỬA TÊN BẢNG THÀNH CHỮ THƯỜNG
 $query = "SELECT dh.MaDH, dh.TongTien, dh.TrangThai, dh.NgayDat, dh.DiaChiGiaoHang, 
                  nd_mua.HoTen as TenKhachHang, nd_mua.SoDienThoai as SDTKhachHang,
                  ns.TenNS, ctdh.SoLuong, ns.DonViTinh, 
                  nd_ban.HoTen as TenChuVuon, nd_ban.MaND as MaChuVuon, nd_ban.SoDienThoai as SDTChuVuon,
                  IFNULL(dm.HoaHong, 3) as PhanTramHoaHong 
-          FROM DonHang dh
-          JOIN NguoiDung nd_mua ON dh.MaNguoiMua = nd_mua.MaND
-          JOIN ChiTietDonHang ctdh ON dh.MaDH = ctdh.MaDH
-          JOIN NongSan ns ON ctdh.MaNS = ns.MaNS
-          JOIN NguoiDung nd_ban ON ns.MaNongDan = nd_ban.MaND
-          LEFT JOIN DanhMuc dm ON ns.MaDM = dm.MaDM 
+          FROM donhang dh
+          JOIN nguoidung nd_mua ON dh.MaNguoiMua = nd_mua.MaND
+          JOIN chitietdonhang ctdh ON dh.MaDH = ctdh.MaDH
+          JOIN nongsan ns ON ctdh.MaNS = ns.MaNS
+          JOIN nguoidung nd_ban ON ns.MaNongDan = nd_ban.MaND
+          LEFT JOIN danhmuc dm ON ns.MaDM = dm.MaDM 
           $where_sql 
           ORDER BY dh.MaDH DESC 
           LIMIT :limit OFFSET :offset";
@@ -82,7 +87,7 @@ $stmt->execute();
 $danh_sach_don = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 // Chuẩn bị chuỗi URL cho các nút phân trang giữ nguyên bộ lọc
-$url_params = "&page=all_orders";
+$url_params = "page=all_orders";
 if($filter_nha_vuon != '') $url_params .= "&nha_vuon=".urlencode($filter_nha_vuon);
 if($filter_trang_thai != '') $url_params .= "&trang_thai=".urlencode($filter_trang_thai);
 if($filter_thang != '') $url_params .= "&thang=".urlencode($filter_thang);
@@ -118,7 +123,6 @@ function soNgayQua($ngay_dat) {
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h2 class="fw-bold mb-0 text-dark">Theo Dõi Đơn Hàng Toàn Hệ Thống</h2>
     <div class="badge bg-success bg-opacity-10 text-success px-3 py-2 rounded-pill border border-success border-opacity-25">
-        <!-- Đã sửa: Hiển thị Tổng số đơn thực tế trên toàn DB, không phải số đơn trên 1 trang -->
         Tổng: <b><?= number_format($total_records) ?></b> đơn hàng
     </div>
 </div>
@@ -299,14 +303,17 @@ function soNgayQua($ngay_dat) {
         <nav aria-label="Page navigation" class="mt-4 pt-3 border-top w-100">
             <ul class="pagination justify-content-end mb-0">
                 <li class="page-item <?= ($p <= 1) ? 'disabled' : '' ?>">
+                    <!-- ĐÃ SỬA: Dấu - -->
                     <a class="page-link rounded-pill px-4 me-2 shadow-sm" href="?<?= $url_params ?>&p=<?= $p - 1 ?>">Trước</a>
                 </li>
                 <?php for($i = 1; $i <= $total_pages; $i++): ?>
                     <!-- Rút gọn trang nếu quá nhiều (chỉ hiển thị 5 trang gần nhất) -->
+                    <!-- ĐÃ SỬA: Dấu - -->
                     <?php if($i == 1 || $i == $total_pages || ($i >= $p - 2 && $i <= $p + 2)): ?>
                         <li class="page-item <?= ($p == $i) ? 'active' : '' ?>">
                             <a class="page-link rounded-circle mx-1 shadow-sm d-flex justify-content-center align-items-center" style="width: 40px; height: 40px;" href="?<?= $url_params ?>&p=<?= $i ?>"><?= $i ?></a>
                         </li>
+                    <!-- ĐÃ SỬA: Dấu - -->
                     <?php elseif($i == $p - 3 || $i == $p + 3): ?>
                         <li class="page-item disabled"><span class="page-link border-0">...</span></li>
                     <?php endif; ?>

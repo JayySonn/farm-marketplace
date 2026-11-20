@@ -14,7 +14,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         if (strtotime($bat_dau) >= strtotime($ket_thuc)) {
             $thong_bao_fs = "<div class='alert alert-danger'>Lỗi: Thời gian kết thúc phải sau thời gian bắt đầu!</div>";
         } else {
-            $db->prepare("INSERT INTO FlashSale (TenChuongTrinh, ThoiGianBatDau, ThoiGianKetThuc, TrangThai) VALUES (?, ?, ?, 1)")->execute([$ten_ct, $bat_dau, $ket_thuc]);
+            // ĐÃ SỬA: FlashSale -> flashsale
+            $db->prepare("INSERT INTO flashsale (TenChuongTrinh, ThoiGianBatDau, ThoiGianKetThuc, TrangThai) VALUES (?, ?, ?, 1)")->execute([$ten_ct, $bat_dau, $ket_thuc]);
             $thong_bao_fs = "<div class='alert alert-success'><i data-lucide='check-circle' class='d-inline me-1'></i> Đã tạo chương trình Flash Sale thành công!</div>";
         }
     }
@@ -31,14 +32,16 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         if ($loai_them == 'single' && !empty($_POST['ma_ns'])) {
             try {
                 // Kiểm tra giá gốc trước khi thêm (Cho chế độ lẻ)
-                $stmt_check = $db->prepare("SELECT GiaBan FROM NongSan WHERE MaNS = ?");
+                // ĐÃ SỬA: NongSan -> nongsan
+                $stmt_check = $db->prepare("SELECT GiaBan FROM nongsan WHERE MaNS = ?");
                 $stmt_check->execute([$_POST['ma_ns']]);
                 $sp = $stmt_check->fetch();
                 
                 if ($sp && $sp['GiaBan'] <= $gia_fs) {
                     $thong_bao_fs = "<div class='alert alert-danger'>Lỗi: Giá Flash Sale (" . number_format($gia_fs, 0, ',', '.') . "đ) phải nhỏ hơn giá gốc của sản phẩm (" . number_format($sp['GiaBan'], 0, ',', '.') . "đ)!</div>";
                 } else {
-                    $db->prepare("INSERT INTO ChiTietFlashSale (MaFS, MaNS, GiaFlashSale, SoLuongKhuyenMai, DaBan) VALUES (?, ?, ?, ?, 0)")->execute([$ma_fs, $_POST['ma_ns'], $gia_fs, $sl_km]);
+                    // ĐÃ SỬA: ChiTietFlashSale -> chitietflashsale
+                    $db->prepare("INSERT INTO chitietflashsale (MaFS, MaNS, GiaFlashSale, SoLuongKhuyenMai, DaBan) VALUES (?, ?, ?, ?, 0)")->execute([$ma_fs, $_POST['ma_ns'], $gia_fs, $sl_km]);
                     $thong_bao_fs = "<div class='alert alert-success'>Đã thêm 1 sản phẩm vào chương trình Sale!</div>";
                 }
             } catch (PDOException $e) {
@@ -48,14 +51,15 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             // Lặp qua mảng các ID sản phẩm được tick
             foreach ($_POST['ma_ns_arr'] as $ma_ns) {
                 try {
-                    // ĐÃ FIX LỖI: Kiểm tra giá gốc của từng sản phẩm trước khi thêm
-                    $stmt_check = $db->prepare("SELECT GiaBan FROM NongSan WHERE MaNS = ?");
+                    // ĐÃ SỬA: NongSan -> nongsan
+                    $stmt_check = $db->prepare("SELECT GiaBan FROM nongsan WHERE MaNS = ?");
                     $stmt_check->execute([$ma_ns]);
                     $sp = $stmt_check->fetch();
                     
                     if ($sp && $sp['GiaBan'] > $gia_fs) {
                         // Chỉ thêm nếu giá gốc lớn hơn giá Flash Sale
-                        $db->prepare("INSERT INTO ChiTietFlashSale (MaFS, MaNS, GiaFlashSale, SoLuongKhuyenMai, DaBan) VALUES (?, ?, ?, ?, 0)")->execute([$ma_fs, $ma_ns, $gia_fs, $sl_km]);
+                        // ĐÃ SỬA: ChiTietFlashSale -> chitietflashsale
+                        $db->prepare("INSERT INTO chitietflashsale (MaFS, MaNS, GiaFlashSale, SoLuongKhuyenMai, DaBan) VALUES (?, ?, ?, ?, 0)")->execute([$ma_fs, $ma_ns, $gia_fs, $sl_km]);
                         $added_count++;
                     } else {
                         // Bỏ qua nếu giá gốc nhỏ hơn hoặc bằng giá Flash Sale
@@ -87,13 +91,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
 // ==================== XỬ LÝ DỮ LIỆU GET ====================
 if ($action == 'delete_fs') {
-    $db->prepare("DELETE FROM FlashSale WHERE MaFS = ?")->execute([$ma_fs]);
+    $db->prepare("DELETE FROM flashsale WHERE MaFS = ?")->execute([$ma_fs]);
     echo "<script>window.location.href='?page=flashsale';</script>"; exit;
 } elseif ($action == 'toggle_fs') {
-    $db->prepare("UPDATE FlashSale SET TrangThai = ABS(TrangThai - 1) WHERE MaFS = ?")->execute([$ma_fs]);
+    $db->prepare("UPDATE flashsale SET TrangThai = ABS(TrangThai - 1) WHERE MaFS = ?")->execute([$ma_fs]);
     echo "<script>window.location.href='?page=flashsale';</script>"; exit;
 } elseif ($action == 'remove_item' && isset($_GET['ma_ns'])) {
-    $db->prepare("DELETE FROM ChiTietFlashSale WHERE MaFS = ? AND MaNS = ?")->execute([$ma_fs, $_GET['ma_ns']]);
+    $db->prepare("DELETE FROM chitietflashsale WHERE MaFS = ? AND MaNS = ?")->execute([$ma_fs, $_GET['ma_ns']]);
     echo "<script>window.location.href='?page=flashsale&action=manage&id={$ma_fs}';</script>"; exit;
 }
 ?>
@@ -152,7 +156,8 @@ if ($action == 'delete_fs') {
             <div class="bg-white border-0 shadow-sm rounded-4 p-4 h-100 table-responsive">
                 <h5 class="fw-bold text-dark border-bottom pb-3 mb-4">Danh Sách Flash Sale</h5>
                 <?php 
-                $campaigns = $db->query("SELECT * FROM FlashSale ORDER BY TrangThai DESC, ThoiGianKetThuc DESC")->fetchAll(PDO::FETCH_ASSOC);
+                // ĐÃ SỬA: FlashSale -> flashsale
+                $campaigns = $db->query("SELECT * FROM flashsale ORDER BY TrangThai DESC, ThoiGianKetThuc DESC")->fetchAll(PDO::FETCH_ASSOC);
                 if (count($campaigns) > 0): 
                 ?>
                 <table class="table table-hover align-middle">
@@ -217,27 +222,31 @@ if ($action == 'delete_fs') {
 <?php else: // MÀN HÌNH 2: QUẢN LÝ SẢN PHẨM TRONG FLASH SALE CỤ THỂ ?>
     
     <?php 
-    $stmt_cp = $db->prepare("SELECT * FROM FlashSale WHERE MaFS = ?");
+    // ĐÃ SỬA: FlashSale -> flashsale
+    $stmt_cp = $db->prepare("SELECT * FROM flashsale WHERE MaFS = ?");
     $stmt_cp->execute([$ma_fs]);
     $campaign = $stmt_cp->fetch();
     
+    // ĐÃ SỬA: ChiTietFlashSale -> chitietflashsale, NongSan -> nongsan, NguoiDung -> nguoidung
     $stmt_items = $db->prepare("SELECT ct.*, ns.TenNS, ns.GiaBan, ns.DonViTinh, ns.HinhAnh, nd.HoTen as TenChuVuon
-                                FROM ChiTietFlashSale ct 
-                                JOIN NongSan ns ON ct.MaNS = ns.MaNS 
-                                JOIN NguoiDung nd ON ns.MaNongDan = nd.MaND
+                                FROM chitietflashsale ct 
+                                JOIN nongsan ns ON ct.MaNS = ns.MaNS 
+                                JOIN nguoidung nd ON ns.MaNongDan = nd.MaND
                                 WHERE ct.MaFS = ?");
     $stmt_items->execute([$ma_fs]);
     $items = $stmt_items->fetchAll(PDO::FETCH_ASSOC);
 
+    // ĐÃ SỬA: NguoiDung -> nguoidung, NongSan -> nongsan
     $sql_chuvuon = "SELECT DISTINCT nd.MaND, nd.HoTen, nd.TenVuon 
-                    FROM NguoiDung nd 
-                    JOIN NongSan ns ON nd.MaND = ns.MaNongDan 
+                    FROM nguoidung nd 
+                    JOIN nongsan ns ON nd.MaND = ns.MaNongDan 
                     WHERE ns.TrangThaiDuyet = 1 AND nd.VaiTro = 2";
     $ds_chuvuon = $db->query($sql_chuvuon)->fetchAll(PDO::FETCH_ASSOC);
 
+    // ĐÃ SỬA: NongSan -> nongsan, DanhMuc -> danhmuc
     $sql_sanpham = "SELECT ns.MaNS, ns.TenNS, ns.GiaBan, ns.DonViTinh, ns.MaNongDan, dm.TenDM 
-                    FROM NongSan ns 
-                    LEFT JOIN DanhMuc dm ON ns.MaDM = dm.MaDM 
+                    FROM nongsan ns 
+                    LEFT JOIN danhmuc dm ON ns.MaDM = dm.MaDM 
                     WHERE ns.TrangThaiDuyet = 1";
     $all_sanpham = $db->query($sql_sanpham)->fetchAll(PDO::FETCH_ASSOC);
 
@@ -263,7 +272,7 @@ if ($action == 'delete_fs') {
         <!-- FORM THÊM SẢN PHẨM VÀO SALE -->
         <div class="col-lg-4">
             <div class="bg-white border-0 shadow-sm rounded-4 p-4 sticky-top" style="top: 20px;">
-                <h5 class="fw-bold text-dark border-bottom pb-3 mb-3 text-truncate">SP Sale: <?= htmlspecialchars($campaign['TenChuongTrinh']) ?></h5>
+                <h5 class="fw-bold text-dark border-bottom pb-3 mb-3 text-truncate">SP Sale: <?= htmlspecialchars($campaign['TenChuongTrinh'] ?? '') ?></h5>
                 
                 <form action="?page=flashsale&action=manage&id=<?= $ma_fs ?>" method="POST">
                     
@@ -373,8 +382,10 @@ if ($action == 'delete_fs') {
                         </tr>
                     </thead>
                     <tbody>
-                        <?php foreach($items as $it):$tien_bu_lo = $it['GiaBan'] -$it['GiaFlashSale'];
-                            $phan_tram = round(($tien_bu_lo / $it['GiaBan']) * 100);$tien_do = ($it['DaBan'] /$it['SoLuongKhuyenMai']) * 100;
+                        <?php foreach($items as $it):
+                            $tien_bu_lo = $it['GiaBan'] - $it['GiaFlashSale'];
+                            $phan_tram = $it['GiaBan'] > 0 ? round(($tien_bu_lo / $it['GiaBan']) * 100) : 0;
+                            $tien_do = $it['SoLuongKhuyenMai'] > 0 ? ($it['DaBan'] / $it['SoLuongKhuyenMai']) * 100 : 0;
                         ?>
                         <tr>
                             <td>

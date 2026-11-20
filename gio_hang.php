@@ -20,7 +20,7 @@ $ten_mac_dinh = $_SESSION['user_name'] ?? '';
 $sdt_mac_dinh = "";
 $diachi_mac_dinh = "";
 try {
-    $stmt_user = $db->prepare("SELECT HoTen, SoDienThoai, DiaChi FROM NguoiDung WHERE MaND = ? LIMIT 1");
+    $stmt_user = $db->prepare("SELECT HoTen, SoDienThoai, DiaChi FROM nguoidung WHERE MaND = ? LIMIT 1");
     $stmt_user->execute([$khach_hang_id]);
     if ($user_info = $stmt_user->fetch(PDO::FETCH_ASSOC)) {
         $ten_mac_dinh = !empty($user_info['HoTen']) ? $user_info['HoTen'] : $ten_mac_dinh;
@@ -77,9 +77,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['btn_thanh_toan'])) {
                 $ids = implode(',', array_map('intval', array_keys($_SESSION['cart'])));
                 $query_check = "SELECT ns.MaNS, ns.GiaBan, ns.SoLuongTon, ctfs.MaFS, ctfs.GiaFlashSale,
                                        IF(fs.TrangThai = 1 AND NOW() BETWEEN fs.ThoiGianBatDau AND fs.ThoiGianKetThuc, 1, 0) as DangFlashSale
-                                FROM NongSan ns
-                                LEFT JOIN ChiTietFlashSale ctfs ON ns.MaNS = ctfs.MaNS
-                                LEFT JOIN FlashSale fs ON ctfs.MaFS = fs.MaFS
+                                FROM nongsan ns
+                                LEFT JOIN chitietflashsale ctfs ON ns.MaNS = ctfs.MaNS
+                                LEFT JOIN flashsale fs ON ctfs.MaFS = fs.MaFS
                                 WHERE ns.MaNS IN ($ids)";
                 $stmt_check = $db->query($query_check);
                 $san_pham_db = [];
@@ -108,7 +108,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['btn_thanh_toan'])) {
                 // 3.2 Tính toán Voucher
                 $so_tien_giam = 0;
                 if (!empty($ma_giam_gia)) {
-                    $stmt_vc = $db->prepare("SELECT * FROM MaGiamGia WHERE MaCode = ? AND TrangThai = 1 AND SoLuong > 0 AND NgayHetHan >= NOW()");
+                    $stmt_vc = $db->prepare("SELECT * FROM magiamgia WHERE MaCode = ? AND TrangThai = 1 AND SoLuong > 0 AND NgayHetHan >= NOW()");
                     $stmt_vc->execute([$ma_giam_gia]);
                     $voucher = $stmt_vc->fetch();
                     
@@ -121,17 +121,19 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['btn_thanh_toan'])) {
                 $tong_tien_thanh_toan = $tong_tien_goc - $so_tien_giam;
                 $dia_chi_gop = "Người nhận: $ten_nguoi_nhan | SĐT: $sdt_nguoi_nhan | ĐC: $dia_chi_giao";
 
-                // 3.3 Chèn vào bảng DonHang
-                $stmt_dh = $db->prepare("INSERT INTO DonHang (MaNguoiMua, TongTien, PhuongThucThanhToan, DiaChiGiaoHang, TrangThai, CodeGiamGia, SoTienDuocGiam) VALUES (?, ?, ?, ?, 0, ?, ?)");
+                // 3.3 Chèn vào bảng donhang
+                $stmt_dh = $db->prepare("INSERT INTO donhang (MaNguoiMua, TongTien, PhuongThucThanhToan, DiaChiGiaoHang, TrangThai, CodeGiamGia, SoTienDuocGiam) VALUES (?, ?, ?, ?, 0, ?, ?)");
                 $stmt_dh->execute([$khach_hang_id, $tong_tien_thanh_toan, $pttt, $dia_chi_gop, $ma_giam_gia, $so_tien_giam]);
                 $ma_dh = $db->lastInsertId();
 
                 // 3.4 Chèn chi tiết, trừ tồn kho, tăng số lượng bán Flash Sale
-                $stmt_ct = $db->prepare("INSERT INTO ChiTietDonHang (MaDH, MaNS, SoLuong, DonGia, `TienSànBù`) VALUES (?, ?, ?, ?, ?)");
-                $stmt_tru_ton =$db->prepare("UPDATE NongSan SET SoLuongTon = SoLuongTon - ? WHERE MaNS = ?");
-                $stmt_tang_fs =$db->prepare("UPDATE ChiTietFlashSale SET DaBan = DaBan + ? WHERE MaNS = ? AND MaFS = ?");
+                $stmt_ct = $db->prepare("INSERT INTO chitietdonhang (MaDH, MaNS, SoLuong, DonGia, `TienSànBù`) VALUES (?, ?, ?, ?, ?)");
+                $stmt_tru_ton =$db->prepare("UPDATE nongsan SET SoLuongTon = SoLuongTon - ? WHERE MaNS = ?");
+                $stmt_tang_fs =$db->prepare("UPDATE chitietflashsale SET DaBan = DaBan + ? WHERE MaNS = ? AND MaFS = ?");
 
-                foreach ($chi_tiet_don as $ct) {$stmt_ct->execute([$ma_dh,$ct['ma_ns'], $ct['so_luong'],$ct['don_gia'], $ct['tien_san_bu']]);$stmt_tru_ton->execute([$ct['so_luong'],$ct['ma_ns']]);
+                foreach ($chi_tiet_don as $ct) {
+                    $stmt_ct->execute([$ma_dh,$ct['ma_ns'], $ct['so_luong'],$ct['don_gia'], $ct['tien_san_bu']]);
+                    $stmt_tru_ton->execute([$ct['so_luong'],$ct['ma_ns']]);
                     if ($ct['is_fs'] == 1) {
                         $stmt_tang_fs->execute([$ct['so_luong'], $ct['ma_ns'],$ct['ma_fs']]);
                     }
@@ -139,11 +141,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['btn_thanh_toan'])) {
 
                 // Trừ lượt Voucher
                 if ($ma_giam_gia) {
-                    $db->prepare("UPDATE MaGiamGia SET SoLuong = SoLuong - 1 WHERE MaCode = ?")->execute([$ma_giam_gia]);
+                    $db->prepare("UPDATE magiamgia SET SoLuong = SoLuong - 1 WHERE MaCode = ?")->execute([$ma_giam_gia]);
                 }
 
                 // Lưu địa chỉ mặc định
-                if (isset($_POST['luu_dia_chi']) && $_POST['luu_dia_chi'] == 1) {$db->prepare("UPDATE NguoiDung SET HoTen = ?, SoDienThoai = ?, DiaChi = ? WHERE MaND = ?")->execute([$ten_nguoi_nhan,$sdt_nguoi_nhan, $dia_chi_giao,$khach_hang_id]);
+                if (isset($_POST['luu_dia_chi']) && $_POST['luu_dia_chi'] == 1) {
+                    $db->prepare("UPDATE nguoidung SET HoTen = ?, SoDienThoai = ?, DiaChi = ? WHERE MaND = ?")->execute([$ten_nguoi_nhan,$sdt_nguoi_nhan, $dia_chi_giao,$khach_hang_id]);
                 }
 
                 $db->commit();
@@ -175,15 +178,16 @@ if (!empty($_SESSION['cart'])) {
                      ctfs.GiaFlashSale, fs.ThoiGianKetThuc,
                      IF(fs.TrangThai = 1 AND NOW() BETWEEN fs.ThoiGianBatDau AND fs.ThoiGianKetThuc, 1, 0) as DangFlashSale,
                      IF(fs.TrangThai = 1 AND NOW() BETWEEN fs.ThoiGianBatDau AND fs.ThoiGianKetThuc, ctfs.GiaFlashSale, ns.GiaBan) as GiaThucTe
-              FROM NongSan ns
-              LEFT JOIN ChiTietFlashSale ctfs ON ns.MaNS = ctfs.MaNS
-              LEFT JOIN FlashSale fs ON ctfs.MaFS = fs.MaFS
+              FROM nongsan ns
+              LEFT JOIN chitietflashsale ctfs ON ns.MaNS = ctfs.MaNS
+              LEFT JOIN flashsale fs ON ctfs.MaFS = fs.MaFS
               WHERE ns.MaNS IN ($ids)";
               
     $stmt = $db->query($query);
     
     while ($row =$stmt->fetch(PDO::FETCH_ASSOC)) {
-        $row['SoLuongMua'] =$_SESSION['cart'][$row['MaNS']];$row['ThanhTien'] = $row['GiaThucTe'] *$row['SoLuongMua'];
+        $row['SoLuongMua'] =$_SESSION['cart'][$row['MaNS']];
+        $row['ThanhTien'] = $row['GiaThucTe'] *$row['SoLuongMua'];
         $tong_cong +=$row['ThanhTien'];
         $cart_items[] =$row;
     }

@@ -12,7 +12,8 @@ if (empty($ten_ns)) {
 }
 
 try {
-    $stmt_dai_dien = $db->prepare("SELECT * FROM NongSan WHERE TenNS = ? AND TrangThaiDuyet = 1 LIMIT 1");
+    // SỬA: Đổi tên bảng NongSan thành nongsan
+    $stmt_dai_dien = $db->prepare("SELECT * FROM nongsan WHERE TenNS = ? AND TrangThaiDuyet = 1 LIMIT 1");
     $stmt_dai_dien->execute([$ten_ns]);
     $san_pham_chinh = $stmt_dai_dien->fetch(PDO::FETCH_ASSOC);
 

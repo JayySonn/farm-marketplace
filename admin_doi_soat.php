@@ -1,14 +1,16 @@
 <?php
-// (Lưu ý: Không cần session_start() và require 'Database.php' vì file admin_dashboard.php đã gọi rồi)
-
 // --- TỰ ĐỘNG THÊM CỘT VÀO DATABASE NẾU CHƯA CÓ ---
-try {
-    $db->exec("ALTER TABLE NguoiDung ADD COLUMN NganHang VARCHAR(100) NULL");
-    $db->exec("ALTER TABLE NguoiDung ADD COLUMN SoTaiKhoan VARCHAR(50) NULL");
-    $db->exec("ALTER TABLE DonHang ADD COLUMN MaGiaoDich_VNPay VARCHAR(100) DEFAULT NULL");
-    $db->exec("ALTER TABLE DonHang ADD COLUMN NganHang_VNPay VARCHAR(50) DEFAULT NULL");
-    $db->exec("ALTER TABLE DonHang ADD COLUMN TrangThaiThanhToan TINYINT(1) DEFAULT 0");
-} catch(PDOException $e) {} 
+// ĐÃ SỬA: Tách riêng từng lệnh try-catch để không bị nhảy qua khi trùng cột
+$alter_queries = [
+    "ALTER TABLE nguoidung ADD COLUMN NganHang VARCHAR(100) NULL",
+    "ALTER TABLE nguoidung ADD COLUMN SoTaiKhoan VARCHAR(50) NULL",
+    "ALTER TABLE donhang ADD COLUMN MaGiaoDich_VNPay VARCHAR(100) DEFAULT NULL",
+    "ALTER TABLE donhang ADD COLUMN NganHang_VNPay VARCHAR(50) DEFAULT NULL",
+    "ALTER TABLE donhang ADD COLUMN TrangThaiThanhToan TINYINT(1) DEFAULT 0"
+];
+foreach ($alter_queries as $q) {
+    try { $db->exec($q); } catch(PDOException $e) {}
+}
 
 // --- KHỞI TẠO CÁC BIẾN ĐIỀU HƯỚNG & PHÂN TRANG ---
 $limit = 10; // Số dòng trên 1 trang
@@ -16,7 +18,8 @@ $p_vnpay = isset($_GET['p_vnpay']) ? max(1, intval($_GET['p_vnpay'])) : 1;
 $p_vuon = isset($_GET['p_vuon']) ? max(1, intval($_GET['p_vuon'])) : 1;
 $tab_active = isset($_GET['tab']) ? $_GET['tab'] : 'khach_hang'; // Mặc định mở tab Khách Hàng
 
-$stmt_thang = $db->query("SELECT DISTINCT DATE_FORMAT(NgayDat, '%Y-%m') FROM DonHang WHERE TrangThai = 3 OR TrangThaiThanhToan = 1 ORDER BY 1 DESC");
+// Lấy danh sách tháng
+$stmt_thang = $db->query("SELECT DISTINCT DATE_FORMAT(NgayDat, '%Y-%m') FROM donhang WHERE TrangThai = 3 OR TrangThaiThanhToan = 1 ORDER BY 1 DESC");
 $danh_sach_thang = $stmt_thang->fetchAll(PDO::FETCH_COLUMN);
 $current_m = date('Y-m');
 if(!in_array($current_m, $danh_sach_thang)) { array_unshift($danh_sach_thang, $current_m); }
@@ -35,10 +38,10 @@ $tong_hoa_hong_trong_thang = 0;
 
 $q_bc = "SELECT SUM(ctdh.TienSànBù) as TongBuFlashSale, 
                 SUM(((ctdh.SoLuong * ctdh.DonGia) + ctdh.TienSànBù) * (IFNULL(dm.HoaHong, 0) / 100)) as TongPhi 
-         FROM ChiTietDonHang ctdh 
-         JOIN DonHang dh ON ctdh.MaDH = dh.MaDH 
-         JOIN NongSan ns ON ctdh.MaNS = ns.MaNS 
-         LEFT JOIN DanhMuc dm ON ns.MaDM = dm.MaDM 
+         FROM chitietdonhang ctdh 
+         JOIN donhang dh ON ctdh.MaDH = dh.MaDH 
+         JOIN nongsan ns ON ctdh.MaNS = ns.MaNS 
+         LEFT JOIN danhmuc dm ON ns.MaDM = dm.MaDM 
          WHERE dh.TrangThai = 3" . $sql_time_filter;
 $stmt_bc = $db->prepare($q_bc);
 if ($thang_loc != 'all') $stmt_bc->bindValue(':thang_loc', $thang_loc, PDO::PARAM_STR);
@@ -47,7 +50,7 @@ $row_bc = $stmt_bc->fetch(PDO::FETCH_ASSOC);
 $tong_san_bu_trong_thang += $row_bc['TongBuFlashSale'];
 $tong_hoa_hong_trong_thang += $row_bc['TongPhi'];
 
-$q_vc = "SELECT dh.MaDH, dh.SoTienDuocGiam FROM DonHang dh WHERE dh.TrangThai = 3 AND dh.SoTienDuocGiam > 0" . $sql_time_filter . " GROUP BY dh.MaDH, dh.SoTienDuocGiam";
+$q_vc = "SELECT dh.MaDH, dh.SoTienDuocGiam FROM donhang dh WHERE dh.TrangThai = 3 AND dh.SoTienDuocGiam > 0" . $sql_time_filter . " GROUP BY dh.MaDH, dh.SoTienDuocGiam";
 $stmt_vc = $db->prepare($q_vc);
 if ($thang_loc != 'all') $stmt_vc->bindValue(':thang_loc', $thang_loc, PDO::PARAM_STR);
 $stmt_vc->execute();
@@ -60,11 +63,11 @@ $query_ds = "SELECT nd.MaND, nd.HoTen, nd.SoDienThoai, nd.NganHang, nd.SoTaiKhoa
                     SUM(ctdh.SoLuong * ctdh.DonGia) as TienKhachTra,
                     SUM(ctdh.TienSànBù) as TongTienSanBuFlashSale,
                     SUM(((ctdh.SoLuong * ctdh.DonGia) + ctdh.TienSànBù) * (IFNULL(dm.HoaHong, 0) / 100)) as TongPhiSan
-             FROM ChiTietDonHang ctdh
-             JOIN DonHang dh ON ctdh.MaDH = dh.MaDH
-             JOIN NongSan ns ON ctdh.MaNS = ns.MaNS
-             JOIN NguoiDung nd ON ns.MaNongDan = nd.MaND
-             LEFT JOIN DanhMuc dm ON ns.MaDM = dm.MaDM
+             FROM chitietdonhang ctdh
+             JOIN donhang dh ON ctdh.MaDH = dh.MaDH
+             JOIN nongsan ns ON ctdh.MaNS = ns.MaNS
+             JOIN nguoidung nd ON ns.MaNongDan = nd.MaND
+             LEFT JOIN danhmuc dm ON ns.MaDM = dm.MaDM
              WHERE dh.TrangThai = 3 AND nd.VaiTro = 2
              GROUP BY nd.MaND, nd.HoTen, nd.SoDienThoai, nd.NganHang, nd.SoTaiKhoan
              ORDER BY TienKhachTra DESC";
@@ -76,7 +79,7 @@ $tong_san_dang_no_tat_ca = 0;
 
 foreach ($danh_sach_doi_soat as $cv) {
     $ma_nd = $cv['MaND'];
-    $q_vc_all = "SELECT dh.MaDH, dh.SoTienDuocGiam FROM DonHang dh JOIN ChiTietDonHang ctdh ON dh.MaDH = ctdh.MaDH JOIN NongSan ns ON ctdh.MaNS = ns.MaNS WHERE dh.TrangThai = 3 AND ns.MaNongDan = ? AND dh.SoTienDuocGiam > 0 GROUP BY dh.MaDH, dh.SoTienDuocGiam";
+    $q_vc_all = "SELECT dh.MaDH, dh.SoTienDuocGiam FROM donhang dh JOIN chitietdonhang ctdh ON dh.MaDH = ctdh.MaDH JOIN nongsan ns ON ctdh.MaNS = ns.MaNS WHERE dh.TrangThai = 3 AND ns.MaNongDan = ? AND dh.SoTienDuocGiam > 0 GROUP BY dh.MaDH, dh.SoTienDuocGiam";
     $stmt_vc_all = $db->prepare($q_vc_all);
     $stmt_vc_all->execute([$ma_nd]);
     $tong_bu_voucher_all = 0; while($vc = $stmt_vc_all->fetch(PDO::FETCH_ASSOC)){ $tong_bu_voucher_all += $vc['SoTienDuocGiam']; }
@@ -85,7 +88,7 @@ foreach ($danh_sach_doi_soat as $cv) {
     $cv['TienKhachThucTra'] = $tien_khach_thuc_tra;
     $cv['TongTatCaSanBu'] = $cv['TongTienSanBuFlashSale'] + $tong_bu_voucher_all;
     
-    $stmt_rut = $db->prepare("SELECT SUM(SoTien) FROM YeuCauRutTien WHERE MaND = ? AND TrangThai IN (0, 1)");
+    $stmt_rut = $db->prepare("SELECT SUM(SoTien) FROM yeucauruttien WHERE MaND = ? AND TrangThai IN (0, 1)");
     $stmt_rut->execute([$ma_nd]);
     $tien_da_rut_va_cho = $stmt_rut->fetchColumn() ?: 0;
     
@@ -103,11 +106,10 @@ $total_pages_vuon = ceil($total_vuon / $limit);
 $offset_vuon = ($p_vuon - 1) * $limit;
 $danh_sach_hien_thi_paged = array_slice($danh_sach_hien_thi, $offset_vuon, $limit);
 
-
 // ==========================================
 // PHẦN 3: LẤY DỮ LIỆU ĐỐI SOÁT VNPAY & PHÂN TRANG (SQL)
 // ==========================================
-$stmt_tong_vnpay = $db->prepare("SELECT COUNT(MaDH) as SoDon, SUM(TongTien) as TongTien FROM DonHang dh WHERE PhuongThucThanhToan LIKE '%VNPAY%' AND TrangThaiThanhToan = 1 $sql_time_filter");
+$stmt_tong_vnpay = $db->prepare("SELECT COUNT(MaDH) as SoDon, SUM(TongTien) as TongTien FROM donhang dh WHERE PhuongThucThanhToan LIKE '%VNPAY%' AND TrangThaiThanhToan = 1 $sql_time_filter");
 if ($thang_loc != 'all') $stmt_tong_vnpay->bindValue(':thang_loc', $thang_loc, PDO::PARAM_STR);
 $stmt_tong_vnpay->execute();
 $tong_quan_vnpay = $stmt_tong_vnpay->fetch(PDO::FETCH_ASSOC);
@@ -121,11 +123,11 @@ $query_vnpay = "SELECT dh.MaDH, dh.TongTien, dh.NgayDat, dh.MaGiaoDich_VNPay, dh
                        nd_khach.HoTen as TenKhachHang, nd_khach.SoDienThoai,
                        GROUP_CONCAT(CONCAT(ns.TenNS, ' (x', ctdh.SoLuong, ')') SEPARATOR ', ') as ChiTietSanPham,
                        GROUP_CONCAT(DISTINCT nd_vuon.HoTen SEPARATOR ', ') as DanhSachChuVuon
-                FROM DonHang dh
-                JOIN NguoiDung nd_khach ON dh.MaNguoiMua = nd_khach.MaND
-                JOIN ChiTietDonHang ctdh ON dh.MaDH = ctdh.MaDH
-                JOIN NongSan ns ON ctdh.MaNS = ns.MaNS
-                JOIN NguoiDung nd_vuon ON ns.MaNongDan = nd_vuon.MaND
+                FROM donhang dh
+                JOIN nguoidung nd_khach ON dh.MaNguoiMua = nd_khach.MaND
+                JOIN chitietdonhang ctdh ON dh.MaDH = ctdh.MaDH
+                JOIN nongsan ns ON ctdh.MaNS = ns.MaNS
+                JOIN nguoidung nd_vuon ON ns.MaNongDan = nd_vuon.MaND
                 WHERE dh.PhuongThucThanhToan LIKE '%VNPAY%' AND dh.TrangThaiThanhToan = 1 $sql_time_filter
                 GROUP BY dh.MaDH, dh.TongTien, dh.NgayDat, dh.MaGiaoDich_VNPay, dh.NganHang_VNPay, nd_khach.HoTen, nd_khach.SoDienThoai
                 ORDER BY dh.NgayDat DESC

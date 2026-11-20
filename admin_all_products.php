@@ -12,7 +12,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['btn_cap_nhat_anh_bia']
         
         if (move_uploaded_file($_FILES['anh_bia_moi']['tmp_name'], $target_file)) {
             // Cập nhật Ảnh Trang Chủ cho TẤT CẢ các sản phẩm có cùng Tên
-            $stmt = $db->prepare("UPDATE NongSan SET AnhTrangChu = ? WHERE TenNS = ?");
+            // ĐÃ SỬA: NongSan -> nongsan
+            $stmt = $db->prepare("UPDATE nongsan SET AnhTrangChu = ? WHERE TenNS = ?");
             $stmt->execute([$target_file, $ten_ns_update]);
             
             echo "<script>alert('Cập nhật Ảnh Trang Chủ cho mặt hàng \"$ten_ns_update\" thành công!'); window.location.href='admin_dashboard.php?page=all_products';</script>";
@@ -22,10 +23,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['btn_cap_nhat_anh_bia']
 }
 
 // LẤY TẤT CẢ SẢN PHẨM TRÊN HỆ THỐNG (Bao gồm cả Đã duyệt và Chờ duyệt)
+// ĐÃ SỬA: NongSan -> nongsan, NguoiDung -> nguoidung, DanhMuc -> danhmuc
 $stmt = $db->query("SELECT ns.*, nd.HoTen as TenChuVuon, dm.TenDM 
-                    FROM NongSan ns 
-                    JOIN NguoiDung nd ON ns.MaNongDan = nd.MaND 
-                    JOIN DanhMuc dm ON ns.MaDM = dm.MaDM 
+                    FROM nongsan ns 
+                    JOIN nguoidung nd ON ns.MaNongDan = nd.MaND 
+                    JOIN danhmuc dm ON ns.MaDM = dm.MaDM 
                     ORDER BY dm.TenDM ASC, ns.TenNS ASC, ns.GiaBan ASC");
 $all_products = $stmt->fetchAll(PDO::FETCH_ASSOC);
 

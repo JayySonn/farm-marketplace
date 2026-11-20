@@ -4,15 +4,15 @@
 // ==============================================
 // XỬ LÝ AJAX MÃ PIN & KHÓA BẢO MẬT 10 PHÚT
 // ==============================================
-if (isset($_POST['action']) &&$_POST['action'] == 'verify_pin') {
+if (isset($_POST['action']) && $_POST['action'] == 'verify_pin') {
     // Đảm bảo session đã chạy để lưu số lần sai
     if (session_status() === PHP_SESSION_NONE) {
         session_start();
     }
     
     // 1. Kiểm tra xem Admin có đang trong thời gian bị khóa không?
-    if (isset($_SESSION['pin_lockout_time']) && time() <$_SESSION['pin_lockout_time']) {
-        $remaining =$_SESSION['pin_lockout_time'] - time();
+    if (isset($_SESSION['pin_lockout_time']) && time() < $_SESSION['pin_lockout_time']) {
+        $remaining = $_SESSION['pin_lockout_time'] - time();
         echo json_encode(['success' => false, 'locked' => true, 'remaining' => $remaining]);
         exit;
     }
@@ -29,7 +29,9 @@ if (isset($_POST['action']) &&$_POST['action'] == 'verify_pin') {
     } else {
         // Nhập SAI: Tăng bộ đếm một cách an toàn
         if (!isset($_SESSION['pin_attempts'])) {
-            $_SESSION['pin_attempts'] = 0;         }$_SESSION['pin_attempts']++;
+            $_SESSION['pin_attempts'] = 0;
+        }
+        $_SESSION['pin_attempts']++;
         
         if ($_SESSION['pin_attempts'] >= 3) {
             // Sai 3 lần -> Khóa 600 giây (10 phút)
@@ -37,7 +39,7 @@ if (isset($_POST['action']) &&$_POST['action'] == 'verify_pin') {
             echo json_encode(['success' => false, 'locked' => true, 'remaining' => 600]);
         } else {
             // Chưa tới 3 lần -> Báo số lần còn lại
-            $attempts_left = 3 -$_SESSION['pin_attempts'];
+            $attempts_left = 3 - $_SESSION['pin_attempts'];
             echo json_encode(['success' => false, 'locked' => false, 'attempts_left' => $attempts_left]);
         }
     }
@@ -45,27 +47,31 @@ if (isset($_POST['action']) &&$_POST['action'] == 'verify_pin') {
 }
 
 // 1. LẤY DANH SÁCH NGƯỜI DÙNG
-$chu_vuon_list =$db->query("SELECT * FROM NguoiDung WHERE VaiTro = 2 ORDER BY MaND DESC")->fetchAll(PDO::FETCH_ASSOC); 
-$khach_hang_list =$db->query("SELECT * FROM NguoiDung WHERE VaiTro = 3 ORDER BY MaND DESC")->fetchAll(PDO::FETCH_ASSOC); 
+// ĐÃ SỬA: NguoiDung -> nguoidung
+$chu_vuon_list = $db->query("SELECT * FROM nguoidung WHERE VaiTro = 2 ORDER BY MaND DESC")->fetchAll(PDO::FETCH_ASSOC); 
+$khach_hang_list = $db->query("SELECT * FROM nguoidung WHERE VaiTro = 3 ORDER BY MaND DESC")->fetchAll(PDO::FETCH_ASSOC); 
 
 // 2. LẤY THỐNG KÊ KINH DOANH CHO CHỦ VƯỜN
-$sp_stmt =$db->query("SELECT MaNongDan, COUNT(*) as SoSP FROM NongSan GROUP BY MaNongDan");
-$tk_sp =$sp_stmt->fetchAll(PDO::FETCH_KEY_PAIR);
+// ĐÃ SỬA: NongSan -> nongsan
+$sp_stmt = $db->query("SELECT MaNongDan, COUNT(*) as SoSP FROM nongsan GROUP BY MaNongDan");
+$tk_sp = $sp_stmt->fetchAll(PDO::FETCH_KEY_PAIR);
 
-$dt_stmt =$db->query("
+// ĐÃ SỬA: DonHang, ChiTietDonHang, NongSan, DanhMuc -> chữ thường
+$dt_stmt = $db->query("
     SELECT 
         ns.MaNongDan, 
         COUNT(DISTINCT dh.MaDH) as SoDon,
         SUM(dh.TongTien * (dm.HoaHong / 100)) as Phisan
-    FROM DonHang dh
-    JOIN ChiTietDonHang ctdh ON dh.MaDH = ctdh.MaDH
-    JOIN NongSan ns ON ctdh.MaNS = ns.MaNS
-    JOIN DanhMuc dm ON ns.MaDM = dm.MaDM
+    FROM donhang dh
+    JOIN chitietdonhang ctdh ON dh.MaDH = ctdh.MaDH
+    JOIN nongsan ns ON ctdh.MaNS = ns.MaNS
+    JOIN danhmuc dm ON ns.MaDM = dm.MaDM
     WHERE dh.TrangThai = 3
     GROUP BY ns.MaNongDan
 ");
 $tk_dt = [];
-while ($row = $dt_stmt->fetch(PDO::FETCH_ASSOC)) {$tk_dt[$row['MaNongDan']] =$row;
+while ($row = $dt_stmt->fetch(PDO::FETCH_ASSOC)) {
+    $tk_dt[$row['MaNongDan']] = $row;
 }
 ?>
 
@@ -103,7 +109,8 @@ while ($row = $dt_stmt->fetch(PDO::FETCH_ASSOC)) {$tk_dt[$row['MaNongDan']] =$ro
                     </tr>
                 </thead>
                 <tbody>
-                    <?php if(count($chu_vuon_list) > 0): foreach ($chu_vuon_list as $u):$sl_sp = $tk_sp[$u['MaND']] ?? 0;
+                    <?php if(count($chu_vuon_list) > 0): foreach ($chu_vuon_list as $u):
+                        $sl_sp = $tk_sp[$u['MaND']] ?? 0;
                         $sl_don = $tk_dt[$u['MaND']]['SoDon'] ?? 0;
                         $tien_phi = $tk_dt[$u['MaND']]['Phisan'] ?? 0;
                     ?>
@@ -114,7 +121,7 @@ while ($row = $dt_stmt->fetch(PDO::FETCH_ASSOC)) {$tk_dt[$row['MaNongDan']] =$ro
                                 <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex justify-content-center align-items-center" style="width: 32px; height: 32px;">
                                     <i data-lucide="tractor" style="width: 16px;"></i>
                                 </div>
-                                <?= htmlspecialchars($u['TenVuon'] ?:$u['HoTen']) ?>
+                                <?= htmlspecialchars($u['TenVuon'] ?: $u['HoTen']) ?>
                             </div>
                             <?php if(!empty($u['TenVuon'])): ?>
                                 <small class="text-muted mt-1 ms-5 d-block"><?= htmlspecialchars($u['HoTen']) ?></small>
@@ -156,7 +163,7 @@ while ($row = $dt_stmt->fetch(PDO::FETCH_ASSOC)) {$tk_dt[$row['MaNongDan']] =$ro
                     </tr>
                 </thead>
                 <tbody>
-                    <?php if(count($khach_hang_list) > 0): foreach ($khach_hang_list as$u): ?>
+                    <?php if(count($khach_hang_list) > 0): foreach ($khach_hang_list as $u): ?>
                     <tr style="border-bottom: 1px solid #f1f5f9;">
                         <td class="fw-bold text-warning px-4 py-3">#<?= $u['MaND'] ?></td>
                         <td class="py-3">
@@ -214,8 +221,8 @@ while ($row = $dt_stmt->fetch(PDO::FETCH_ASSOC)) {$tk_dt[$row['MaNongDan']] =$ro
 <!-- TẠO SẴN CÁC MODAL HỒ SƠ CÁ NHÂN (BỊ ẨN)   -->
 <!-- ============================================== -->
 <?php 
-$all_users = array_merge($chu_vuon_list,$khach_hang_list); 
-foreach ($all_users as$u): 
+$all_users = array_merge($chu_vuon_list, $khach_hang_list); 
+foreach ($all_users as $u): 
     $is_chuvuon = ($u['VaiTro'] == 2);
 ?>
 <div class="modal fade" id="modalUser<?= $u['MaND'] ?>" tabindex="-1" aria-hidden="true">

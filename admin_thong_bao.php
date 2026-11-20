@@ -2,7 +2,8 @@
 // Không cần session_start() hay check Admin vì đã chạy qua admin_dashboard.php
 
 // 1. LẤY DANH SÁCH NHÀ VƯỜN ĐỂ HIỂN THỊ TRONG DROPDOWN GỬI THÔNG BÁO
-$stmt_nv = $db->query("SELECT MaND, HoTen FROM NguoiDung WHERE VaiTro = 2 ORDER BY HoTen ASC");
+// ĐÃ SỬA: NguoiDung -> nguoidung
+$stmt_nv = $db->query("SELECT MaND, HoTen FROM nguoidung WHERE VaiTro = 2 ORDER BY HoTen ASC");
 $danh_sach_nha_vuon = $stmt_nv->fetchAll(PDO::FETCH_ASSOC);
 
 // 2. XỬ LÝ CÁC HÀNH ĐỘNG CỦA ADMIN (GỬI, XÓA)
@@ -21,14 +22,16 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['action'])) {
             try {
                 if ($nguoi_nhan == 'all') {
                     // Gửi cho TẤT CẢ nhà vườn
-                    $stmt_insert = $db->prepare("INSERT INTO ThongBao (MaND, TieuDe, NoiDung, LoaiTB, LienKet) VALUES (?, ?, ?, ?, ?)");
+                    // ĐÃ SỬA: ThongBao -> thongbao
+                    $stmt_insert = $db->prepare("INSERT INTO thongbao (MaND, TieuDe, NoiDung, LoaiTB, LienKet) VALUES (?, ?, ?, ?, ?)");
                     foreach ($danh_sach_nha_vuon as $nv) {
                         $stmt_insert->execute([$nv['MaND'], $tieu_de, $noi_dung, $loai_tb, $lien_ket]);
                     }
                     $thong_bao = "<div class='alert alert-success'>Đã gửi thông báo đến <b>TẤT CẢ (".count($danh_sach_nha_vuon).")</b> Chủ vườn!</div>";
                 } else {
                     // Gửi cho 1 người
-                    $db->prepare("INSERT INTO ThongBao (MaND, TieuDe, NoiDung, LoaiTB, LienKet) VALUES (?, ?, ?, ?, ?)")
+                    // ĐÃ SỬA: ThongBao -> thongbao
+                    $db->prepare("INSERT INTO thongbao (MaND, TieuDe, NoiDung, LoaiTB, LienKet) VALUES (?, ?, ?, ?, ?)")
                        ->execute([$nguoi_nhan, $tieu_de, $noi_dung, $loai_tb, $lien_ket]);
                     $thong_bao = "<div class='alert alert-success'>Gửi thông báo cá nhân thành công!</div>";
                 }
@@ -41,31 +44,36 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['action'])) {
 if (isset($_GET['action'])) {
     try {
         if ($_GET['action'] == 'xoa_mot' && isset($_GET['id'])) {
-            $db->prepare("DELETE FROM ThongBao WHERE MaTB = ?")->execute([$_GET['id']]);
+            // ĐÃ SỬA: ThongBao -> thongbao
+            $db->prepare("DELETE FROM thongbao WHERE MaTB = ?")->execute([$_GET['id']]);
             $thong_bao = "<div class='alert alert-success'>Đã xóa 1 thông báo!</div>";
         } elseif ($_GET['action'] == 'xoa_cu') {
             // DỌN DẸP: Xóa các thông báo đã gửi cách đây HƠN 30 NGÀY
-            $stmt_del = $db->query("DELETE FROM ThongBao WHERE NgayTao < DATE_SUB(NOW(), INTERVAL 30 DAY)");
+            // ĐÃ SỬA: ThongBao -> thongbao
+            $stmt_del = $db->query("DELETE FROM thongbao WHERE NgayTao < DATE_SUB(NOW(), INTERVAL 30 DAY)");
             $count_del = $stmt_del->rowCount();
             $thong_bao = "<div class='alert alert-success'>Đã dọn dẹp sạch sẽ <b>{$count_del}</b> thông báo cũ hơn 30 ngày!</div>";
         } elseif ($_GET['action'] == 'xoa_tat_ca') {
-            $db->query("DELETE FROM ThongBao");
+            // ĐÃ SỬA: ThongBao -> thongbao
+            $db->query("DELETE FROM thongbao");
             $thong_bao = "<div class='alert alert-warning'>Đã xóa TOÀN BỘ thông báo trong hệ thống!</div>";
         }
     } catch(Exception $e) {}
 }
 
 // 3. LẤY LỊCH SỬ THÔNG BÁO ĐỂ HIỂN THỊ LÊN BẢNG
+// ĐÃ SỬA: ThongBao -> thongbao, NguoiDung -> nguoidung
 $stmt_history = $db->query("
     SELECT tb.*, nd.HoTen as NguoiNhan 
-    FROM ThongBao tb 
-    JOIN NguoiDung nd ON tb.MaND = nd.MaND 
+    FROM thongbao tb 
+    JOIN nguoidung nd ON tb.MaND = nd.MaND 
     ORDER BY tb.MaTB DESC LIMIT 50
 ");
 $lich_su_tb = $stmt_history->fetchAll(PDO::FETCH_ASSOC);
 
 // Đếm tổng số thông báo đang có
-$tong_tb = $db->query("SELECT COUNT(*) FROM ThongBao")->fetchColumn();
+// ĐÃ SỬA: ThongBao -> thongbao
+$tong_tb = $db->query("SELECT COUNT(*) FROM thongbao")->fetchColumn();
 ?>
 
 <div class="d-flex justify-content-between align-items-center mb-4">

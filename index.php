@@ -24,7 +24,7 @@ try {
 // LẤY ĐÚNG TOP 5 BÁN CHẠY NHẤT
 // ------------------------------------------------------------------
 try {
-    $query_top = "SELECT ns.MaNS, ns.TenNS, ns.GiaBan, ns.DonViTinh, ns.HinhAnh, ns.AnhTrangChu, ns.SoLuongTon,
+    $query_top = "SELECT ns.MaNS, ns.TenNS, ns.GiaBan, ns.DonViTinh, ns.HinhAnh, ns.SoLuongTon,
                          nd.TenVuon, nd.HoTen, nd.AnhMat, nd.DiaChi, nd.SoDienThoai,
                          IFNULL((
                             SELECT SUM(ctdh.SoLuong) 
@@ -40,11 +40,10 @@ try {
     foreach($raw_top_banchay as $t) {
         $ten_ns = trim($t['TenNS']);
         if(!isset($grouped_top[$ten_ns])) {
-            $t['AnhBiaChinh'] = !empty($t['AnhTrangChu']) ? $t['AnhTrangChu'] : (!empty($t['HinhAnh']) ? $t['HinhAnh'] : $default_img);
+            $t['AnhBiaChinh'] = !empty($t['HinhAnh']) ? $t['HinhAnh'] : $default_img;
             $grouped_top[$ten_ns] = $t;
         } else {
             $grouped_top[$ten_ns]['TongDaBan'] += $t['TongDaBan']; 
-            if(!empty($t['AnhTrangChu'])) $grouped_top[$ten_ns]['AnhBiaChinh'] = $t['AnhTrangChu'];
         }
     }
     
@@ -83,7 +82,7 @@ $where_sql = count($where_clauses) > 0 ? "WHERE " . implode(" AND ", $where_clau
 $order_sql = $is_searching ? "ORDER BY ns.MaNS DESC" : "ORDER BY RAND()"; 
 
 try {
-    $query = "SELECT ns.MaNS, ns.TenNS, ns.GiaBan, ns.DonViTinh, ns.MoTa, ns.HinhAnh, ns.AnhTrangChu, ns.SoLuongTon, ns.MaDM,
+    $query = "SELECT ns.MaNS, ns.TenNS, ns.GiaBan, ns.DonViTinh, ns.MoTa, ns.HinhAnh, ns.SoLuongTon, ns.MaDM,
                      nd.HoTen, nd.TenVuon, nd.SoDienThoai, nd.DiaChi, nd.AnhMat, 
                      dm.TenDM, dm.HoaHong,
                      fs.MaFS, ctfs.GiaFlashSale, fs.ThoiGianKetThuc
@@ -102,7 +101,7 @@ try {
 
     $grouped_nongsan = [];
     foreach ($all_products as $p) {
-        $anh_chuan = !empty($p['AnhTrangChu']) ? $p['AnhTrangChu'] : (!empty($p['HinhAnh']) ? $p['HinhAnh'] : $default_img);
+        $anh_chuan = !empty($p['HinhAnh']) ? $p['HinhAnh'] : $default_img;
         
         if (!empty($p['MaFS'])) {
             $p['AnhBiaChinh'] = $anh_chuan;
@@ -120,9 +119,6 @@ try {
                 $grouped_nongsan[$ten_ns]['SoNhaVuon']++; 
                 if(!in_array($avatar, $grouped_nongsan[$ten_ns]['DanhSachAvatar']) && count($grouped_nongsan[$ten_ns]['DanhSachAvatar']) < 3) {
                     $grouped_nongsan[$ten_ns]['DanhSachAvatar'][] = $avatar;
-                }
-                if(!empty($p['AnhTrangChu'])) {
-                    $grouped_nongsan[$ten_ns]['AnhBiaChinh'] = $p['AnhTrangChu'];
                 }
                 if ($p['GiaBan'] < $grouped_nongsan[$ten_ns]['GiaBan']) {
                     $grouped_nongsan[$ten_ns]['GiaBan'] = $p['GiaBan'];
@@ -239,7 +235,8 @@ try {
         
         <div class="top-bubbles-container">
             <?php 
-            if(count($top_banchay) > 0 && !$is_searching && $trang_hien_tai == 1):
+            // Đã xóa điều kiện chặn, giờ Top 5 sẽ luôn luôn hiển thị trên Banner
+            if(count($top_banchay) > 0):
                 $positions = ['b-1', 'b-2', 'b-3', 'b-4', 'b-5']; 
                 $max_bubbles = min(5, count($top_banchay)); 
                 for($i = 0; $i < $max_bubbles; $i++):
@@ -257,7 +254,7 @@ try {
                 </a>
             <?php 
                 endfor;
-            elseif($trang_hien_tai == 1): 
+            else: 
             ?>
                 <div class="bubble-card b-1" style="opacity: 0.7;">
                     <div class="bubble-rank">1</div>
@@ -355,12 +352,11 @@ try {
         </div>
     </div>
 
-    <!-- KHÔNG CÒN ID Ở ĐÂY NỮA ĐỂ KHÔNG BỊ SCROLL VÀO FLASH SALE -->
     <div class="position-relative z-10">
 
-        <!-- 1. KHỐI FLASH SALE -->
+        <!-- 1. KHỐI FLASH SALE (ĐÃ THÊM ID) -->
         <?php if (count($flashsale_list) > 0): ?>
-        <div class="container mb-5">
+        <div id="flash-sale-section" class="container mb-5" style="scroll-margin-top: 80px;">
             <div class="flash-sale-wrapper reveal-up">
                 <div class="d-flex flex-column flex-lg-row justify-content-between align-items-center mb-4 gap-3">
                     <div class="fs-title">
@@ -436,7 +432,6 @@ try {
             .farm-box-neutral:hover { background: rgba(16, 185, 129, 0.08); border-color: rgba(16, 185, 129, 0.4); transform: translateY(-2px); }
         </style>
 
-        <!-- ĐÃ CHUYỂN ID="PRODUCT-LIST" VÀO ĐÂY -->
         <div id="product-list" class="container mb-5" style="scroll-margin-top: 80px;">
             <div class="d-flex justify-content-between align-items-end mb-4 reveal-up">
                 <h2 class="fw-black mb-0 d-flex align-items-center gap-3 fs-3" style="color: var(--text-main); transition: color 0.4s;">
@@ -554,8 +549,27 @@ try {
 
         </div>
 
-    </div> <!-- KẾT THÚC CLASS position-relative z-10 -->
-</div> <!-- KẾT THÚC CLASS page-transition-wrap -->
+    </div> 
+</div> 
 
 <?php include 'footer.php'; ?>
 <script src="home_script.js"></script>
+
+<!-- JAVASCRIPT ĐỂ TỰ ĐỘNG TRƯỢT XUỐNG KHI TÌM KIẾM -->
+<?php if ($is_searching): ?>
+<script>
+    window.addEventListener('DOMContentLoaded', (event) => {
+        setTimeout(() => {
+            const flashSaleSection = document.getElementById('flash-sale-section');
+            const productListSection = document.getElementById('product-list');
+            
+            // Nếu có kết quả Flash Sale thì ưu tiên trượt tới Flash Sale, nếu không thì trượt tới Danh sách bình thường
+            if (flashSaleSection) {
+                flashSaleSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } else if (productListSection) {
+                productListSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }, 400); // Đợi 0.4s để giao diện render xong rồi mới cuộn mượt mà
+    });
+</script>
+<?php endif; ?>

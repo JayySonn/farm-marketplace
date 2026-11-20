@@ -21,8 +21,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $db = $database->getConnection();
 
         try {
-            // Chỉ tìm kiếm những tài khoản có VaiTro = 1 (Admin)
-            $query = "SELECT MaND, HoTen, MatKhau, VaiTro FROM NguoiDung WHERE Email = :email AND VaiTro = 1 LIMIT 1";
+            // SỬA: Đổi NguoiDung thành nguoidung
+            $query = "SELECT MaND, HoTen, MatKhau, VaiTro FROM nguoidung WHERE Email = :email AND VaiTro = 1 LIMIT 1";
             $stmt = $db->prepare($query);
             $stmt->bindParam(':email', $email);
             $stmt->execute();

@@ -14,7 +14,7 @@ $user_id = $_SESSION['user_id'];
 $thong_bao = "";
 
 // Lấy thông tin hiện tại của Chủ Vườn
-$stmt = $db->prepare("SELECT * FROM NguoiDung WHERE MaND = ?");
+$stmt = $db->prepare("SELECT * FROM nguoidung WHERE MaND = ?");
 $stmt->execute([$user_id]);
 $user_info = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -51,8 +51,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
     if (empty($thong_bao)) {
         try {
-            // ĐÃ THÊM NganHang = :nganhang, SoTaiKhoan = :stk VÀO LỆNH SQL
-            $update_query = "UPDATE NguoiDung SET 
+            // ĐÃ THÊM NganHang = :nganhang, SoTaiKhoan = :stk VÀO LỆNH SQL VÀ SỬA TÊN BẢNG THÀNH CHỮ THƯỜNG
+            $update_query = "UPDATE nguoidung SET 
                              HoTen = :hoten, SoDienThoai = :sdt, Email = :email, 
                              DiaChi = :diachi, TenVuon = :tenvuon, CCCD = :cccd, AnhMat = :anhmat,
                              NganHang = :nganhang, SoTaiKhoan = :stk

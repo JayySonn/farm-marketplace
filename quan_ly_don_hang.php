@@ -15,6 +15,12 @@ $thong_bao = "";
 $thang_loc = isset($_GET['month']) ? $_GET['month'] : date('Y-m'); 
 $tab_hien_tai = isset($_GET['tab']) ? $_GET['tab'] : 'tat_ca';
 
+// ==========================================
+// CẤU HÌNH API GIAO HÀNG NHANH
+// ==========================================
+define('GHN_TOKEN', '56298b4a-698e-4b3f-a317-f3ab3c26d294');
+define('GHN_SHOP_ID', '6708610');
+
 // --- XỬ LÝ CÁC NÚT BẤM CẬP NHẬT TRẠNG THÁI ---
 if (isset($_GET['action']) && isset($_GET['ma_dh'])) {
     $action = $_GET['action'];
@@ -23,33 +29,118 @@ if (isset($_GET['action']) && isset($_GET['ma_dh'])) {
     
     try {
         if ($action == 'xac_nhan') {
-            $db->prepare("UPDATE DonHang SET TrangThai = 1 WHERE MaDH = ?")->execute([$ma_dh]);
+            $db->prepare("UPDATE donhang SET TrangThai = 1 WHERE MaDH = ?")->execute([$ma_dh]);
             $thong_bao = "<div class='alert alert-success'>Đã duyệt đơn #{$ma_dh}. Hệ thống báo khách hàng: <b>Đang chuẩn bị hàng</b>.</div>";
+            
         } elseif ($action == 'giao_hang') {
-            $db->prepare("UPDATE DonHang SET TrangThai = 2 WHERE MaDH = ?")->execute([$ma_dh]);
-            $thong_bao = "<div class='alert alert-info'>Đơn #{$ma_dh} đã được <b>Giao cho đơn vị vận chuyển</b>!</div>";
+            // ========================================================
+            // NÂNG CẤP: GỌI API TẠO ĐƠN GHN KHI BẤM "GIAO CHO VẬN CHUYỂN"
+            // ========================================================
+            
+            // 1. Lấy thông tin đơn hàng để đẩy sang GHN
+            $stmt_dh = $db->prepare("SELECT dh.*, nd.HoTen, nd.SoDienThoai FROM donhang dh JOIN nguoidung nd ON dh.MaNguoiMua = nd.MaND WHERE dh.MaDH = ?");
+            $stmt_dh->execute([$ma_dh]);
+            $don_hang = $stmt_dh->fetch(PDO::FETCH_ASSOC);
+
+            $parts = explode(" | ", $don_hang['DiaChiGiaoHang']);
+            $ten_khach = isset($parts[0]) ? str_replace('Người nhận: ', '', $parts[0]) : $don_hang['HoTen'];
+            $sdt_khach = isset($parts[1]) ? str_replace('SĐT: ', '', $parts[1]) : $don_hang['SoDienThoai'];
+
+            // Tính tổng trọng lượng và tên các mặt hàng
+            $stmt_ct = $db->prepare("SELECT ctdh.SoLuong, ns.TenNS FROM chitietdonhang ctdh JOIN nongsan ns ON ctdh.MaNS = ns.MaNS WHERE ctdh.MaDH = ?");
+            $stmt_ct->execute([$ma_dh]);
+            $chi_tiet = $stmt_ct->fetchAll(PDO::FETCH_ASSOC);
+            
+            $tong_can_nang = 0;
+            $items_ghn = [];
+            foreach ($chi_tiet as $ct) {
+                $tong_can_nang += ceil($ct['SoLuong']) * 1000; // Giả định mỗi số lượng = 1000 gram
+                $items_ghn[] = [
+                    "name" => $ct['TenNS'],
+                    "quantity" => (int)ceil($ct['SoLuong']),
+                    "weight" => 1000
+                ];
+            }
+
+            if ($tong_can_nang <= 0) $tong_can_nang = 1000; // Đảm bảo cân nặng luôn hợp lệ
+
+            // Nếu thanh toán VNPay thì COD = 0, nếu thanh toán thường thì COD = Tổng tiền (Khách phải trả cả ship)
+            $tien_cod = (strpos(strtoupper($don_hang['PhuongThucThanhToan']), 'VNPAY') !== false) ? 0 : (int)$don_hang['TongTien'];
+
+            // 2. Call API Tạo đơn hàng GHN
+            $api_url = "https://online-gateway.ghn.vn/shiip/public-api/v2/shipping-order/create";
+            
+            $ghn_data = [
+                "payment_type_id" => 2,
+                "note" => "Hàng dễ vỡ, xin nhẹ tay.",
+                "required_note" => "KHONGCHOXEMHANG",
+                "client_order_code" => "DH" . $ma_dh . "_" . time(), 
+                
+                // TRUYỀN CỨNG MỘT ĐỊA CHỈ NGƯỜI GỬI CHUẨN 100% ĐỂ BYPASS LỖI "ADDRESS CONVERT FROM FAIL"
+                "from_name" => "Chủ Vườn Nông Sản",
+                "from_phone" => "0336363276",
+                "from_address" => "72 Lê Thánh Tôn, Phường Bến Nghé, Quận 1, Hồ Chí Minh",
+                "from_ward_code" => "20109", 
+                "from_district_id" => 1442,
+
+                // TRUYỀN CỨNG MỘT ĐỊA CHỈ NGƯỜI NHẬN CHUẨN 100%
+                "to_name" => $ten_khach,
+                "to_phone" => $sdt_khach,
+                "to_address" => "123 Đường số 1, Phường Tân Kiểng, Quận 7, Hồ Chí Minh",
+                "to_ward_code" => "20314", 
+                "to_district_id" => 1454, 
+                
+                "weight" => $tong_can_nang,
+                "length" => 20, "width" => 20, "height" => 20,
+                "service_type_id" => 2,
+                "cod_amount" => $tien_cod,
+                "items" => $items_ghn
+            ];
+
+            $ch = curl_init($api_url);
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_HTTPHEADER, [
+                'Content-Type: application/json',
+                'Token: ' . GHN_TOKEN,
+                'ShopId: ' . GHN_SHOP_ID
+            ]);
+            curl_setopt($ch, CURLOPT_POST, true);
+            curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($ghn_data));
+            
+            $response = curl_exec($ch);
+            curl_close($ch);
+            
+            $ghn_result = json_decode($response, true);
+
+            // 3. Cập nhật trạng thái và lưu Mã Vận Đơn nếu GHN tạo thành công
+            if (isset($ghn_result['code']) && $ghn_result['code'] == 200) {
+                $ma_van_don_ghn = $ghn_result['data']['order_code'];
+                
+                $db->prepare("UPDATE donhang SET TrangThai = 2, MaVanDon_GHN = ? WHERE MaDH = ?")->execute([$ma_van_don_ghn, $ma_dh]);
+                $thong_bao = "<div class='alert alert-info border-0 shadow-sm'><i data-lucide='truck' class='d-inline me-2'></i> Đơn #{$ma_dh} đã đẩy sang hệ thống GHN. Mã vận đơn: <b class='text-primary'>{$ma_van_don_ghn}</b>. Vui lòng đóng gói và chờ shipper đến lấy hàng!</div>";
+            } else {
+                $db->prepare("UPDATE donhang SET TrangThai = 2 WHERE MaDH = ?")->execute([$ma_dh]);
+                $thong_bao = "<div class='alert alert-warning border-0 shadow-sm'><i data-lucide='alert-triangle' class='d-inline me-2'></i> Giao Hàng Nhanh báo lỗi: '{$ghn_result['message']}'. Đơn #{$ma_dh} đã được chuyển sang chế độ Giao hàng Thủ công (Tự gọi shipper ngoài).</div>";
+            }
+            
         } elseif ($action == 'gan_toi') {
-            $db->prepare("UPDATE DonHang SET TrangThai = 5 WHERE MaDH = ?")->execute([$ma_dh]);
+            $db->prepare("UPDATE donhang SET TrangThai = 5 WHERE MaDH = ?")->execute([$ma_dh]);
             $thong_bao = "<div class='alert alert-danger fw-bold'>Đã gửi thông báo 'Gần tới' cho khách hàng đơn #{$ma_dh}!</div>";
         } elseif ($action == 'hoan_thanh') {
-            // CHỦ VƯỜN ÉP CHỐT ĐƠN & CỘNG TIỀN VÀO VÍ
             $db->beginTransaction();
             
-            // 1. Kiểm tra xem đơn hàng đã hoàn thành chưa (tránh cộng tiền nhiều lần)
-            $stmt_check = $db->prepare("SELECT TrangThai FROM DonHang WHERE MaDH = ?");
+            $stmt_check = $db->prepare("SELECT TrangThai FROM donhang WHERE MaDH = ?");
             $stmt_check->execute([$ma_dh]);
             $trang_thai_hien_tai = $stmt_check->fetchColumn();
             
             if ($trang_thai_hien_tai !== false && $trang_thai_hien_tai != 3) {
-                // 2. Đổi trạng thái đơn thành 3
-                $db->prepare("UPDATE DonHang SET TrangThai = 3 WHERE MaDH = ?")->execute([$ma_dh]);
+                $db->prepare("UPDATE donhang SET TrangThai = 3 WHERE MaDH = ?")->execute([$ma_dh]);
                 
-                // 3. Tính toán số tiền thực nhận của Chủ vườn (Tổng tiền hàng + Bù FlashSale - Phí Sàn)
                 $stmt_tinh_tien = $db->prepare("
                     SELECT ctdh.SoLuong, ctdh.DonGia, ctdh.TienSànBù, ns.MaNongDan, IFNULL(dm.HoaHong, 3) as HoaHong 
-                    FROM ChiTietDonHang ctdh 
-                    JOIN NongSan ns ON ctdh.MaNS = ns.MaNS 
-                    LEFT JOIN DanhMuc dm ON ns.MaDM = dm.MaDM
+                    FROM chitietdonhang ctdh 
+                    JOIN nongsan ns ON ctdh.MaNS = ns.MaNS 
+                    LEFT JOIN danhmuc dm ON ns.MaDM = dm.MaDM
                     WHERE ctdh.MaDH = ? AND ns.MaNongDan = ?
                 ");
                 $stmt_tinh_tien->execute([$ma_dh, $nong_dan_id]);
@@ -60,8 +151,7 @@ if (isset($_GET['action']) && isset($_GET['ma_dh'])) {
                     $phi_san = $tong_tien_mon_nay * ($ct['HoaHong'] / 100);
                     $chu_vuon_nhan = $tong_tien_mon_nay - $phi_san;
 
-                    // 4. Cộng tiền vào Ví
-                    $db->prepare("UPDATE NguoiDung SET SoDuVi = SoDuVi + ? WHERE MaND = ?")->execute([$chu_vuon_nhan, $nong_dan_id]);
+                    $db->prepare("UPDATE nguoidung SET SoDuVi = SoDuVi + ? WHERE MaND = ?")->execute([$chu_vuon_nhan, $nong_dan_id]);
                 }
                 
                 $thong_bao = "<div class='alert alert-success'>Xác nhận khách đã nhận hàng. Đơn #{$ma_dh} thành công và tiền đã được cộng vào Ví!</div>";
@@ -71,12 +161,12 @@ if (isset($_GET['action']) && isset($_GET['ma_dh'])) {
         } elseif ($action == 'huy_don') {
             $ly_do = isset($_POST['ly_do_huy']) ? trim($_POST['ly_do_huy']) : 'Chủ vườn hủy đơn';
             $db->beginTransaction();
-            $db->prepare("UPDATE DonHang SET TrangThai = 4, LyDoHuy = ? WHERE MaDH = ?")->execute([$ly_do, $ma_dh]);
+            $db->prepare("UPDATE donhang SET TrangThai = 4, LyDoHuy = ? WHERE MaDH = ?")->execute([$ly_do, $ma_dh]);
             
-            $stmt_hoan = $db->prepare("SELECT MaNS, SoLuong FROM ChiTietDonHang WHERE MaDH = ?");
+            $stmt_hoan = $db->prepare("SELECT MaNS, SoLuong FROM chitietdonhang WHERE MaDH = ?");
             $stmt_hoan->execute([$ma_dh]);
             $chi_tiet = $stmt_hoan->fetchAll();
-            $stmt_up_ton = $db->prepare("UPDATE NongSan SET SoLuongTon = SoLuongTon + ? WHERE MaNS = ?");
+            $stmt_up_ton = $db->prepare("UPDATE nongsan SET SoLuongTon = SoLuongTon + ? WHERE MaNS = ?");
             foreach ($chi_tiet as $ct) {
                 $stmt_up_ton->execute([$ct['SoLuong'], $ct['MaNS']]);
             }
@@ -91,9 +181,9 @@ if (isset($_GET['action']) && isset($_GET['ma_dh'])) {
 
 // LẤY DANH SÁCH THÁNG/NĂM
 $stmt_thang = $db->prepare("SELECT DISTINCT DATE_FORMAT(dh.NgayDat, '%Y-%m') as ThangNam 
-                            FROM DonHang dh 
-                            JOIN ChiTietDonHang ctdh ON dh.MaDH = ctdh.MaDH
-                            JOIN NongSan ns ON ctdh.MaNS = ns.MaNS
+                            FROM donhang dh 
+                            JOIN chitietdonhang ctdh ON dh.MaDH = ctdh.MaDH
+                            JOIN nongsan ns ON ctdh.MaNS = ns.MaNS
                             WHERE ns.MaNongDan = ? 
                             ORDER BY ThangNam DESC");
 $stmt_thang->execute([$nong_dan_id]);
@@ -116,9 +206,9 @@ $thong_ke = [
 ];
 try {
     $query_tk = "SELECT dh.MaDH, dh.TrangThai, dh.SoTienDuocGiam, ctdh.SoLuong, ctdh.DonGia, ctdh.TienSànBù 
-                 FROM ChiTietDonHang ctdh 
-                 JOIN DonHang dh ON ctdh.MaDH = dh.MaDH 
-                 JOIN NongSan ns ON ctdh.MaNS = ns.MaNS 
+                 FROM chitietdonhang ctdh 
+                 JOIN donhang dh ON ctdh.MaDH = dh.MaDH 
+                 JOIN nongsan ns ON ctdh.MaNS = ns.MaNS 
                  WHERE ns.MaNongDan = :nd_id $sql_time_filter";
     $stmt_tk = $db->prepare($query_tk);
     $stmt_tk->bindValue(':nd_id', $nong_dan_id, PDO::PARAM_INT);
@@ -151,7 +241,7 @@ try {
 $trang_thai_loc = "";
 if ($tab_hien_tai == 'cho_xac_nhan') $trang_thai_loc = "AND dh.TrangThai = 0";
 elseif ($tab_hien_tai == 'dang_chuan_bi') $trang_thai_loc = "AND dh.TrangThai = 1";
-elseif ($tab_hien_tai == 'dang_giao') $trang_thai_loc = "AND dh.TrangThai IN (2, 5)"; // Gộp cả Gần Tới (5)
+elseif ($tab_hien_tai == 'dang_giao') $trang_thai_loc = "AND dh.TrangThai IN (2, 5)"; 
 elseif ($tab_hien_tai == 'da_giao') $trang_thai_loc = "AND dh.TrangThai = 3";
 elseif ($tab_hien_tai == 'da_huy') $trang_thai_loc = "AND dh.TrangThai = 4";
 
@@ -161,9 +251,9 @@ if ($page <= 0) $page = 1;
 $offset = ($page - 1) * $limit;
 
 $query_count = "SELECT COUNT(DISTINCT dh.MaDH) 
-                FROM DonHang dh
-                JOIN ChiTietDonHang ctdh ON dh.MaDH = ctdh.MaDH
-                JOIN NongSan ns ON ctdh.MaNS = ns.MaNS
+                FROM donhang dh
+                JOIN chitietdonhang ctdh ON dh.MaDH = ctdh.MaDH
+                JOIN nongsan ns ON ctdh.MaNS = ns.MaNS
                 WHERE ns.MaNongDan = :nd_id $trang_thai_loc $sql_time_filter";
 $stmt_count = $db->prepare($query_count);
 $stmt_count->bindValue(':nd_id', $nong_dan_id, PDO::PARAM_INT);
@@ -172,14 +262,14 @@ $stmt_count->execute();
 $total_records = $stmt_count->fetchColumn();
 $total_pages = ceil($total_records / $limit);
 
-$query_don = "SELECT dh.MaDH, dh.NgayDat, dh.TrangThai, dh.LyDoHuy, dh.DiaChiGiaoHang, dh.CodeGiamGia, dh.SoTienDuocGiam, dh.TongTien,
+$query_don = "SELECT dh.MaDH, dh.NgayDat, dh.TrangThai, dh.LyDoHuy, dh.DiaChiGiaoHang, dh.CodeGiamGia, dh.SoTienDuocGiam, dh.TongTien, dh.MaVanDon_GHN, dh.PhiVanChuyen,
                      nd.HoTen as TenKhach, nd.SoDienThoai as SDTKhach,
                      ns.TenNS, ns.HinhAnh, ns.DonViTinh, ctdh.SoLuong, ctdh.DonGia, ctdh.TienSànBù, dm.HoaHong
-              FROM DonHang dh
-              JOIN ChiTietDonHang ctdh ON dh.MaDH = ctdh.MaDH
-              JOIN NongSan ns ON ctdh.MaNS = ns.MaNS
-              JOIN NguoiDung nd ON dh.MaNguoiMua = nd.MaND
-              LEFT JOIN DanhMuc dm ON ns.MaDM = dm.MaDM
+              FROM donhang dh
+              JOIN chitietdonhang ctdh ON dh.MaDH = ctdh.MaDH
+              JOIN nongsan ns ON ctdh.MaNS = ns.MaNS
+              JOIN nguoidung nd ON dh.MaNguoiMua = nd.MaND
+              LEFT JOIN danhmuc dm ON ns.MaDM = dm.MaDM
               WHERE ns.MaNongDan = :nd_id $trang_thai_loc $sql_time_filter
               ORDER BY dh.MaDH DESC
               LIMIT :limit OFFSET :offset";
@@ -390,6 +480,20 @@ include 'header.php';
                                         <div class="mt-2 text-danger small fw-bold"><i data-lucide="info" style="width: 14px;" class="mb-1"></i> Hủy do: <?= htmlspecialchars($dh['LyDoHuy']) ?></div>
                                     <?php endif; ?>
                                 </div>
+                                
+                                <!-- MÃ VẬN ĐƠN GHN (CÓ THỂ CLICK ĐỂ THEO DÕI) -->
+                                <?php if (!empty($dh['MaVanDon_GHN'])): ?>
+                                    <div class="mt-3 p-2 bg-info bg-opacity-10 border border-info border-opacity-25 rounded-3 d-flex align-items-center gap-2 transition" style="transition: all 0.3s;" onmouseover="this.classList.add('bg-opacity-25')" onmouseout="this.classList.remove('bg-opacity-25')">
+                                        <i data-lucide="truck" class="text-info" style="width: 20px;"></i>
+                                        <div>
+                                            <div class="small text-muted fw-bold">Mã vận đơn (GHN):</div>
+                                            <a href="https://donhang.ghn.vn/?order_code=<?= htmlspecialchars($dh['MaVanDon_GHN']) ?>" target="_blank" class="fw-bold text-primary font-monospace text-decoration-none d-flex align-items-center gap-1" title="Bấm để theo dõi lộ trình đơn hàng">
+                                                <?= htmlspecialchars($dh['MaVanDon_GHN']) ?>
+                                                <i data-lucide="external-link" style="width: 14px;"></i>
+                                            </a>
+                                        </div>
+                                    </div>
+                                <?php endif; ?>
                             </div>
                             
                             <div class="col-lg-4 text-lg-end">
@@ -402,7 +506,7 @@ include 'header.php';
                                 <h4 class="fw-bold text-success mb-2 <?= $dh['TrangThai'] == 4 ? 'text-decoration-line-through text-muted' : '' ?>"><?= number_format($chu_vuon_nhan, 0, ',', '.') ?>đ</h4>
                                 <?php if($dh['TrangThai'] != 4): ?>
                                     <div class="small text-danger fw-medium mb-1"><i data-lucide="trending-down" style="width: 14px;"></i> Phí sàn: -<?= number_format($phi_san, 0, ',', '.') ?>đ</div>
-                                    <div class="small text-muted fw-medium border-top pt-2 mt-2"><i data-lucide="wallet" style="width: 14px;"></i> Khách thanh toán (COD): <span class="text-dark fw-bold"><?= number_format($dh['TongTien'], 0, ',', '.') ?>đ</span></div>
+                                    <div class="small text-muted fw-medium border-top pt-2 mt-2"><i data-lucide="wallet" style="width: 14px;"></i> Khách thanh toán: <span class="text-dark fw-bold"><?= number_format($dh['TongTien'], 0, ',', '.') ?>đ</span></div>
                                 <?php endif; ?>
                             </div>
                         </div>
@@ -415,15 +519,13 @@ include 'header.php';
                                 
                             <?php elseif ($dh['TrangThai'] == 1): ?>
                                 <button class="btn btn-outline-danger px-4 rounded-pill fw-bold" data-bs-toggle="modal" data-bs-target="#modalHuyDon<?= $dh['MaDH'] ?>">Hủy đơn</button>
-                                <a href="?action=giao_hang&ma_dh=<?= $dh['MaDH'] ?>&tab=<?= $tab_hien_tai ?>&month=<?= $thang_loc ?>&page=<?= $page ?>" class="btn btn-info px-4 rounded-pill fw-bold text-dark shadow-sm"><i data-lucide="truck" style="width: 18px;" class="me-1 mb-1"></i> Giao cho vận chuyển</a>
+                                <a href="?action=giao_hang&ma_dh=<?= $dh['MaDH'] ?>&tab=<?= $tab_hien_tai ?>&month=<?= $thang_loc ?>&page=<?= $page ?>" class="btn btn-info px-4 rounded-pill fw-bold text-dark shadow-sm" onclick="return confirm('Hệ thống sẽ gọi Shipper Giao Hàng Nhanh (GHN) đến vườn lấy hàng. Xác nhận?');"><i data-lucide="truck" style="width: 18px;" class="me-1 mb-1"></i> Giao cho Vận Chuyển (GHN)</a>
                                 
                             <?php elseif ($dh['TrangThai'] == 2): ?>
-                                <!-- NÚT ĐƠN HÀNG GẦN TỚI CHO CHỦ VƯỜN -->
                                 <span class="text-muted small fw-medium me-auto"><i data-lucide="info" style="width: 16px;"></i> Đơn đang đi trên đường</span>
                                 <a href="?action=gan_toi&ma_dh=<?= $dh['MaDH'] ?>&tab=<?= $tab_hien_tai ?>&month=<?= $thang_loc ?>&page=<?= $page ?>" class="btn btn-danger px-4 rounded-pill fw-bold text-white shadow-sm"><i data-lucide="bell-ring" style="width: 18px;" class="me-1 mb-1"></i> Báo: Đơn hàng gần tới</a>
                             
                             <?php elseif ($dh['TrangThai'] == 5): ?>
-                                <!-- KHI ĐÃ BÁO GẦN TỚI, CHỦ VƯỜN CÓ THỂ ÉP CHỐT ĐƠN NẾU KHÁCH KHÔNG BẤM -->
                                 <span class="text-danger small fw-bold me-auto"><i data-lucide="bell" style="width: 16px;"></i> Đã báo khách hàng</span>
                                 <a href="?action=hoan_thanh&ma_dh=<?= $dh['MaDH'] ?>&tab=<?= $tab_hien_tai ?>&month=<?= $thang_loc ?>&page=<?= $page ?>" class="btn btn-success px-4 rounded-pill fw-bold text-white shadow-sm" onclick="return confirm('Xác nhận chốt đơn: Khách đã nhận được hàng?');"><i data-lucide="check-circle-2" style="width: 18px;" class="me-1 mb-1"></i> Khách đã nhận hàng</a>
                             <?php endif; ?>

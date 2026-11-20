@@ -2,7 +2,7 @@
 // (Lưu ý: Không cần session_start() và require 'Database.php' vì file admin_dashboard.php đã gọi rồi)
 
 // --- LẤY DANH SÁCH THÁNG CHO BỘ LỌC TỪ BẢNG RÚT TIỀN ---
-$stmt_thang = $db->query("SELECT DISTINCT DATE_FORMAT(NgayYeuCau, '%Y-%m') FROM YeuCauRutTien ORDER BY 1 DESC");
+$stmt_thang = $db->query("SELECT DISTINCT DATE_FORMAT(NgayYeuCau, '%Y-%m') FROM yeucauruttien ORDER BY 1 DESC");
 $danh_sach_thang = $stmt_thang->fetchAll(PDO::FETCH_COLUMN);
 $current_m = date('Y-m');
 if(!in_array($current_m, $danh_sach_thang)) { array_unshift($danh_sach_thang, $current_m); }
@@ -41,7 +41,7 @@ if (isset($_GET['action']) && isset($_GET['id'])) {
 
             if ($hinh_anh_path && $ma_giao_dich) {
                 // Cập nhật trạng thái = 1, lưu ảnh minh chứng và mã giao dịch
-                $db->prepare("UPDATE YeuCauRutTien SET TrangThai = 1, NgayXuLy = NOW(), GhiChu = 'Đã chuyển khoản thành công', HinhAnhMinhChung = ?, MaGiaoDich = ? WHERE MaYC = ?")->execute([$hinh_anh_path, $ma_giao_dich, $ma_yc]);
+                $db->prepare("UPDATE yeucauruttien SET TrangThai = 1, NgayXuLy = NOW(), GhiChu = 'Đã chuyển khoản thành công', HinhAnhMinhChung = ?, MaGiaoDich = ? WHERE MaYC = ?")->execute([$hinh_anh_path, $ma_giao_dich, $ma_yc]);
                 $thong_bao = "<div class='alert alert-success'>Đã duyệt yêu cầu rút tiền #RT{$ma_yc} thành công và lưu minh chứng!</div>";
             } else {
                  $thong_bao = "<div class='alert alert-danger'>Vui lòng cung cấp đầy đủ Mã giao dịch và Ảnh biên lai chuyển tiền!</div>";
@@ -50,7 +50,7 @@ if (isset($_GET['action']) && isset($_GET['id'])) {
         } elseif ($action == 'tu_choi_rut_tien') {
             // Chuyển trạng thái sang 2 (Từ chối)
             $ly_do = isset($_POST['ly_do_tu_choi']) ? trim($_POST['ly_do_tu_choi']) : 'Thông tin tài khoản không hợp lệ';
-            $db->prepare("UPDATE YeuCauRutTien SET TrangThai = 2, NgayXuLy = NOW(), GhiChu = ? WHERE MaYC = ?")->execute([$ly_do, $ma_yc]);
+            $db->prepare("UPDATE yeucauruttien SET TrangThai = 2, NgayXuLy = NOW(), GhiChu = ? WHERE MaYC = ?")->execute([$ly_do, $ma_yc]);
             $thong_bao = "<div class='alert alert-warning'>Đã từ chối yêu cầu rút tiền #RT{$ma_yc}! Tiền đã được hoàn lại vào số dư khả dụng của Chủ vườn.</div>";
         }
     } catch (PDOException $e) { 
@@ -60,8 +60,8 @@ if (isset($_GET['action']) && isset($_GET['id'])) {
 
 // --- LẤY DANH SÁCH YÊU CẦU RÚT TIỀN (ĐÃ ÁP DỤNG BỘ LỌC THÁNG) ---
 $query_rut_tien = "SELECT yc.*, nd.HoTen, nd.SoDienThoai, nd.NganHang, nd.SoTaiKhoan 
-                   FROM YeuCauRutTien yc
-                   JOIN NguoiDung nd ON yc.MaND = nd.MaND
+                   FROM yeucauruttien yc
+                   JOIN nguoidung nd ON yc.MaND = nd.MaND
                    WHERE 1=1 " . $sql_time_filter . "
                    ORDER BY 
                       CASE WHEN yc.TrangThai = 0 THEN 1 ELSE 2 END, 

@@ -13,9 +13,9 @@ $db = $database->getConnection();
 $user_id = $_SESSION['user_id'];
 $thong_bao = "";
 
-// 1. TỰ ĐỘNG TẠO BẢNG YÊU CẦU RÚT TIỀN (CHỐNG LỖI SQL)
+// 1. TỰ ĐỘNG TẠO BẢNG YÊU CẦU RÚT TIỀN (SỬ DỤNG CHỮ THƯỜNG)
 try {
-    $db->exec("CREATE TABLE IF NOT EXISTS YeuCauRutTien (
+    $db->exec("CREATE TABLE IF NOT EXISTS yeucauruttien (
         MaYC INT AUTO_INCREMENT PRIMARY KEY,
         MaND INT NOT NULL,
         SoTien INT NOT NULL,
@@ -27,7 +27,7 @@ try {
 } catch (PDOException $e) {}
 
 // 2. LẤY THÔNG TIN NGÂN HÀNG & SỐ DƯ VÍ
-$stmt_nd = $db->prepare("SELECT NganHang, SoTaiKhoan, SoDuVi FROM NguoiDung WHERE MaND = ?");
+$stmt_nd = $db->prepare("SELECT NganHang, SoTaiKhoan, SoDuVi FROM nguoidung WHERE MaND = ?");
 $stmt_nd->execute([$user_id]);
 $info_nd = $stmt_nd->fetch(PDO::FETCH_ASSOC);
 
@@ -37,7 +37,7 @@ $so_du_kha_dung = isset($info_nd['SoDuVi']) ? (float)$info_nd['SoDuVi'] : 0;
 if ($so_du_kha_dung < 0) {
     $so_du_kha_dung = 0;
     // Cập nhật lại Database cho chuẩn
-    $db->prepare("UPDATE NguoiDung SET SoDuVi = 0 WHERE MaND = ?")->execute([$user_id]);
+    $db->prepare("UPDATE nguoidung SET SoDuVi = 0 WHERE MaND = ?")->execute([$user_id]);
 }
 
 // ============================================================================
@@ -56,11 +56,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['rut_tien'])) {
         try {
             $db->beginTransaction();
             // 1. Trừ tiền khỏi ví
-            $stmt_update_vi = $db->prepare("UPDATE NguoiDung SET SoDuVi = SoDuVi - ? WHERE MaND = ?");
+            $stmt_update_vi = $db->prepare("UPDATE nguoidung SET SoDuVi = SoDuVi - ? WHERE MaND = ?");
             $stmt_update_vi->execute([$so_tien_rut, $user_id]);
             
             // 2. Tạo lệnh rút tiền
-            $stmt_insert = $db->prepare("INSERT INTO YeuCauRutTien (MaND, SoTien, TrangThai) VALUES (?, ?, 0)");
+            $stmt_insert = $db->prepare("INSERT INTO yeucauruttien (MaND, SoTien, TrangThai) VALUES (?, ?, 0)");
             $stmt_insert->execute([$user_id, $so_tien_rut]);
             
             $db->commit();
@@ -77,9 +77,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['rut_tien'])) {
 // --- LẤY DANH SÁCH THÁNG/NĂM ĐỂ LÀM BỘ LỌC KẾ TOÁN ---
 $stmt_thang = $db->prepare("
     SELECT ThangNam FROM (
-        SELECT DATE_FORMAT(dh.NgayDat, '%Y-%m') as ThangNam FROM DonHang dh JOIN ChiTietDonHang ctdh ON dh.MaDH = ctdh.MaDH JOIN NongSan ns ON ctdh.MaNS = ns.MaNS WHERE ns.MaNongDan = ?
+        SELECT DATE_FORMAT(dh.NgayDat, '%Y-%m') as ThangNam FROM donhang dh JOIN chitietdonhang ctdh ON dh.MaDH = ctdh.MaDH JOIN nongsan ns ON ctdh.MaNS = ns.MaNS WHERE ns.MaNongDan = ?
         UNION
-        SELECT DATE_FORMAT(NgayYeuCau, '%Y-%m') as ThangNam FROM YeuCauRutTien WHERE MaND = ?
+        SELECT DATE_FORMAT(NgayYeuCau, '%Y-%m') as ThangNam FROM yeucauruttien WHERE MaND = ?
     ) AS BangThang WHERE ThangNam IS NOT NULL ORDER BY ThangNam DESC
 ");
 $stmt_thang->execute([$user_id, $user_id]);
@@ -100,7 +100,7 @@ if ($thang_loc != 'all') {
 }
 
 // Doanh thu (Đã lọc)
-$q_dt_loc = "SELECT SUM(ctdh.SoLuong * ctdh.DonGia) as TienKhachTra, SUM(((ctdh.SoLuong * ctdh.DonGia) + ctdh.TienSànBù) * (IFNULL(dm.HoaHong, 0) / 100)) as TongPhi, SUM(ctdh.TienSànBù) as TongBuFlashSale FROM ChiTietDonHang ctdh JOIN DonHang dh ON ctdh.MaDH = dh.MaDH JOIN NongSan ns ON ctdh.MaNS = ns.MaNS LEFT JOIN DanhMuc dm ON ns.MaDM = dm.MaDM WHERE dh.TrangThai = 3 AND ns.MaNongDan = :user_id" . $sql_time_dh;
+$q_dt_loc = "SELECT SUM(ctdh.SoLuong * ctdh.DonGia) as TienKhachTra, SUM(((ctdh.SoLuong * ctdh.DonGia) + ctdh.TienSànBù) * (IFNULL(dm.HoaHong, 0) / 100)) as TongPhi, SUM(ctdh.TienSànBù) as TongBuFlashSale FROM chitietdonhang ctdh JOIN donhang dh ON ctdh.MaDH = dh.MaDH JOIN nongsan ns ON ctdh.MaNS = ns.MaNS LEFT JOIN danhmuc dm ON ns.MaDM = dm.MaDM WHERE dh.TrangThai = 3 AND ns.MaNongDan = :user_id" . $sql_time_dh;
 $stmt_dt_loc = $db->prepare($q_dt_loc);
 $stmt_dt_loc->bindValue(':user_id', $user_id, PDO::PARAM_INT);
 if($thang_loc != 'all') $stmt_dt_loc->bindValue(':thang_loc', $thang_loc, PDO::PARAM_STR);
@@ -108,7 +108,7 @@ $stmt_dt_loc->execute();
 $row_dt_loc = $stmt_dt_loc->fetch(PDO::FETCH_ASSOC);
 
 // Voucher (Đã lọc)
-$q_vc_loc = "SELECT dh.MaDH, dh.SoTienDuocGiam FROM DonHang dh JOIN ChiTietDonHang ctdh ON dh.MaDH = ctdh.MaDH JOIN NongSan ns ON ctdh.MaNS = ns.MaNS WHERE dh.TrangThai = 3 AND ns.MaNongDan = :user_id AND dh.SoTienDuocGiam > 0" . $sql_time_dh . " GROUP BY dh.MaDH, dh.SoTienDuocGiam";
+$q_vc_loc = "SELECT dh.MaDH, dh.SoTienDuocGiam FROM donhang dh JOIN chitietdonhang ctdh ON dh.MaDH = ctdh.MaDH JOIN nongsan ns ON ctdh.MaNS = ns.MaNS WHERE dh.TrangThai = 3 AND ns.MaNongDan = :user_id AND dh.SoTienDuocGiam > 0" . $sql_time_dh . " GROUP BY dh.MaDH, dh.SoTienDuocGiam";
 $stmt_vc_loc = $db->prepare($q_vc_loc);
 $stmt_vc_loc->bindValue(':user_id', $user_id, PDO::PARAM_INT);
 if($thang_loc != 'all') $stmt_vc_loc->bindValue(':thang_loc', $thang_loc, PDO::PARAM_STR);
@@ -116,7 +116,7 @@ $stmt_vc_loc->execute();
 $tong_bu_voucher_loc = 0; while($vc = $stmt_vc_loc->fetch(PDO::FETCH_ASSOC)){ $tong_bu_voucher_loc += $vc['SoTienDuocGiam']; }
 
 // Rút tiền (Đã lọc)
-$q_rut_loc = "SELECT TrangThai, SUM(SoTien) as TongTien FROM YeuCauRutTien WHERE MaND = :user_id" . $sql_time_yc . " GROUP BY TrangThai";
+$q_rut_loc = "SELECT TrangThai, SUM(SoTien) as TongTien FROM yeucauruttien WHERE MaND = :user_id" . $sql_time_yc . " GROUP BY TrangThai";
 $stmt_rut_loc = $db->prepare($q_rut_loc);
 $stmt_rut_loc->bindValue(':user_id', $user_id, PDO::PARAM_INT);
 if($thang_loc != 'all') $stmt_rut_loc->bindValue(':thang_loc', $thang_loc, PDO::PARAM_STR);
@@ -132,7 +132,7 @@ $tong_san_bu_loc = ($row_dt_loc['TongBuFlashSale'] ?? 0) + $tong_bu_voucher_loc;
 $tong_thu_nhap_loc = ($tien_khach_thuc_tra_loc + $tong_san_bu_loc) - ($row_dt_loc['TongPhi'] ?? 0);
 
 // Lấy danh sách lịch sử (Đã lọc theo tháng)
-$q_ls = "SELECT * FROM YeuCauRutTien WHERE MaND = :user_id" . $sql_time_yc . " ORDER BY MaYC DESC";
+$q_ls = "SELECT * FROM yeucauruttien WHERE MaND = :user_id" . $sql_time_yc . " ORDER BY MaYC DESC";
 $stmt_ls = $db->prepare($q_ls);
 $stmt_ls->bindValue(':user_id', $user_id, PDO::PARAM_INT);
 if($thang_loc != 'all') $stmt_ls->bindValue(':thang_loc', $thang_loc, PDO::PARAM_STR);

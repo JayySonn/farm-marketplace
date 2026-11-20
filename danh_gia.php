@@ -5,15 +5,15 @@ require_once 'Database.php';
 $database = new Database();
 $db = $database->getConnection();
 
-// LẤY DANH SÁCH ĐÁNH GIÁ THỰC TẾ TỪ CSDL
+// LẤY DANH SÁCH ĐÁNH GIÁ THỰC TẾ TỪ CSDL (ĐÃ CHUYỂN TÊN BẢNG VỀ CHỮ THƯỜNG)
 $query = "SELECT dg.SoSao, dg.NoiDung, dg.NgayDG, 
                  nd_mua.HoTen as TenKhachHang, 
                  ns.TenNS, 
                  nd_ban.TenVuon, nd_ban.HoTen as TenChuVuon
-          FROM DanhGia dg
-          JOIN NguoiDung nd_mua ON dg.MaNguoiMua = nd_mua.MaND
-          JOIN NongSan ns ON dg.MaNS = ns.MaNS
-          JOIN NguoiDung nd_ban ON ns.MaNongDan = nd_ban.MaND
+          FROM danhgia dg
+          JOIN nguoidung nd_mua ON dg.MaNguoiMua = nd_mua.MaND
+          JOIN nongsan ns ON dg.MaNS = ns.MaNS
+          JOIN nguoidung nd_ban ON ns.MaNongDan = nd_ban.MaND
           ORDER BY dg.MaDG DESC";
 $stmt = $db->query($query);
 $danh_gia_list = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -59,7 +59,7 @@ include 'header.php';
                     <!-- Tag Sản phẩm & Nhà Vườn -->
                     <div class="product-tag">
                         <i data-lucide="package" style="width: 14px;"></i>
-                        <?= htmlspecialchars($dg['TenNS']) ?> • <?= htmlspecialchars($dg['TenVuon'] ?: $dg['TenChuVuon']) ?>
+                        <?= htmlspecialchars($dg['TenNS']) ?> - <?= htmlspecialchars($dg['TenVuon'] ?: $dg['TenChuVuon']) ?>
                     </div>
                     
                     <!-- Nội dung -->

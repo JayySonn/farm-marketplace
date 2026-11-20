@@ -1,24 +1,45 @@
 <?php
+// --- TỰ ĐỘNG ĐỒNG BỘ TÊN BẢNG VỀ CHỮ THƯỜNG HOẶC TẠO MỚI ---
+try {
+    // 1. Cố gắng đổi tên bảng nếu nó đang viết hoa
+    $db->exec("RENAME TABLE LienHe TO lienhe");
+} catch(PDOException $e) {}
+
+try {
+    // 2. Tự động tạo bảng nếu database hoàn toàn chưa có
+    $db->exec("CREATE TABLE IF NOT EXISTS lienhe (
+        MaLH INT AUTO_INCREMENT PRIMARY KEY,
+        MaND INT NULL,
+        HoTen VARCHAR(100) NOT NULL,
+        Email VARCHAR(100) NOT NULL,
+        ChuDe VARCHAR(255) NOT NULL,
+        NoiDung TEXT NOT NULL,
+        TrangThai TINYINT(1) DEFAULT 0,
+        NgayGui DATETIME DEFAULT CURRENT_TIMESTAMP
+    )");
+} catch(PDOException $e) {}
+
+
 // Xử lý Cập nhật trạng thái và Xóa tin nhắn
 $msg_hotro = "";
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     if (isset($_POST['btn_capnhat_tt'])) {
         $ma_lh = $_POST['ma_lh'];
         $trang_thai = $_POST['trang_thai'];
-        $db->prepare("UPDATE LienHe SET TrangThai = ? WHERE MaLH = ?")->execute([$trang_thai, $ma_lh]);
+        $db->prepare("UPDATE lienhe SET TrangThai = ? WHERE MaLH = ?")->execute([$trang_thai, $ma_lh]);
         $msg_hotro = "<div class='alert alert-success py-2 rounded-3 border-0 shadow-sm mb-3'><i data-lucide='check-circle' class='d-inline me-1' style='width:18px;'></i> Đã cập nhật trạng thái yêu cầu #$ma_lh</div>";
     }
     if (isset($_POST['btn_xoa_lh'])) {
         $ma_lh = $_POST['ma_lh'];
-        $db->prepare("DELETE FROM LienHe WHERE MaLH = ?")->execute([$ma_lh]);
+        $db->prepare("DELETE FROM lienhe WHERE MaLH = ?")->execute([$ma_lh]);
         $msg_hotro = "<div class='alert alert-success py-2 rounded-3 border-0 shadow-sm mb-3'><i data-lucide='trash-2' class='d-inline me-1' style='width:18px;'></i> Đã xóa tin nhắn #$ma_lh</div>";
     }
 }
 
 // Truy vấn lấy dữ liệu 
 $sql = "SELECT lh.*, nd.VaiTro, nd.TenVuon 
-        FROM LienHe lh 
-        LEFT JOIN NguoiDung nd ON lh.MaND = nd.MaND 
+        FROM lienhe lh 
+        LEFT JOIN nguoidung nd ON lh.MaND = nd.MaND 
         ORDER BY lh.TrangThai ASC, lh.NgayGui DESC";
 $all_lh = $db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
 
