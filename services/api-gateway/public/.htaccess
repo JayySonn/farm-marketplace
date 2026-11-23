@@ -1,0 +1,12 @@
+RewriteEngine On
+
+# Cho phép truy cập trực tiếp file tĩnh thực tế trong public/
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^ - [L]
+
+# Cho phép truy cập thư mục thực tế
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# Tất cả request khác => Front Controller index.php
+RewriteRule ^ index.php [L,QSA]
