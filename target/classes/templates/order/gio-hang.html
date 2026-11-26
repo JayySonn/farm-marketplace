@@ -1,0 +1,233 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layouts/header :: html_head('Giỏ hàng nông sản')}">
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+<div th:replace="~{layouts/header :: navbar}"></div>
+
+<div class="container main-page-container pt-5 mt-4 mb-5 flex-grow-1">
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <h2 class="fw-bold text-white mb-0">
+            <i data-lucide="shopping-cart" class="me-2 text-success"></i> Giỏ Hàng Của Bạn
+        </h2>
+        <a th:href="@{/}" class="btn btn-outline-light rounded-pill px-4">
+            <i data-lucide="arrow-left" class="me-1"></i> Tiếp tục mua hàng
+        </a>
+    </div>
+
+    <!-- Thông báo lỗi nếu có -->
+    <div th:if="${errorMessage}" class="alert alert-danger rounded-4 border-0 mb-4" th:text="${errorMessage}"></div>
+
+    <div th:if="${#lists.isEmpty(cartItems)}" class="card cart-card rounded-4 p-5 text-center shadow-lg">
+        <div class="py-5">
+            <i data-lucide="shopping-bag" class="text-muted mb-3" style="width: 72px; height: 72px;"></i>
+            <h4 class="text-white fw-bold">Giỏ hàng của bạn đang trống</h4>
+            <p class="text-light opacity-75">Hãy khám phá các nông sản tươi ngon từ nhà vườn và thêm vào giỏ nhé!</p>
+            <a th:href="@{/}" class="btn btn-success rounded-pill px-5 py-3 fw-bold mt-3 shadow">
+                Khám phá ngay
+            </a>
+        </div>
+    </div>
+
+    <div th:if="${not #lists.isEmpty(cartItems)}" class="row g-4">
+        <!-- Bảng sản phẩm -->
+        <div class="col-lg-8">
+            <div class="card cart-card rounded-4 p-4 shadow-lg mb-4">
+                <form th:action="@{/gio-hang/update}" method="post">
+                    <div class="table-responsive">
+                        <table class="table table-cart align-middle">
+                            <thead>
+                            <tr>
+                                <th style="width: 45%;">Sản phẩm</th>
+                                <th style="width: 20%;">Đơn giá</th>
+                                <th style="width: 15%;">Số lượng</th>
+                                <th style="width: 20%;" class="text-end">Thành tiền</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="item : ${cartItems}">
+                                <td>
+                                    <div class="d-flex align-items-center gap-3">
+                                        <img th:src="${item.nongSan.anhTrangChu}" alt="img"
+                                             class="rounded-3 object-fit-cover shadow-sm" style="width: 60px; height: 60px;">
+                                        <div>
+                                            <a th:href="@{'/chi-tiet/' + ${item.nongSan.maNS}}"
+                                               class="text-white fw-bold text-decoration-none" th:text="${item.nongSan.tenNS}">Tên SP</a>
+                                            <div class="small text-light opacity-75">
+                                                ĐVT: <span th:text="${item.nongSan.donViTinh}">KG</span>
+                                                <span th:if="${item.flashSale}" class="badge bg-danger ms-1">Flash Sale</span>
+                                            </div>
+                                            <button type="submit" formaction="/gio-hang/remove" name="maNS" th:value="${item.nongSan.maNS}"
+                                                    class="btn btn-link text-danger p-0 text-decoration-none small mt-1">
+                                                <i data-lucide="trash-2" style="width: 14px;"></i> Xóa
+                                            </button>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="fw-bold text-warning" th:text="${#numbers.formatDecimal(item.giaHienTai, 0, 'COMMA', 0, 'POINT')} + 'đ'">0đ</span>
+                                </td>
+                                <td>
+                                    <input type="number" step="0.1" min="0.1"
+                                           th:name="'quantities[' + ${item.nongSan.maNS} + ']'"
+                                           th:value="${item.soLuong}"
+                                           class="form-control form-control-sm form-control-custom text-center fw-bold"
+                                           style="max-width: 80px;" onchange="this.form.submit()">
+                                </td>
+                                <td class="text-end fw-bold text-success fs-6"
+                                    th:text="${#numbers.formatDecimal(item.thanhTien, 0, 'COMMA', 0, 'POINT')} + 'đ'">0đ</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center pt-3 border-top border-secondary">
+                        <a th:href="@{/gio-hang(action='clear')}" class="btn btn-outline-danger btn-sm rounded-pill px-3"
+                           onclick="return confirm('Bạn có chắc muốn làm trống giỏ hàng?')">
+                            <i data-lucide="trash" style="width: 14px;"></i> Làm trống giỏ
+                        </a>
+                        <button type="submit" class="btn btn-outline-success btn-sm rounded-pill px-4">
+                            <i data-lucide="refresh-cw" style="width: 14px;"></i> Cập nhật giỏ hàng
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Cột đặt hàng & Thông tin thanh toán -->
+        <div class="col-lg-4">
+            <div class="card cart-card rounded-4 p-4 shadow-lg sticky-top" style="top: 100px;">
+                <h5 class="fw-bold text-white mb-3">Thông tin nhận hàng</h5>
+                
+                <form th:action="@{/dat-hang}" method="post">
+                    <div class="mb-3">
+                        <label class="form-label small text-light opacity-75">Họ tên người nhận *</label>
+                        <input type="text" name="tenNguoiNhan" required
+                               th:value="${user != null ? user.hoTen : ''}"
+                               class="form-control form-control-custom rounded-3" placeholder="Nguyễn Văn A">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small text-light opacity-75">Số điện thoại *</label>
+                        <input type="tel" name="sdtNguoiNhan" required
+                               th:value="${user != null ? user.soDienThoai : ''}"
+                               class="form-control form-control-custom rounded-3" placeholder="0912345678">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small text-light opacity-75">Địa chỉ giao hàng *</label>
+                        <textarea name="diaChi" rows="2" required
+                                  class="form-control form-control-custom rounded-3"
+                                  placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành"
+                                  th:text="${user != null ? user.diaChi : ''}"></textarea>
+                    </div>
+
+                    <!-- Mã giảm giá -->
+                    <div class="mb-3">
+                        <label class="form-label small text-light opacity-75">Mã giảm giá (Voucher)</label>
+                        <div class="input-group">
+                            <input type="text" id="voucher_code" class="form-control form-control-custom text-uppercase" placeholder="Nhập mã...">
+                            <button type="button" class="btn btn-success px-3" onclick="apDungMa()">Áp dụng</button>
+                        </div>
+                        <div id="voucher_message" class="small mt-1"></div>
+                        <input type="hidden" name="codeGiamGia" id="ma_giam_gia_hidden" value="">
+                        <input type="hidden" name="soTienGiam" id="so_tien_giam_hidden" value="0">
+                    </div>
+
+                    <!-- Phương thức thanh toán -->
+                    <div class="mb-4">
+                        <label class="form-label small text-light opacity-75">Phương thức thanh toán</label>
+                        <div class="d-flex flex-column gap-2">
+                            <label class="d-flex align-items-center gap-2 p-2 rounded-3" style="background: rgba(255,255,255,0.05); cursor: pointer;">
+                                <input type="radio" name="pttt" value="COD" checked>
+                                <span>Thanh toán khi nhận hàng (COD)</span>
+                            </label>
+                            <label class="d-flex align-items-center gap-2 p-2 rounded-3" style="background: rgba(255,255,255,0.05); cursor: pointer;">
+                                <input type="radio" name="pttt" value="VNPAY">
+                                <span>Thanh toán online qua VNPAY</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Tổng thanh toán -->
+                    <div class="border-top border-secondary pt-3 mb-4">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-light opacity-75">Tạm tính:</span>
+                            <span class="fw-bold" th:text="${#numbers.formatDecimal(subTotal, 0, 'COMMA', 0, 'POINT')} + 'đ'">0đ</span>
+                        </div>
+                        <div id="box_giam_gia" class="d-flex justify-content-between mb-2" style="display: none !important;">
+                            <span class="text-success">Giảm giá:</span>
+                            <span class="text-success fw-bold" id="giam_gia_hien_thi">-0đ</span>
+                        </div>
+                        <div class="d-flex justify-content-between fs-5 fw-bold text-white pt-2 border-top border-secondary">
+                            <span>Tổng cộng:</span>
+                            <span class="text-success" id="tong_tien_hien_thi"
+                                  th:text="${#numbers.formatDecimal(subTotal, 0, 'COMMA', 0, 'POINT')} + 'đ'">0đ</span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-success w-100 py-3 rounded-pill fw-bold shadow-lg">
+                        <i data-lucide="check" class="me-1"></i> Xác Nhận Đặt Hàng
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{layouts/footer :: footer}"></div>
+
+<script th:inline="javascript">
+    let tienGiamGia = 0;
+    const tongTienGocBanDau = /*[[${subTotal}]]*/ 0;
+
+    function capNhatHienThiTongTien() {
+        let tongTienCuoi = tongTienGocBanDau - tienGiamGia;
+        if (tongTienCuoi < 0) tongTienCuoi = 0;
+
+        document.getElementById('tong_tien_hien_thi').innerText = new Intl.NumberFormat('vi-VN').format(tongTienCuoi) + 'đ';
+
+        if (tienGiamGia > 0) {
+            document.getElementById('box_giam_gia').style.setProperty('display', 'flex', 'important');
+            document.getElementById('giam_gia_hien_thi').innerText = "-" + new Intl.NumberFormat('vi-VN').format(tienGiamGia) + 'đ';
+            document.getElementById('so_tien_giam_hidden').value = tienGiamGia;
+        } else {
+            document.getElementById('box_giam_gia').style.setProperty('display', 'none', 'important');
+            document.getElementById('so_tien_giam_hidden').value = 0;
+        }
+    }
+
+    async function apDungMa() {
+        const code = document.getElementById('voucher_code').value.trim();
+        const msgDiv = document.getElementById('voucher_message');
+
+        if(!code) {
+            msgDiv.innerHTML = '<span class="text-warning">Vui lòng nhập mã!</span>';
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/voucher', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ code: code, tong_tien: tongTienGocBanDau })
+            });
+            const data = await response.json();
+
+            if(data.success) {
+                msgDiv.innerHTML = `<span class="text-success fw-bold">${data.thong_bao}</span>`;
+                tienGiamGia = data.giam_gia;
+                document.getElementById('ma_giam_gia_hidden').value = code;
+            } else {
+                msgDiv.innerHTML = `<span class="text-danger fw-bold">${data.thong_bao}</span>`;
+                tienGiamGia = 0;
+                document.getElementById('ma_giam_gia_hidden').value = "";
+            }
+            capNhatHienThiTongTien();
+        } catch(e) {
+            msgDiv.innerHTML = '<span class="text-danger">Lỗi kiểm tra mã!</span>';
+        }
+    }
+
+    if (typeof lucide !== 'undefined') { lucide.createIcons(); }
+</script>
+</body>
+</html>

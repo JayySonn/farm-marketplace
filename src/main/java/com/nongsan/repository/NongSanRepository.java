@@ -1,0 +1,41 @@
+package com.nongsan.repository;
+
+import com.nongsan.entity.NongSan;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+@Repository
+public interface NongSanRepository extends JpaRepository<NongSan, Integer> {
+
+    @Query("SELECT n FROM NongSan n WHERE n.trangThaiDuyet = 1 AND n.soLuongTon > 0 " +
+           "AND (:search IS NULL OR LOWER(n.tenNS) LIKE LOWER(CONCAT('%', :search, '%'))) " +
+           "AND (:maDM IS NULL OR n.danhMuc.maDM = :maDM) " +
+           "AND (:minGia IS NULL OR n.giaBan >= :minGia) " +
+           "AND (:maxGia IS NULL OR n.giaBan <= :maxGia)")
+    Page<NongSan> findFilteredProducts(
+            @Param("search") String search,
+            @Param("maDM") Integer maDM,
+            @Param("minGia") BigDecimal minGia,
+            @Param("maxGia") BigDecimal maxGia,
+            Pageable pageable
+    );
+
+    @Query("SELECT n FROM NongSan n WHERE n.trangThaiDuyet = 1 AND n.soLuongTon > 0 ORDER BY n.maNS DESC")
+    List<NongSan> findTopApproved(Pageable pageable);
+
+    @Query("SELECT c.maNS FROM ChiTietDonHang c GROUP BY c.maNS ORDER BY SUM(c.soLuong) DESC")
+    List<Integer> findTopBestSellerProductIds(Pageable pageable);
+
+    List<NongSan> findByTrangThaiDuyet(Integer trangThaiDuyet);
+
+    long countByTrangThaiDuyet(Integer trangThaiDuyet);
+
+    List<NongSan> findByNongDan_MaND(Integer maND);
+}

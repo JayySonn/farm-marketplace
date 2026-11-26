@@ -1,0 +1,93 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layouts/header :: html_head('Gửi thông báo - Admin')}">
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+<div th:replace="~{layouts/header :: navbar}"></div>
+
+<div class="container-fluid px-lg-5 main-page-container pt-5 mt-4 mb-5 flex-grow-1">
+    <div class="row g-4">
+        <div class="col-lg-3 col-xl-2">
+            <div th:replace="~{admin/layout :: admin-sidebar}"></div>
+        </div>
+
+        <div class="col-lg-9 col-xl-10">
+            <div class="card admin-main-card rounded-4 p-4 p-md-5 shadow-lg mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-4 border-bottom border-secondary pb-3">
+                    <h3 class="fw-bold text-white mb-0">
+                        <i data-lucide="bell" class="me-2 text-warning"></i> Gửi Thông Báo Hệ Thống
+                    </h3>
+                </div>
+
+                <div th:if="${successMsg}" class="alert alert-success rounded-4 border-0 mb-4" th:text="${successMsg}"></div>
+
+                <!-- Form gửi thông báo -->
+                <form th:action="@{/admin/thong-bao/send}" method="post" class="mb-5">
+                    <div class="mb-3">
+                        <label class="form-label text-light opacity-75">Tiêu đề thông báo *</label>
+                        <input type="text" name="tieu_de" required class="form-control form-control-custom rounded-3"
+                               placeholder="Ví dụ: Chương trình trợ giá Flash Sale cuối tuần">
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label text-light opacity-75">Loại thông báo</label>
+                            <select name="loai_tb" class="form-select form-control-custom rounded-3">
+                                <option value="info">Thông tin (Info)</option>
+                                <option value="promotion">Khuyến mãi (Promotion)</option>
+                                <option value="warning">Cảnh báo (Warning)</option>
+                                <option value="order">Đơn hàng (Order)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-light opacity-75">Đường dẫn liên kết (Nếu có)</label>
+                            <input type="text" name="lien_ket" class="form-control form-control-custom rounded-3" placeholder="/ hoặc /gio-hang">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-light opacity-75">Nội dung chi tiết *</label>
+                        <textarea name="noi_dung" rows="3" required class="form-control form-control-custom rounded-3"
+                                  placeholder="Nhập nội dung thông báo gửi tới tất cả thành viên sàn..."></textarea>
+                    </div>
+                    <div class="text-end">
+                        <button type="submit" class="btn btn-warning rounded-pill px-5 py-2 fw-bold text-dark shadow">
+                            <i data-lucide="send" class="me-1"></i> Phát Thông Báo
+                        </button>
+                    </div>
+                </form>
+
+                <h5 class="fw-bold text-white mb-3">Lịch sử thông báo gần đây</h5>
+                <div class="table-responsive">
+                    <table class="table table-custom align-middle">
+                        <thead>
+                        <tr>
+                            <th>Mã</th>
+                            <th>Tiêu đề</th>
+                            <th>Loại</th>
+                            <th>Nội dung</th>
+                            <th>Thời gian gửi</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="tb : ${notifications}">
+                            <td class="fw-bold" th:text="'#' + ${tb.maTB}">#1</td>
+                            <td class="fw-bold text-white" th:text="${tb.tieuDe}">Tiêu đề</td>
+                            <td><span class="badge bg-info text-dark" th:text="${tb.loaiTB}">info</span></td>
+                            <td class="small text-light opacity-75" style="max-width: 300px;" th:text="${tb.noiDung}">Nội dung</td>
+                            <td class="small text-light opacity-75" th:text="${tb.ngayTao != null ? #temporals.format(tb.ngayTao, 'dd/MM/yyyy HH:mm') : '-'}">01/01/2026</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{layouts/footer :: footer}"></div>
+
+<script>
+    if (typeof lucide !== 'undefined') { lucide.createIcons(); }
+</script>
+</body>
+</html>

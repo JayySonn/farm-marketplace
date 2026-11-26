@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layouts/header :: html_head('Kênh Chủ Vườn')}">
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+<div th:replace="~{layouts/header :: navbar}"></div>
+
+<div class="container main-page-container pt-5 mt-4 mb-5 flex-grow-1">
+    <div class="card seller-card rounded-4 p-4 p-md-5 shadow-lg mb-4">
+        <div class="row align-items-center">
+            <div class="col-md-3 text-center mb-3 mb-md-0">
+                <img th:src="${seller.avatarUrl}" alt="Avatar"
+                     class="rounded-circle object-fit-cover shadow" style="width: 120px; height: 120px; border: 3px solid #22c55e;">
+                <h4 class="fw-bold text-white mt-3 mb-1" th:text="${seller.hoTen}">Tên Chủ Vườn</h4>
+                <div class="badge bg-warning text-dark px-3 py-1 rounded-pill">Chủ Vườn Xác Thực</div>
+            </div>
+            <div class="col-md-9 border-start-md border-secondary ps-md-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="text-success fw-bold mb-0">
+                        <i data-lucide="sprout" class="me-1"></i> Thông Tin Nhà Vườn
+                    </h5>
+                    <a th:href="@{/cap-nhat-ho-so}" class="btn btn-outline-success btn-sm rounded-pill px-3">
+                        <i data-lucide="edit-3" style="width: 14px;"></i> Chỉnh sửa hồ sơ
+                    </a>
+                </div>
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <div class="small text-light opacity-75">Tên vườn:</div>
+                        <div class="fw-bold text-white fs-6" th:text="${seller.tenVuon != null ? seller.tenVuon : 'Chưa cập nhật'}">Vườn Cam</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="small text-light opacity-75">Số điện thoại:</div>
+                        <div class="fw-bold text-white fs-6" th:text="${seller.soDienThoai}">0912345678</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="small text-light opacity-75">Email:</div>
+                        <div class="fw-bold text-white fs-6" th:text="${seller.email}">email@domain.com</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="small text-light opacity-75">Địa chỉ:</div>
+                        <div class="fw-bold text-white fs-6" th:text="${seller.diaChi}">Hà Nội</div>
+                    </div>
+                </div>
+
+                <!-- Thống kê nhanh -->
+                <div class="row g-3 mt-3 pt-3 border-top border-secondary">
+                    <div class="col-sm-4 text-center">
+                        <div class="fs-4 fw-bold text-warning" th:text="${totalProducts}">0</div>
+                        <div class="small text-light opacity-75">Nông sản đang bán</div>
+                    </div>
+                    <div class="col-sm-4 text-center">
+                        <div class="fs-4 fw-bold text-info" th:text="${totalOrders}">0</div>
+                        <div class="small text-light opacity-75">Đơn hàng đã nhận</div>
+                    </div>
+                    <div class="col-sm-4 text-center">
+                        <div class="fs-4 fw-bold text-success" th:text="${#numbers.formatDecimal(seller.soDuVi != null ? seller.soDuVi : 0, 0, 'COMMA', 0, 'POINT')} + 'đ'">0đ</div>
+                        <div class="small text-light opacity-75">Số dư ví khả dụng</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Phím tắt quản lý -->
+    <div class="row g-4">
+        <div class="col-md-3">
+            <a th:href="@{/them-nongsan}" class="card seller-card rounded-4 p-4 text-decoration-none text-center shadow-lg h-100 hover-scale">
+                <i data-lucide="plus-circle" class="text-success mb-3 mx-auto" style="width: 48px; height: 48px;"></i>
+                <h5 class="fw-bold text-white">Thêm Nông Sản</h5>
+                <p class="small text-light opacity-75 mb-0">Đăng sản phẩm mới để bán ra toàn quốc</p>
+            </a>
+        </div>
+        <div class="col-md-3">
+            <a th:href="@{/quan-ly-san-pham}" class="card seller-card rounded-4 p-4 text-decoration-none text-center shadow-lg h-100 hover-scale">
+                <i data-lucide="package" class="text-warning mb-3 mx-auto" style="width: 48px; height: 48px;"></i>
+                <h5 class="fw-bold text-white">Quản Lý Nông Sản</h5>
+                <p class="small text-light opacity-75 mb-0">Cập nhật giá, số lượng tồn kho</p>
+            </a>
+        </div>
+        <div class="col-md-3">
+            <a th:href="@{/quan-ly-don-hang}" class="card seller-card rounded-4 p-4 text-decoration-none text-center shadow-lg h-100 hover-scale">
+                <i data-lucide="clipboard-list" class="text-info mb-3 mx-auto" style="width: 48px; height: 48px;"></i>
+                <h5 class="fw-bold text-white">Quản Lý Đơn Hàng</h5>
+                <p class="small text-light opacity-75 mb-0">Xử lý và cập nhật tiến độ giao</p>
+            </a>
+        </div>
+        <div class="col-md-3">
+            <a th:href="@{/vi-chu-vuon}" class="card seller-card rounded-4 p-4 text-decoration-none text-center shadow-lg h-100 hover-scale">
+                <i data-lucide="wallet" class="text-success mb-3 mx-auto" style="width: 48px; height: 48px;"></i>
+                <h5 class="fw-bold text-white">Ví & Rút Tiền</h5>
+                <p class="small text-light opacity-75 mb-0">Xem doanh thu và gửi yêu cầu rút tiền</p>
+            </a>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{layouts/footer :: footer}"></div>
+
+<script>
+    if (typeof lucide !== 'undefined') { lucide.createIcons(); }
+</script>
+</body>
+</html>

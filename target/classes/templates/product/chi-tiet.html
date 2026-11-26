@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layouts/header :: html_head(${product != null ? product.tenNS : 'Chi tiết sản phẩm'})}">
+</head>
+<body>
+    <!-- HEADER NAVBAR -->
+    <div th:replace="~{layouts/header :: navbar}"></div>
+
+    <style>
+        .glass-detail-panel { 
+            background: rgba(15, 35, 25, 0.85) !important; 
+            backdrop-filter: blur(25px); 
+            border: 1px solid rgba(255, 255, 255, 0.18); 
+            border-radius: 2rem; 
+            padding: 2.5rem; 
+            box-shadow: 0 25px 50px rgba(0,0,0,0.5); 
+        }
+        .product-main-img { width: 100%; height: 380px; object-fit: cover; border-radius: 1.5rem; box-shadow: 0 15px 30px rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.15); }
+        .review-box-item {
+            background: rgba(10, 25, 18, 0.75) !important;
+            border: 1px solid rgba(255, 255, 255, 0.15) !important;
+            border-radius: 1.25rem;
+            padding: 1.25rem;
+            transition: transform 0.2s;
+        }
+        .review-box-item:hover {
+            transform: translateY(-3px);
+            border-color: rgba(16, 185, 129, 0.5) !important;
+        }
+    </style>
+
+    <div class="container main-page-container pt-5 mt-3 animate-fade-up">
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+                <div class="glass-detail-panel">
+                    
+                    <a th:href="@{/}" class="btn btn-outline-light rounded-pill px-4 mb-4 fw-medium"><i data-lucide="arrow-left" style="width: 16px;" class="me-1"></i> Trở về trang chủ</a>
+
+                    <div th:if="${product != null}" class="row g-5 align-items-center mb-5">
+                        <div class="col-md-5">
+                            <img th:src="${product.displayImage}" class="product-main-img" alt="Ảnh sản phẩm">
+                        </div>
+
+                        <div class="col-md-7">
+                            <span class="badge rounded-pill px-3 py-2 mb-3 fw-bold text-uppercase shadow-sm" style="background: rgba(16, 185, 129, 0.25); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.5); font-size: 0.75rem;">
+                                <i data-lucide="award" style="width: 14px; margin-top: -2px;" class="me-1"></i> 
+                                <span th:text="${product.tieuChuan != null and !product.tieuChuan.isEmpty() ? product.tieuChuan : 'Nông sản sạch địa phương'}">Tiêu chuẩn</span>
+                            </span>
+                            
+                            <h1 class="fw-bold text-white mb-4 display-6" th:text="${product.tenNS}">Tên Nông Sản</h1>
+                            
+                            <div class="d-flex align-items-center flex-wrap gap-3 mt-2">
+                                <div class="bg-success bg-opacity-25 border border-success border-opacity-50 px-4 py-3 rounded-4 shadow-sm">
+                                    <div class="small text-white opacity-75">Giá bán niêm yết:</div>
+                                    <div class="fs-2 fw-black text-white" th:text="${#numbers.formatDecimal(product.giaBan, 0, 'COMMA', 0, 'POINT') + 'đ'}">45.000đ</div>
+                                    <small class="text-white opacity-75" th:text="'Đơn vị: ' + ${product.donViTinh}">Đơn vị: 1 KG</small>
+                                </div>
+                                <div class="border border-white border-opacity-20 px-4 py-3 rounded-4" style="background: rgba(0, 0, 0, 0.35);">
+                                    <div class="small text-white opacity-75">Tồn kho hiện có:</div>
+                                    <div class="fs-2 fw-black text-warning" th:text="${product.soLuongTon}">19</div>
+                                    <small class="text-white opacity-75" th:text="${product.donViTinh}">1 KG</small>
+                                </div>
+                            </div>
+
+                            <div class="mt-4">
+                                <h6 class="text-white fw-bold mb-2">Mô tả sản phẩm:</h6>
+                                <p class="text-white opacity-85" style="line-height: 1.7;" th:text="${product.moTa != null and !product.moTa.isEmpty() ? product.moTa : 'Chưa có mô tả chi tiết cho sản phẩm này.'}">Mô tả</p>
+                            </div>
+
+                            <!-- Nhà Vườn Cung Cấp -->
+                            <div class="mt-4 p-3 rounded-4 border border-white border-opacity-15" style="background: rgba(0, 0, 0, 0.35);">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="farm-avatar-lg bg-success bg-opacity-25 d-flex align-items-center justify-content-center text-success" style="width: 50px; height: 50px; border-radius: 50%;">
+                                        <i data-lucide="tractor" style="width: 26px; height: 26px;"></i>
+                                    </div>
+                                    <div>
+                                        <h5 class="text-white fw-bold mb-1" th:text="${product.nongDan != null and product.nongDan.tenVuon != null ? product.nongDan.tenVuon : (product.nongDan != null ? product.nongDan.hoTen : 'Nhà vườn')}">Tên nhà vườn</h5>
+                                        <div class="small text-white opacity-75">
+                                            <i data-lucide="map-pin" style="width: 14px;" class="me-1"></i>
+                                            <span th:text="${product.nongDan != null and product.nongDan.diaChi != null ? product.nongDan.diaChi : 'Việt Nam'}">Địa chỉ</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Nút thao tác Giỏ hàng & Mua ngay -->
+                            <div class="d-flex gap-3 mt-4">
+                                <a th:href="@{'/gio-hang?action=add&id=' + ${product.maNS}}" class="btn btn-outline-light rounded-pill px-4 py-2 fw-bold d-flex align-items-center gap-2 shadow-sm">
+                                    <i data-lucide="shopping-bag" style="width: 18px;"></i> Thêm vào giỏ
+                                </a>
+                                <a th:href="@{'/dat-hang?id=' + ${product.maNS}}" class="btn btn-success rounded-pill px-4 py-2 fw-bold d-flex align-items-center gap-2 shadow-lg" style="background: linear-gradient(135deg, #10b981, #059669); border: none;">
+                                    <i data-lucide="zap" style="width: 18px;"></i> Mua Ngay
+                                </a>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- ĐÁNH GIÁ SẢN PHẨM (NỀN TỐI CHỮ TRẮNG RÕ RÀNG) -->
+                    <div class="mt-5 pt-4 border-top border-white border-opacity-15">
+                        <div class="d-flex align-items-center justify-content-between mb-4">
+                            <h4 class="fw-bold text-white mb-0 d-flex align-items-center gap-2">
+                                <i data-lucide="star" class="text-warning"></i> Đánh Giá Sản Phẩm
+                                <span class="badge bg-warning text-dark fs-6 rounded-pill" th:text="${averageRating + ' ★'}">5.0 ★</span>
+                            </h4>
+                            <span class="text-white opacity-75 small" th:text="'(' + ${reviewCount} + ' lượt đánh giá)'">(0 lượt đánh giá)</span>
+                        </div>
+
+                        <div th:if="${reviews != null and !reviews.isEmpty()}" class="row g-3">
+                            <th:block th:each="rv : ${reviews}">
+                                <div class="col-md-6">
+                                    <div class="review-box-item">
+                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                            <div class="fw-bold text-white" th:text="${rv.nguoiMua != null ? rv.nguoiMua.hoTen : 'Khách hàng'}">Khách hàng</div>
+                                            <div class="text-warning small" th:text="${'★'.repeat(rv.soSao != null ? rv.soSao : 5)}">★★★★★</div>
+                                        </div>
+                                        <p class="text-white opacity-90 small mb-2" style="line-height: 1.6;" th:text="${rv.noiDung}">Nội dung đánh giá</p>
+                                        <div class="text-white opacity-50 small" th:text="${rv.ngayDG != null ? #temporals.format(rv.ngayDG, 'dd/MM/yyyy HH:mm') : ''}">01/01/2026</div>
+                                    </div>
+                                </div>
+                            </th:block>
+                        </div>
+                        <div th:unless="${reviews != null and !reviews.isEmpty()}" class="p-4 text-center">
+                            <i data-lucide="message-square-off" class="opacity-50 mb-2 text-white" style="width: 36px; height: 36px;"></i>
+                            <div class="small text-white opacity-75">Chưa có đánh giá nào cho sản phẩm này.</div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <div th:replace="~{layouts/footer :: footer}"></div>
+</body>
+</html>

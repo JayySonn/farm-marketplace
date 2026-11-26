@@ -1,18 +1,24 @@
-name: web_ql_nongsan
+name: farm-marketplace
 
 services:
-  web:
+  app:
     build:
       context: ..
       dockerfile: infra/Dockerfile
     ports:
-      - "8080:80"
+      - "8080:8080"
     volumes:
-      - ..:/var/www/html
+      - ../storage/uploads:/app/storage/uploads
+      - ../cau_hinh_hoa_hong.txt:/app/cau_hinh_hoa_hong.txt
     depends_on:
       - db
     environment:
-      APACHE_DOCUMENT_ROOT: /var/www/html/services/api-gateway/public
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: web_nongsan
+      DB_USER: root
+      DB_PASS: ""
+      UPLOAD_DIR: /app/storage/uploads
 
   db:
     image: mariadb:10.6
@@ -22,6 +28,7 @@ services:
     volumes:
       - db_data:/var/lib/mysql
       - ./mysql-init:/docker-entrypoint-initdb.d
+    restart: unless-stopped
 
   phpmyadmin:
     image: phpmyadmin/phpmyadmin
@@ -31,6 +38,7 @@ services:
       PMA_HOST: db
     depends_on:
       - db
+    restart: unless-stopped
 
 volumes:
   db_data:

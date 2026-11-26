@@ -1,0 +1,63 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layouts/header :: html_head('Cài đặt Tin tức Hot - Admin')}">
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+<div th:replace="~{layouts/header :: navbar}"></div>
+
+<div class="container-fluid px-lg-5 main-page-container pt-5 mt-4 mb-5 flex-grow-1">
+    <div class="row g-4">
+        <div class="col-lg-3 col-xl-2">
+            <div th:replace="~{admin/layout :: admin-sidebar}"></div>
+        </div>
+
+        <div class="col-lg-9 col-xl-10">
+            <div class="card admin-main-card rounded-4 p-4 p-md-5 shadow-lg">
+                <div class="d-flex justify-content-between align-items-center mb-4 border-bottom border-secondary pb-3">
+                    <h3 class="fw-bold text-white mb-0">
+                        <i data-lucide="flame" class="me-2 text-danger"></i> Thanh Tin Tức Nổi Bật (Hot Banner)
+                    </h3>
+                </div>
+
+                <div th:if="${successMsg}" class="alert alert-success rounded-4 border-0 mb-4" th:text="${successMsg}"></div>
+
+                <form th:action="@{/admin/tin-hot/save}" method="post">
+                    <div class="mb-4">
+                        <label class="form-label text-light opacity-75">Nội dung dòng chữ chạy / hiển thị nổi bật *</label>
+                        <textarea name="noi_dung" rows="3" required class="form-control form-control-custom rounded-3"
+                                  th:text="${hotNews.noiDung}"></textarea>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label text-light opacity-75">Trạng thái hiển thị</label>
+                        <div class="d-flex gap-3">
+                            <label class="d-flex align-items-center gap-2 text-white" style="cursor: pointer;">
+                                <input type="radio" name="trang_thai" value="1" th:checked="${hotNews.trangThai == 1}" class="form-check-input">
+                                <span>Bật hiển thị thanh tin hot</span>
+                            </label>
+                            <label class="d-flex align-items-center gap-2 text-white" style="cursor: pointer;">
+                                <input type="radio" name="trang_thai" value="0" th:checked="${hotNews.trangThai != 1}" class="form-check-input">
+                                <span>Tạm ẩn</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="text-end pt-3 border-top border-secondary">
+                        <button type="submit" class="btn btn-success rounded-pill px-5 py-3 fw-bold shadow-lg">
+                            <i data-lucide="save" class="me-1"></i> Lưu Cài Đặt Tin Hot
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{layouts/footer :: footer}"></div>
+
+<script>
+    if (typeof lucide !== 'undefined') { lucide.createIcons(); }
+</script>
+</body>
+</html>

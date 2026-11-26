@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layouts/header :: html_head('Trang chủ')}">
+</head>
+<body>
+    <!-- HEADER NAVBAR -->
+    <div th:replace="~{layouts/header :: navbar}"></div>
+
+    <style>
+        .hero-parallax { position: relative; overflow: hidden; }
+        .top-bubbles-container {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            pointer-events: none;
+            z-index: 5;
+        }
+        .bubble-card {
+            position: absolute;
+            pointer-events: auto; 
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 50px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 15px 6px 6px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            transition: transform 0.3s, background 0.3s;
+            text-decoration: none;
+            animation: floatBubble 6s ease-in-out infinite alternate;
+        }
+        .bubble-card:hover {
+            transform: scale(1.1) translateY(-5px);
+            background: rgba(16, 185, 129, 0.9);
+            border-color: #10b981;
+        }
+        .bubble-img {
+            width: 40px; height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #fff;
+        }
+        .bubble-info { color: #fff; }
+        .bubble-rank {
+            position: absolute; top: -5px; left: -5px;
+            background: #f59e0b; color: #fff;
+            width: 20px; height: 20px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.7rem; font-weight: bold;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+        
+        @keyframes floatBubble {
+            0% { transform: translateY(0px) rotate(0deg); }
+            100% { transform: translateY(-15px) rotate(2deg); }
+        }
+        
+        .b-1 { top: 12%; left: 6%; animation-delay: 0s; }    
+        .b-2 { top: 15%; right: 6%; animation-delay: 0.7s; }  
+        .b-3 { top: 72%; left: 8%; animation-delay: 1.2s; }   
+        .b-4 { top: 68%; right: 8%; animation-delay: 1.8s; }  
+        .b-5 { top: 42%; left: 2%; animation-delay: 0.4s; }   
+        
+        @media (max-width: 768px) {
+            .top-bubbles-container { display: none; }
+        }
+        .category-filter-wrap { display: flex; gap: 15px; overflow-x: auto; padding-bottom: 20px; scrollbar-width: none; }
+        .category-filter-wrap::-webkit-scrollbar { display: none; }
+        .category-pill { display: inline-flex; align-items: center; gap: 10px; padding: 12px 24px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 50px; color: #ffffff; font-weight: 600; font-size: 0.95rem; text-decoration: none; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); backdrop-filter: blur(10px); white-space: nowrap; }
+        .category-pill:hover { background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.4); transform: translateY(-4px); color: #10b981; box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1); }
+        .category-pill.active { background: linear-gradient(135deg, #10b981, #059669); border-color: transparent; color: #ffffff !important; box-shadow: 0 10px 20px rgba(16, 185, 129, 0.3); }
+        .farm-box-neutral { background: rgba(255, 255, 255, 0.03); border: 1px dashed rgba(255, 255, 255, 0.15); border-radius: 12px; padding: 8px 12px; transition: all 0.2s ease; cursor: pointer; }
+        .farm-box-neutral:hover { background: rgba(16, 185, 129, 0.08); border-color: rgba(16, 185, 129, 0.4); transform: translateY(-2px); }
+    </style>
+
+    <!-- TIN HOT TICKER -->
+    <div th:if="${tinHot != null and tinHot.trangThai == 1 and tinHot.noiDung != null}" class="news-ticker-wrap">
+        <div class="ticker-label"><i data-lucide="zap" style="width: 20px;"></i> TIN HOT</div>
+        <div class="ticker-content" th:text="${tinHot.noiDung}">Thông tin nông sản số mới nhất</div>
+    </div>
+
+    <canvas id="weatherCanvas" class="weather-canvas"></canvas>
+    <div class="theme-controller hidden" id="themeController">
+        <button class="theme-toggle-btn" onclick="document.getElementById('themeController').classList.toggle('hidden')" title="Cài đặt giao diện"><i data-lucide="palette" style="animation: pulseSoft 2s infinite;"></i></button>
+        <div class="fw-bold mb-2 text-center" style="font-size:0.95rem; color: var(--text-main); transition: color 0.4s;">Giao Diện Trực Quan</div>
+        <button class="weather-btn active" onclick="setWeather('none', this)"><i data-lucide="sun" style="width:16px;"></i> Trời Quang</button>
+        <button class="weather-btn" onclick="setWeather('firefly', this)"><i data-lucide="sparkles" style="width:16px;"></i> Sinh thái Đom đóm</button>
+        <button class="weather-btn" onclick="setWeather('snow', this)"><i data-lucide="snowflake" style="width:16px;"></i> Mùa Đông</button>
+        <button class="weather-btn" onclick="setWeather('rain', this)"><i data-lucide="cloud-rain" style="width:16px;"></i> Trời Mưa </button>
+        <button class="weather-btn" onclick="setWeather('fog', this)"><i data-lucide="cloud-fog" style="width:16px;"></i> Sương Mù Sớm</button>
+        <div class="form-check form-switch mt-2 pb-2 border-bottom border-secondary border-opacity-25"><input class="form-check-input" type="checkbox" role="switch" id="autoWeatherSwitch" onchange="toggleAutoWeather()"><label class="form-check-label small fw-bold text-success" for="autoWeatherSwitch">Tự đổi (15p/lần)</label></div>
+        <div class="form-check form-switch mt-2"><input class="form-check-input" type="checkbox" role="switch" id="darkModeSwitch" onchange="toggleDarkMode()"><label class="form-check-label small fw-bold" style="color: var(--text-main); transition: color 0.4s;" for="darkModeSwitch">Chế độ Ban Đêm</label></div>
+    </div>
+
+    <div class="page-transition-wrap">
+        <!-- BANNER HERO -->
+        <div class="hero-parallax">
+            <div class="top-bubbles-container">
+                <th:block th:each="ns, iterStat : ${topBestSellers}">
+                    <a th:if="${iterStat.index < 5}" th:href="@{'/chi-tiet/' + ${ns.maNS}}" class="bubble-card" th:classappend="'b-' + ${iterStat.index + 1}">
+                        <div class="bubble-rank" th:text="${iterStat.index + 1}">1</div>
+                        <img th:src="@{${ns.hinhAnh != null and !ns.hinhAnh.isEmpty() ? '/' + ns.hinhAnh : 'https://images.unsplash.com/photo-1542838132-92c53300491e?q=80&w=500&auto=format&fit=crop'}}" class="bubble-img" alt="Ảnh">
+                        <div class="bubble-info">
+                            <div class="fw-bold" style="font-size: 0.85rem; line-height: 1.2;" th:text="${ns.tenNS}">Tên nông sản</div>
+                            <div class="text-warning fw-black" style="font-size: 0.75rem;"><i data-lucide="trending-up" style="width: 10px;"></i> Bán chạy</div>
+                        </div>
+                    </a>
+                </th:block>
+            </div>
+
+            <div class="hero-badges-wrapper">
+                <div class="floating-badge d-none d-md-flex"><div class="bg-success text-white rounded-circle p-1 d-flex"><i data-lucide="shield-check" style="width: 18px;"></i></div> 100% Hữu Cơ</div>
+                <div class="floating-badge badge-highlight d-none d-lg-flex"><i data-lucide="tractor" style="width: 18px;"></i> 100+ Nhà Vườn Uy Tín</div>
+                <div class="floating-badge d-none d-md-flex"><div class="bg-primary text-white rounded-circle p-1 d-flex"><i data-lucide="truck" style="width: 18px;"></i></div> Giao Nhanh 24h</div>
+            </div>
+
+            <div class="container position-relative z-10">
+                <h1 class="hero-title">Khám Phá Nông Sản Tươi Sạch</h1>
+                <p class="hero-subtitle"><span id="sloganTypewriter" class="typewriter-text"></span></p>
+                
+                <div class="glass-search-wrap mx-auto">
+                    <form th:action="@{/}" method="GET" class="glass-search">
+                        <i data-lucide="search" class="text-white ms-2 me-2" style="width: 20px;"></i>
+                        <input type="text" name="search" placeholder="Bạn cần tìm mặt hàng nào?" th:value="${search}">
+                        
+                        <select name="price" class="d-none d-md-block">
+                            <option value="">Tất cả mức giá</option>
+                            <option value="1" th:selected="${price == '1'}">Dưới 50.000đ</option>
+                            <option value="2" th:selected="${price == '2'}">50.000đ - 100.000đ</option>
+                            <option value="3" th:selected="${price == '3'}">Trên 100.000đ</option>
+                        </select>
+                        <button type="submit" class="btn-search-glow ms-2">Tìm kiếm</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="wave-bottom">
+                <svg data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 120" preserveAspectRatio="none">
+                    <path d="M321.39,56.44c58-10.79,114.16-30.13,172-41.86,82.39-16.72,168.19-17.73,250.45-.39C823.78,31,906.67,72,985.66,92.83c70.05,18.48,146.53,26.09,214.34,3V0H0V27.35A600.21,600.21,0,0,0,321.39,56.44Z" class="shape-fill"></path>
+                </svg>
+            </div>
+        </div>
+
+        <!-- DANH MỤC -->
+        <div class="container mb-5 position-relative z-10 reveal-up">
+            <h4 class="fw-bold mb-4 d-flex align-items-center gap-2" style="color: var(--text-main);">
+                <i data-lucide="layout-grid" class="text-success"></i> Khám phá Danh mục
+            </h4>
+            <div class="category-filter-wrap px-2">
+                <a th:href="@{/(search='')} + '#product-list'" class="category-pill" th:classappend="${search == null or search.isEmpty() ? 'active' : ''}">
+                    <i data-lucide="layout-dashboard" th:classappend="${search == null or search.isEmpty() ? 'text-white' : 'text-success'}"></i>
+                    <span>Tất cả</span>
+                </a>
+                <th:block th:each="cat : ${categories}">
+                    <a th:href="@{/(search=${cat.tenDM})} + '#product-list'" class="category-pill" th:classappend="${search == cat.tenDM ? 'active' : ''}">
+                        <i data-lucide="shopping-bag" th:classappend="${search == cat.tenDM ? 'text-white' : 'text-success'}"></i>
+                        <span th:text="${cat.tenDM}">Danh mục</span>
+                    </a>
+                </th:block>
+            </div>
+        </div>
+
+        <!-- FLASH SALE -->
+        <div th:if="${flashSaleItems != null and !flashSaleItems.isEmpty()}" id="flash-sale-section" class="container mb-5" style="scroll-margin-top: 80px;">
+            <div class="flash-sale-wrapper reveal-up">
+                <div class="d-flex flex-column flex-lg-row justify-content-between align-items-center mb-4 gap-3">
+                    <div class="fs-title">
+                        <div style="background: white; border-radius: 50%; padding: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1);"><i data-lucide="flame" style="width: 30px; height: 30px; fill: #e11d48;"></i></div>
+                        GIỜ VÀNG GIÁ SỐC
+                    </div>
+                </div>
+
+                <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
+                    <th:block th:each="item : ${flashSaleItems}">
+                        <div class="col reveal-up">
+                            <div class="card-product" style="border: 1px solid #fca5a5;">
+                                <div class="img-box">
+                                    <div class="fs-ribbon">SALE</div>
+                                    <div class="badge-modern badge-stock"><i data-lucide="check" style="width:12px;"></i> Còn: <span th:text="${item.soLuongKhuyenMai - item.daBan}">10</span></div>
+                                    <img th:src="@{${item.nongSan.hinhAnh != null ? '/' + item.nongSan.hinhAnh : 'https://images.unsplash.com/photo-1542838132-92c53300491e?q=80&w=500&auto=format&fit=crop'}}" alt="Ảnh">
+                                    <div class="action-bar">
+                                        <a th:href="@{'/chi-tiet/' + ${item.nongSan.maNS}}" class="btn w-100 fw-bold text-white rounded-pill text-center" style="background: #e11d48; padding:10px; text-decoration:none;">
+                                            <i data-lucide="zap" style="width: 18px;"></i> SĂN NGAY
+                                        </a>
+                                    </div>
+                                </div>
+                                <div class="card-info d-flex flex-column" style="flex-grow: 1;">
+                                    <h5 class="product-name" th:text="${item.nongSan.tenNS}">Tên Nông Sản</h5>
+                                    <div class="mt-auto pt-3">
+                                        <div class="fs-3 fw-black text-danger lh-1" th:text="${#numbers.formatDecimal(item.giaFlashSale, 0, 'COMMA', 0, 'POINT') + 'đ'}">20.000đ</div>
+                                        <div class="text-muted text-decoration-line-through small mt-1" th:text="${#numbers.formatDecimal(item.nongSan.giaBan, 0, 'COMMA', 0, 'POINT') + 'đ'}">30.000đ</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </th:block>
+                </div>
+            </div>
+        </div>
+
+        <!-- DANH SÁCH NÔNG SẢN THƯỜNG -->
+        <div id="product-list" class="container mb-5" style="scroll-margin-top: 80px;">
+            <div class="d-flex justify-content-between align-items-end mb-4 reveal-up">
+                <h2 class="fw-black mb-0 d-flex align-items-center gap-3 fs-3" style="color: var(--text-main); transition: color 0.4s;">
+                    <span th:text="${(search != null and !search.isEmpty()) or (price != null and !price.isEmpty()) ? 'Kết quả tìm kiếm' : 'Gợi Ý Dành Cho Bạn'}">Gợi Ý Dành Cho Bạn</span>
+                </h2>
+                <a th:if="${(search != null and !search.isEmpty()) or (price != null and !price.isEmpty())}" th:href="@{/} + '#product-list'" class="btn btn-outline-success rounded-pill px-3 py-1 fw-bold shadow-sm" style="font-size: 0.85rem;">Xóa bộ lọc</a>
+            </div>
+
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4 mb-5">
+                <th:block th:if="${products != null and products.hasContent()}">
+                    <th:block th:each="ns : ${products.content}">
+                        <div class="col reveal-up">
+                            <div class="card-product">
+                                <div class="img-box">
+                                    <div class="action-bar">
+                                        <a th:href="@{'/chi-tiet/' + ${ns.maNS}}" class="btn flex-grow-1 fw-bold text-white rounded-pill d-flex align-items-center justify-content-center gap-2" style="background: #10b981; text-decoration:none; font-size: 0.9rem; box-shadow: 0 4px 10px rgba(16, 185, 129, 0.3);">
+                                            <i data-lucide="eye" style="width: 18px;"></i> XEM CHI TIẾT
+                                        </a>
+                                    </div>
+                                    <img th:src="@{${ns.hinhAnh != null and !ns.hinhAnh.isEmpty() ? '/' + ns.hinhAnh : 'https://images.unsplash.com/photo-1542838132-92c53300491e?q=80&w=500&auto=format&fit=crop'}}" alt="Ảnh">
+                                </div>
+                                <div class="card-info d-flex flex-column" style="flex-grow: 1;">
+                                    <span class="tag-category" th:text="${ns.danhMuc != null ? ns.danhMuc.tenDM : 'Nông sản'}">Rau củ</span>
+                                    <h5 class="product-name" th:text="${ns.tenNS}">Tên Nông Sản</h5>
+                                    <div class="mt-2">
+                                        <div class="farm-box-neutral w-100">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <div class="farm-avatar bg-success bg-opacity-10 d-flex align-items-center justify-content-center text-success" style="border: 2px solid #10b981; width: 32px; height: 32px; margin: 0; border-radius: 50%;">
+                                                    <i data-lucide="tractor" style="width: 14px;"></i>
+                                                </div>
+                                                <span class="text-light opacity-75" style="font-size: 0.8rem;" th:text="${ns.nongDan != null and ns.nongDan.tenVuon != null ? ns.nongDan.tenVuon : (ns.nongDan != null ? ns.nongDan.hoTen : 'Nhà vườn')}">Nhà vườn</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="mt-auto pt-3">
+                                        <span class="fs-4 fw-black text-success lh-1" th:text="${#numbers.formatDecimal(ns.giaBan, 0, 'COMMA', 0, 'POINT') + 'đ'}">50.000đ</span>
+                                        <span class="text-muted fw-medium pb-1" style="font-size: 0.85rem;" th:text="'/ ' + ${ns.donViTinh}">/ 1 KG</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </th:block>
+                </th:block>
+                <div th:unless="${products != null and products.hasContent()}" class="col-12 reveal-up">
+                    <div class="text-center py-5 rounded-4 shadow-sm border" style="background: var(--card-bg);">
+                        <i data-lucide="search-x" class="text-muted mb-3" style="width: 50px; height: 50px; opacity:0.5;"></i>
+                        <h4 class="fw-bold fs-5" style="color: var(--text-main);">Chưa có nông sản</h4>
+                        <p class="text-muted mb-0 small">Không có mặt hàng nào khớp với tìm kiếm của bạn.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PHÂN TRANG -->
+            <nav th:if="${products != null and products.totalPages > 1}" aria-label="Page navigation" class="mt-5 mb-3 reveal-up">
+                <ul class="pagination justify-content-center pagination-lg gap-2">
+                    <li class="page-item" th:classappend="${products.first ? 'disabled' : ''}">
+                        <a class="page-link rounded-circle border-0 shadow-sm d-flex align-items-center justify-content-center" th:href="@{/(page=${products.number - 1}, search=${search}, price=${price})} + '#product-list'" style="width: 45px; height: 45px; background: rgba(255,255,255,0.1); color: #fff;"><i data-lucide="chevron-left" style="width: 18px;"></i></a>
+                    </li>
+                    <th:block th:each="i : ${#numbers.sequence(0, products.totalPages - 1)}">
+                        <li class="page-item" th:classappend="${i == products.number ? 'active' : ''}">
+                            <a class="page-link rounded-circle border-0 shadow-sm d-flex align-items-center justify-content-center fw-bold" th:href="@{/(page=${i}, search=${search}, price=${price})} + '#product-list'" style="width: 45px; height: 45px;" th:styleappend="${i == products.number ? 'background: #10b981; color: white;' : 'background: rgba(255,255,255,0.1); color: #fff;'}" th:text="${i + 1}">1</a>
+                        </li>
+                    </th:block>
+                    <li class="page-item" th:classappend="${products.last ? 'disabled' : ''}">
+                        <a class="page-link rounded-circle border-0 shadow-sm d-flex align-items-center justify-content-center" th:href="@{/(page=${products.number + 1}, search=${search}, price=${price})} + '#product-list'" style="width: 45px; height: 45px; background: rgba(255,255,255,0.1); color: #fff;"><i data-lucide="chevron-right" style="width: 18px;"></i></a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <div th:replace="~{layouts/footer :: footer}"></div>
+    <script th:src="@{/home_script.js}"></script>
+</body>
+</html>

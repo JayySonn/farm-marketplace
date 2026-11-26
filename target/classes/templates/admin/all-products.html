@@ -1,0 +1,88 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layouts/header :: html_head('Tất cả sản phẩm - Admin')}">
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+<div th:replace="~{layouts/header :: navbar}"></div>
+
+<div class="container-fluid px-lg-5 main-page-container pt-5 mt-4 mb-5 flex-grow-1">
+    <div class="row g-4">
+        <div class="col-lg-3 col-xl-2">
+            <div th:replace="~{admin/layout :: admin-sidebar}"></div>
+        </div>
+
+        <div class="col-lg-9 col-xl-10">
+            <div class="card admin-main-card rounded-4 p-4 p-md-5 shadow-lg">
+                <div class="d-flex justify-content-between align-items-center mb-4 border-bottom border-secondary pb-3">
+                    <h3 class="fw-bold text-white mb-0">
+                        <i data-lucide="package" class="me-2 text-success"></i> Quản Lý Toàn Bộ Nông Sản
+                    </h3>
+                </div>
+
+                <div th:if="${successMsg}" class="alert alert-success rounded-4 border-0 mb-4" th:text="${successMsg}"></div>
+                <div th:if="${errorMsg}" class="alert alert-danger rounded-4 border-0 mb-4" th:text="${errorMsg}"></div>
+
+                <div class="table-responsive">
+                    <table class="table table-custom align-middle">
+                        <thead>
+                        <tr>
+                            <th>Ảnh</th>
+                            <th>Tên nông sản</th>
+                            <th>Chủ vườn</th>
+                            <th>Danh mục</th>
+                            <th>Giá bán</th>
+                            <th>Tồn kho</th>
+                            <th>Trạng thái</th>
+                            <th class="text-end">Xóa</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="p : ${products}">
+                            <td>
+                                <img th:src="${p.anhTrangChu}" alt="img" class="rounded-3 object-fit-cover shadow-sm" style="width: 50px; height: 50px;">
+                            </td>
+                            <td>
+                                <a th:href="@{'/chi-tiet/' + ${p.maNS}}" class="text-white fw-bold text-decoration-none" th:text="${p.tenNS}">Tên SP</a>
+                                <div class="small text-light opacity-50" th:text="${p.tieuChuan}">VietGAP</div>
+                            </td>
+                            <td>
+                                <span class="text-light" th:text="${p.nongDan != null ? p.nongDan.hoTen : 'N/A'}">Nông dân</span>
+                            </td>
+                            <td>
+                                <span class="badge bg-dark border border-secondary" th:text="${p.danhMuc != null ? p.danhMuc.tenDM : 'Khác'}">Rau củ</span>
+                            </td>
+                            <td class="fw-bold text-warning" th:text="${#numbers.formatDecimal(p.giaBan, 0, 'COMMA', 0, 'POINT')} + 'đ'">0đ</td>
+                            <td>
+                                <span class="badge bg-light text-dark" th:text="${p.soLuongTon} + ' ' + ${p.donViTinh}">100 KG</span>
+                            </td>
+                            <td>
+                                <span th:if="${p.trangThaiDuyet == 0}" class="badge bg-warning text-dark">Chờ duyệt</span>
+                                <span th:if="${p.trangThaiDuyet == 1}" class="badge bg-success">Đang bán</span>
+                                <span th:if="${p.trangThaiDuyet == 2}" class="badge bg-danger">Bị từ chối</span>
+                            </td>
+                            <td class="text-end">
+                                <form th:action="@{/admin/products/delete}" method="post" class="d-inline"
+                                      onsubmit="return confirm('Bạn có chắc muốn xóa sản phẩm này khỏi hệ thống?')">
+                                    <input type="hidden" name="id" th:value="${p.maNS}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-circle" style="width: 32px; height: 32px; padding: 0;">
+                                        <i data-lucide="trash-2" style="width: 14px;"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{layouts/footer :: footer}"></div>
+
+<script>
+    if (typeof lucide !== 'undefined') { lucide.createIcons(); }
+</script>
+</body>
+</html>

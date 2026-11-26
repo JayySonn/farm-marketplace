@@ -1,0 +1,122 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layouts/header :: html_head('Quản lý đơn hàng nhà vườn')}">
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+<div th:replace="~{layouts/header :: navbar}"></div>
+
+<div class="container main-page-container pt-5 mt-4 mb-5 flex-grow-1">
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <h2 class="fw-bold text-white mb-0">
+            <i data-lucide="clipboard-list" class="me-2 text-success"></i> Đơn Hàng Cần Xử Lý
+        </h2>
+        <a th:href="@{/seller/ho-so}" class="btn btn-outline-light rounded-pill px-4">
+            <i data-lucide="arrow-left" class="me-1"></i> Kênh chủ vườn
+        </a>
+    </div>
+
+    <!-- Alert messages -->
+    <div th:if="${successMsg}" class="alert alert-success rounded-4 border-0 mb-4" th:text="${successMsg}"></div>
+    <div th:if="${errorMsg}" class="alert alert-danger rounded-4 border-0 mb-4" th:text="${errorMsg}"></div>
+
+    <!-- Bộ lọc trạng thái -->
+    <ul class="nav nav-pills nav-pills-custom gap-2 mb-4 bg-dark bg-opacity-50 p-2 rounded-pill d-inline-flex flex-wrap">
+        <li class="nav-item">
+            <a class="nav-link" th:classappend="${selectedStatus == null} ? 'active'" th:href="@{/quan-ly-don-hang}">Tất cả</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" th:classappend="${selectedStatus == 0} ? 'active'" th:href="@{/quan-ly-don-hang(trang_thai=0)}">Chờ duyệt (Mới)</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" th:classappend="${selectedStatus == 1} ? 'active'" th:href="@{/quan-ly-don-hang(trang_thai=1)}">Đang chuẩn bị</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" th:classappend="${selectedStatus == 2} ? 'active'" th:href="@{/quan-ly-don-hang(trang_thai=2)}">Đang giao hàng</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" th:classappend="${selectedStatus == 3} ? 'active'" th:href="@{/quan-ly-don-hang(trang_thai=3)}">Hoàn tất</a>
+        </li>
+    </ul>
+
+    <!-- Danh sách đơn hàng -->
+    <div th:if="${#lists.isEmpty(orders)}" class="card order-card rounded-4 p-5 text-center shadow-lg">
+        <div class="py-5">
+            <i data-lucide="inbox" class="text-muted mb-3" style="width: 64px; height: 64px;"></i>
+            <h4 class="text-white fw-bold">Không có đơn hàng nào</h4>
+            <p class="text-light opacity-75">Hiện tại chưa có đơn hàng nào ở trạng thái này.</p>
+        </div>
+    </div>
+
+    <div th:each="dh : ${orders}" class="card order-card rounded-4 p-4 shadow-lg mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center border-bottom border-secondary pb-3 mb-3">
+            <div>
+                <span class="fs-6 fw-bold text-white">Mã đơn: #<span th:text="${dh.maDH}">123</span></span>
+                <span class="text-light opacity-50 ms-2" th:text="${dh.ngayDat != null ? #temporals.format(dh.ngayDat, 'dd/MM/yyyy HH:mm') : '-'}">01/01/2026</span>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span th:if="${dh.trangThai == 0}" class="badge bg-warning text-dark px-3 py-2 rounded-pill">Chờ xác nhận</span>
+                <span th:if="${dh.trangThai == 1}" class="badge bg-info text-dark px-3 py-2 rounded-pill">Đang chuẩn bị</span>
+                <span th:if="${dh.trangThai == 2}" class="badge bg-primary px-3 py-2 rounded-pill">Đang giao</span>
+                <span th:if="${dh.trangThai == 3}" class="badge bg-success px-3 py-2 rounded-pill">Giao thành công</span>
+                <span th:if="${dh.trangThai == 4}" class="badge bg-danger px-3 py-2 rounded-pill">Đã hủy</span>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <div th:each="ct : ${dh.danhSachChiTiet}" class="d-flex align-items-center justify-content-between py-2 border-bottom border-secondary border-opacity-25">
+                <div class="d-flex align-items-center gap-3">
+                    <img th:src="${ct.nongSan != null ? ct.nongSan.anhTrangChu : '/logo.png'}" alt="img"
+                         class="rounded-3 object-fit-cover shadow-sm" style="width: 50px; height: 50px;">
+                    <div>
+                        <div class="fw-bold text-white" th:text="${ct.nongSan != null ? ct.nongSan.tenNS : 'Sản phẩm #' + ct.maNS}">Tên SP</div>
+                        <div class="small text-light opacity-75">
+                            Số lượng: <span th:text="${ct.soLuong}">1</span> | Đơn giá: <span th:text="${#numbers.formatDecimal(ct.donGia, 0, 'COMMA', 0, 'POINT')} + 'đ'">0đ</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center pt-2">
+            <div class="small text-light opacity-75">
+                <i data-lucide="map-pin" style="width: 14px;"></i> <span th:text="${dh.diaChiGiaoHang}">Địa chỉ giao hàng</span> | 
+                PTTT: <span class="fw-bold text-white" th:text="${dh.phuongThucThanhToan}">COD</span>
+            </div>
+            <div class="d-flex align-items-center gap-2 mt-2 mt-md-0">
+                <form th:if="${dh.trangThai == 0}" th:action="@{/seller/update-order-status}" method="post">
+                    <input type="hidden" name="maDH" th:value="${dh.maDH}">
+                    <input type="hidden" name="trangThai" value="1">
+                    <button type="submit" class="btn btn-info btn-sm rounded-pill px-3 fw-bold">
+                        <i data-lucide="box" style="width: 14px;"></i> Chuẩn bị hàng
+                    </button>
+                </form>
+
+                <form th:if="${dh.trangThai == 1}" th:action="@{/seller/update-order-status}" method="post">
+                    <input type="hidden" name="maDH" th:value="${dh.maDH}">
+                    <input type="hidden" name="trangThai" value="2">
+                    <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3 fw-bold">
+                        <i data-lucide="truck" style="width: 14px;"></i> Bàn giao vận chuyển
+                    </button>
+                </form>
+
+                <form th:if="${dh.trangThai == 0 || dh.trangThai == 1}" th:action="@{/seller/update-order-status}" method="post"
+                      onsubmit="return confirm('Bạn có chắc muốn hủy đơn hàng này?')">
+                    <input type="hidden" name="maDH" th:value="${dh.maDH}">
+                    <input type="hidden" name="trangThai" value="4">
+                    <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3">
+                        <i data-lucide="x" style="width: 14px;"></i> Hủy đơn
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{layouts/footer :: footer}"></div>
+
+<script>
+    if (typeof lucide !== 'undefined') { lucide.createIcons(); }
+</script>
+</body>
+</html>

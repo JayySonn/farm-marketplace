@@ -1,0 +1,405 @@
+package com.nongsan.service;
+
+import com.nongsan.entity.*;
+import com.nongsan.repository.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.io.File;
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.time.LocalDateTime;
+import java.util.*;
+
+@Service
+public class AdminService {
+
+    @Autowired
+    private NongSanRepository nongSanRepository;
+
+    @Autowired
+    private DanhMucRepository danhMucRepository;
+
+    @Autowired
+    private DonHangRepository donHangRepository;
+
+    @Autowired
+    private ChiTietDonHangRepository chiTietDonHangRepository;
+
+    @Autowired
+    private NguoiDungRepository nguoiDungRepository;
+
+    @Autowired
+    private YeuCauRutTienRepository yeuCauRutTienRepository;
+
+    @Autowired
+    private LienHeRepository lienHeRepository;
+
+    @Autowired
+    private FlashSaleRepository flashSaleRepository;
+
+    @Autowired
+    private ChiTietFlashSaleRepository chiTietFlashSaleRepository;
+
+    @Autowired
+    private MaGiamGiaRepository maGiamGiaRepository;
+
+    @Autowired
+    private ThongBaoRepository thongBaoRepository;
+
+    @Autowired
+    private TinHotRepository tinHotRepository;
+
+    // --- BADGE COUNTS & STATS ---
+    public long getCountRutTien() {
+        return yeuCauRutTienRepository.countByTrangThai(0);
+    }
+
+    public long getCountDuyetBai() {
+        return nongSanRepository.countByTrangThaiDuyet(0);
+    }
+
+    public long getCountHoTro() {
+        return lienHeRepository.countByTrangThai(0);
+    }
+
+    public Map<String, Object> getOverviewStats() {
+        Map<String, Object> stats = new HashMap<>();
+        long totalUsers = nguoiDungRepository.count();
+        long totalProducts = nongSanRepository.count();
+        long totalOrders = donHangRepository.count();
+
+        List<DonHang> completedOrders = donHangRepository.findByTrangThaiOrderByNgayDatDesc(3);
+        BigDecimal totalRevenue = BigDecimal.ZERO;
+        for (DonHang dh : completedOrders) {
+            if (dh.getTongTien() != null) {
+                totalRevenue = totalRevenue.add(dh.getTongTien());
+            }
+        }
+
+        stats.put("totalUsers", totalUsers);
+        stats.put("totalProducts", totalProducts);
+        stats.put("totalOrders", totalOrders);
+        stats.put("totalRevenue", totalRevenue);
+        stats.put("countDuyetBai", getCountDuyetBai());
+        stats.put("countRutTien", getCountRutTien());
+        stats.put("countHoTro", getCountHoTro());
+        return stats;
+    }
+
+    // --- DUYỆT SẢN PHẨM ---
+    public List<NongSan> getPendingProducts() {
+        return nongSanRepository.findByTrangThaiDuyet(0);
+    }
+
+    @Transactional
+    public void approveProduct(Integer id) {
+        nongSanRepository.findById(id).ifPresent(ns -> {
+            ns.setTrangThaiDuyet(1);
+            nongSanRepository.save(ns);
+        });
+    }
+
+    @Transactional
+    public void rejectProduct(Integer id) {
+        nongSanRepository.findById(id).ifPresent(ns -> {
+            ns.setTrangThaiDuyet(2);
+            nongSanRepository.save(ns);
+        });
+    }
+
+    @Transactional
+    public void deleteProduct(Integer id) {
+        nongSanRepository.deleteById(id);
+    }
+
+    // --- DANH MỤC ---
+    public List<DanhMuc> getAllCategories() {
+        return danhMucRepository.findAll();
+    }
+
+    @Transactional
+    public void saveCategory(String tenDM, BigDecimal hoaHong) {
+        if (tenDM == null || tenDM.trim().isEmpty()) return;
+        DanhMuc dm = new DanhMuc();
+        dm.setTenDM(tenDM.trim());
+        dm.setHoaHong(hoaHong != null ? hoaHong : BigDecimal.valueOf(3.0));
+        danhMucRepository.save(dm);
+    }
+
+    @Transactional
+    public void updateCategory(Integer id, String tenDM, BigDecimal hoaHong) {
+        danhMucRepository.findById(id).ifPresent(dm -> {
+            if (tenDM != null && !tenDM.trim().isEmpty()) dm.setTenDM(tenDM.trim());
+            if (hoaHong != null) dm.setHoaHong(hoaHong);
+            danhMucRepository.save(dm);
+        });
+    }
+
+    @Transactional
+    public void deleteCategory(Integer id) {
+        danhMucRepository.deleteById(id);
+    }
+
+    // --- FLASH SALE ---
+    public List<FlashSale> getAllFlashSales() {
+        return flashSaleRepository.findAll();
+    }
+
+    public List<ChiTietFlashSale> getFlashSaleProducts(Integer maFS) {
+        return chiTietFlashSaleRepository.findByMaFSWithNongSan(maFS);
+    }
+
+    @Transactional
+    public void saveFlashSale(String tenCT, LocalDateTime start, LocalDateTime end, Integer trangThai) {
+        FlashSale fs = new FlashSale();
+        fs.setTenChuongTrinh(tenCT);
+        fs.setThoiGianBatDau(start);
+        fs.setThoiGianKetThuc(end);
+        fs.setTrangThai(trangThai != null ? trangThai : 1);
+        flashSaleRepository.save(fs);
+    }
+
+    @Transactional
+    public void toggleFlashSaleStatus(Integer maFS, Integer trangThai) {
+        flashSaleRepository.findById(maFS).ifPresent(fs -> {
+            fs.setTrangThai(trangThai);
+            flashSaleRepository.save(fs);
+        });
+    }
+
+    @Transactional
+    public void addProductToFlashSale(Integer maFS, Integer maNS, Integer giaFS, Integer soLuong) {
+        ChiTietFlashSale ct = new ChiTietFlashSale();
+        ct.setMaFS(maFS);
+        ct.setMaNS(maNS);
+        ct.setGiaFlashSale(giaFS);
+        ct.setSoLuongKhuyenMai(soLuong != null ? soLuong : 10);
+        ct.setDaBan(0);
+        chiTietFlashSaleRepository.save(ct);
+    }
+
+    @Transactional
+    public void removeProductFromFlashSale(Integer maFS, Integer maNS) {
+        ChiTietFlashSaleId id = new ChiTietFlashSaleId(maFS, maNS);
+        chiTietFlashSaleRepository.deleteById(id);
+    }
+
+    // --- VOUCHERS ---
+    public List<MaGiamGia> getAllVouchers() {
+        return maGiamGiaRepository.findAll();
+    }
+
+    @Transactional
+    public void saveVoucher(String code, Integer phanTram, Integer tienTrucTiep, BigDecimal donToiThieu, Integer soLuong, LocalDateTime ngayHetHan) {
+        if (code == null || code.trim().isEmpty()) return;
+        MaGiamGia m = new MaGiamGia();
+        m.setMaCode(code.trim().toUpperCase());
+        m.setPhanTramGiam(phanTram != null ? phanTram : 0);
+        m.setTienGiamTrucTiep(tienTrucTiep != null ? tienTrucTiep : 0);
+        m.setDonToiThieu(donToiThieu != null ? donToiThieu.intValue() : 0);
+        m.setSoLuong(soLuong != null ? soLuong : 50);
+        m.setNgayHetHan(ngayHetHan != null ? ngayHetHan : LocalDateTime.now().plusMonths(1));
+        m.setTrangThai(1);
+        maGiamGiaRepository.save(m);
+    }
+
+    @Transactional
+    public void deleteVoucher(String code) {
+        maGiamGiaRepository.deleteById(code);
+    }
+
+    // --- TẤT CẢ SẢN PHẨM ---
+    public List<NongSan> getAllProducts() {
+        return nongSanRepository.findAll();
+    }
+
+    // --- TẤT CẢ ĐƠN HÀNG ---
+    public List<DonHang> getAllOrders() {
+        return donHangRepository.findAllByOrderByNgayDatDesc();
+    }
+
+    @Transactional
+    public void updateOrderStatus(Integer orderId, Integer status) {
+        donHangRepository.findById(orderId).ifPresent(dh -> {
+            dh.setTrangThai(status);
+            donHangRepository.save(dh);
+        });
+    }
+
+    // --- QUẢN LÝ NGƯỜI DÙNG ---
+    public List<NguoiDung> getAllUsers() {
+        return nguoiDungRepository.findAll();
+    }
+
+    @Transactional
+    public void toggleUserStatus(Integer userId) {
+        nguoiDungRepository.findById(userId).ifPresent(user -> {
+            user.setTrangThai(user.getTrangThai() == 1 ? 0 : 1);
+            nguoiDungRepository.save(user);
+        });
+    }
+
+    @Transactional
+    public void changeUserRole(Integer userId, Integer role) {
+        nguoiDungRepository.findById(userId).ifPresent(user -> {
+            user.setVaiTro(role);
+            nguoiDungRepository.save(user);
+        });
+    }
+
+    // --- ĐỐI SOÁT TÀI CHÍNH ---
+    public Map<String, Object> getFinancialReport() {
+        List<DonHang> completedOrders = donHangRepository.findByTrangThaiOrderByNgayDatDesc(3);
+        BigDecimal totalGross = BigDecimal.ZERO;
+        BigDecimal totalCommission = BigDecimal.ZERO;
+        BigDecimal totalSellerPayout = BigDecimal.ZERO;
+
+        for (DonHang dh : completedOrders) {
+            BigDecimal orderTotal = dh.getTongTien() != null ? dh.getTongTien() : BigDecimal.ZERO;
+            totalGross = totalGross.add(orderTotal);
+
+            // Calculate commission from order items
+            List<ChiTietDonHang> items = chiTietDonHangRepository.findByMaDH(dh.getMaDH());
+            for (ChiTietDonHang item : items) {
+                NongSan ns = item.getNongSan();
+                double rate = 3.0;
+                if (ns != null && ns.getDanhMuc() != null && ns.getDanhMuc().getHoaHong() != null) {
+                    rate = ns.getDanhMuc().getHoaHong().doubleValue();
+                }
+                BigDecimal itemTotal = item.getDonGia().multiply(BigDecimal.valueOf(item.getSoLuong()))
+                        .add(BigDecimal.valueOf(item.getTienSanBu() != null ? item.getTienSanBu() : 0));
+                BigDecimal fee = itemTotal.multiply(BigDecimal.valueOf(rate / 100.0));
+                totalCommission = totalCommission.add(fee);
+                totalSellerPayout = totalSellerPayout.add(itemTotal.subtract(fee));
+            }
+        }
+
+        Map<String, Object> report = new HashMap<>();
+        report.put("completedOrders", completedOrders);
+        report.put("totalGross", totalGross);
+        report.put("totalCommission", totalCommission);
+        report.put("totalSellerPayout", totalSellerPayout);
+        return report;
+    }
+
+    // --- YÊU CẦU RÚT TIỀN ---
+    public List<YeuCauRutTien> getAllWithdrawals() {
+        return yeuCauRutTienRepository.findAllByOrderByNgayYeuCauDesc();
+    }
+
+    @Transactional
+    public void approveWithdrawal(Integer id) {
+        yeuCauRutTienRepository.findById(id).ifPresent(yc -> {
+            yc.setTrangThai(1); // Thành công
+            yc.setNgayXuLy(LocalDateTime.now());
+            yeuCauRutTienRepository.save(yc);
+        });
+    }
+
+    @Transactional
+    public void rejectWithdrawal(Integer id, String reason) {
+        yeuCauRutTienRepository.findById(id).ifPresent(yc -> {
+            yc.setTrangThai(2); // Từ chối
+            yc.setGhiChu(reason != null ? reason : "Yêu cầu bị từ chối");
+            yc.setNgayXuLy(LocalDateTime.now());
+            yeuCauRutTienRepository.save(yc);
+
+            // Hoàn lại tiền vào ví cho chủ vườn
+            nguoiDungRepository.findById(yc.getMaND()).ifPresent(user -> {
+                BigDecimal bal = user.getSoDuVi() != null ? user.getSoDuVi() : BigDecimal.ZERO;
+                user.setSoDuVi(bal.add(BigDecimal.valueOf(yc.getSoTien())));
+                nguoiDungRepository.save(user);
+            });
+        });
+    }
+
+    // --- CẤU HÌNH HOA HỒNG (FILE + DANH MỤC) ---
+    public String readCommissionFile() {
+        try {
+            Path path = Paths.get("cau_hinh_hoa_hong.txt");
+            if (Files.exists(path)) {
+                return Files.readString(path).trim();
+            }
+            Path legacyPath = Paths.get("_legacy_php/cau_hinh_hoa_hong.txt");
+            if (Files.exists(legacyPath)) {
+                return Files.readString(legacyPath).trim();
+            }
+        } catch (Exception ignored) {}
+        return "3";
+    }
+
+    public void writeCommissionFile(String value) {
+        try {
+            Path path = Paths.get("cau_hinh_hoa_hong.txt");
+            Files.writeString(path, value.trim(), StandardCharsets.UTF_8);
+        } catch (IOException ignored) {}
+    }
+
+    @Transactional
+    public void updateCategoryCommissions(Map<Integer, BigDecimal> rates) {
+        for (Map.Entry<Integer, BigDecimal> entry : rates.entrySet()) {
+            danhMucRepository.findById(entry.getKey()).ifPresent(dm -> {
+                dm.setHoaHong(entry.getValue());
+                danhMucRepository.save(dm);
+            });
+        }
+    }
+
+    // --- HỖ TRỢ / LIÊN HỆ ---
+    public List<LienHe> getAllContacts() {
+        return lienHeRepository.findAllByOrderByNgayGuiDesc();
+    }
+
+    @Transactional
+    public void markContactHandled(Integer id) {
+        lienHeRepository.findById(id).ifPresent(lh -> {
+            lh.setTrangThai(1);
+            lienHeRepository.save(lh);
+        });
+    }
+
+    // --- THÔNG BÁO ---
+    public List<ThongBao> getAllNotifications() {
+        return thongBaoRepository.findAllByOrderByNgayTaoDesc();
+    }
+
+    @Transactional
+    public void broadcastNotification(String tieuDe, String noiDung, String loaiTB, String lienKet) {
+        List<NguoiDung> users = nguoiDungRepository.findAll();
+        for (NguoiDung u : users) {
+            ThongBao tb = new ThongBao();
+            tb.setMaND(u.getMaND());
+            tb.setTieuDe(tieuDe);
+            tb.setNoiDung(noiDung);
+            tb.setLoaiTB(loaiTB != null ? loaiTB : "info");
+            tb.setLienKet(lienKet);
+            tb.setTrangThaiDoc(0);
+            thongBaoRepository.save(tb);
+        }
+    }
+
+    // --- TIN HOT ---
+    public TinHot getHotNews() {
+        return tinHotRepository.findById(1).orElseGet(() -> {
+            TinHot t = new TinHot();
+            t.setMaTin(1);
+            t.setNoiDung("🔥 Chào mừng bạn đến với Nông Sản Việt - Nông sản sạch từ nhà vườn!");
+            t.setTrangThai(1);
+            return tinHotRepository.save(t);
+        });
+    }
+
+    @Transactional
+    public void updateHotNews(String noiDung, Integer trangThai) {
+        TinHot t = getHotNews();
+        t.setNoiDung(noiDung);
+        t.setTrangThai(trangThai != null ? trangThai : 1);
+        tinHotRepository.save(t);
+    }
+}

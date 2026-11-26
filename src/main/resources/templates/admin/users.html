@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layouts/header :: html_head('Quản lý thành viên - Admin')}">
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+<div th:replace="~{layouts/header :: navbar}"></div>
+
+<div class="container-fluid px-lg-5 main-page-container pt-5 mt-4 mb-5 flex-grow-1">
+    <div class="row g-4">
+        <div class="col-lg-3 col-xl-2">
+            <div th:replace="~{admin/layout :: admin-sidebar}"></div>
+        </div>
+
+        <div class="col-lg-9 col-xl-10">
+            <div class="card admin-main-card rounded-4 p-4 p-md-5 shadow-lg">
+                <div class="d-flex justify-content-between align-items-center mb-4 border-bottom border-secondary pb-3">
+                    <h3 class="fw-bold text-white mb-0">
+                        <i data-lucide="users" class="me-2 text-success"></i> Quản Lý Tài Khoản Thành Viên
+                    </h3>
+                </div>
+
+                <div th:if="${successMsg}" class="alert alert-success rounded-4 border-0 mb-4" th:text="${successMsg}"></div>
+
+                <div class="table-responsive">
+                    <table class="table table-custom align-middle">
+                        <thead>
+                        <tr>
+                            <th>Ảnh & Tên</th>
+                            <th>Liên hệ</th>
+                            <th>Vai trò</th>
+                            <th>Số dư ví</th>
+                            <th>Trạng thái</th>
+                            <th class="text-end">Thao tác</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="u : ${users}">
+                            <td>
+                                <div class="d-flex align-items-center gap-3">
+                                    <img th:src="${u.avatarUrl}" alt="avt"
+                                         class="rounded-circle object-fit-cover shadow-sm" style="width: 44px; height: 44px; border: 1px solid #22c55e;">
+                                    <div>
+                                        <div class="fw-bold text-white fs-6" th:text="${u.hoTen}">Tên người dùng</div>
+                                        <div class="small text-light opacity-50" th:text="${u.tenVuon != null ? u.tenVuon : 'Thành viên'}">Vườn</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="small text-white" th:text="${u.soDienThoai}">0912345678</div>
+                                <div class="small text-light opacity-50" th:text="${u.email}">email@domain.com</div>
+                            </td>
+                            <td>
+                                <form th:action="@{/admin/users/change-role}" method="post" class="d-inline">
+                                    <input type="hidden" name="id" th:value="${u.maND}">
+                                    <select name="vaiTro" class="form-select form-select-sm bg-dark text-white border-secondary rounded-pill"
+                                            style="width: 130px;" onchange="this.form.submit()">
+                                        <option value="1" th:selected="${u.vaiTro == 1}">Admin</option>
+                                        <option value="2" th:selected="${u.vaiTro == 2}">Chủ Vườn</option>
+                                        <option value="3" th:selected="${u.vaiTro == 3}">Khách Hàng</option>
+                                    </select>
+                                </form>
+                            </td>
+                            <td>
+                                <span class="fw-bold text-success" th:text="${#numbers.formatDecimal(u.soDuVi != null ? u.soDuVi : 0, 0, 'COMMA', 0, 'POINT')} + 'đ'">0đ</span>
+                            </td>
+                            <td>
+                                <span th:if="${u.trangThai == 1}" class="badge bg-success">Hoạt động</span>
+                                <span th:if="${u.trangThai != 1}" class="badge bg-danger">Bị khóa</span>
+                            </td>
+                            <td class="text-end">
+                                <form th:action="@{/admin/users/toggle-status}" method="post" class="d-inline">
+                                    <input type="hidden" name="id" th:value="${u.maND}">
+                                    <button type="submit" class="btn btn-sm rounded-pill px-3"
+                                            th:classappend="${u.trangThai == 1} ? 'btn-outline-danger' : 'btn-outline-success'">
+                                        <span th:text="${u.trangThai == 1} ? 'Khóa' : 'Kích hoạt'">Khóa</span>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{layouts/footer :: footer}"></div>
+
+<script>
+    if (typeof lucide !== 'undefined') { lucide.createIcons(); }
+</script>
+</body>
+</html>
