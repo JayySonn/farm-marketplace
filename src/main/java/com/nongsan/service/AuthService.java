@@ -2,6 +2,7 @@ package com.nongsan.service;
 
 import com.nongsan.dto.RegisterDto;
 import com.nongsan.entity.NguoiDung;
+import com.nongsan.entity.SellerApprovalStatus;
 import com.nongsan.repository.NguoiDungRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -42,6 +43,9 @@ public class AuthService {
         }
 
         NguoiDung user = userOpt.get();
+        if (user.isDeleted()) {
+            throw new IllegalArgumentException("Tài khoản đã bị xóa và không thể đăng nhập.");
+        }
         if (user.getVaiTro() == 1) {
             throw new IllegalArgumentException("Tài khoản Quản trị vui lòng đăng nhập tại Cổng Quản Trị!");
         }
@@ -68,6 +72,9 @@ public class AuthService {
         }
 
         NguoiDung admin = userOpt.get();
+        if (admin.isDeleted()) {
+            throw new IllegalArgumentException("Tài khoản đã bị xóa.");
+        }
         if (!verifyPassword(matKhau, admin.getMatKhau())) {
             throw new IllegalArgumentException("Sai mật khẩu Admin!");
         }
@@ -122,15 +129,21 @@ public class AuthService {
         user.setEmail(email);
         user.setSoDienThoai(sdt);
         user.setMatKhau(passwordEncoder.encode(dto.getMatKhau()));
-        user.setVaiTro(dto.getVaiTro() != null ? dto.getVaiTro() : 3);
+        // Public registration may select Buyer or Farmer only. Privileged roles are
+        // never assigned from client-submitted data.
+        Integer requestedRole = dto.getVaiTro();
+        Integer safeRole = Integer.valueOf(2).equals(requestedRole) ? 2 : 3;
+        user.setVaiTro(safeRole);
+        user.setSellerApprovalStatus(Integer.valueOf(2).equals(safeRole)
+                ? SellerApprovalStatus.PENDING : SellerApprovalStatus.APPROVED);
         user.setNgayTao(LocalDateTime.now());
 
         // Nếu là Chủ Vườn (VaiTro = 2)
-        if (Integer.valueOf(2).equals(dto.getVaiTro())) {
+        if (Integer.valueOf(2).equals(safeRole)) {
             user.setTenVuon(dto.getTenVuon());
             user.setDiaChi(dto.getDiaChi());
             user.setCccd(dto.getCccd());
-            user.setTrangThai(1); // Hoạt động ngay (khớp legacy: chủ vườn đăng ký rồi đăng nhập luôn)
+            user.setTrangThai(1);
 
             // Xử lý upload ảnh mặt / CCCD
             MultipartFile file = dto.getAnhMat();

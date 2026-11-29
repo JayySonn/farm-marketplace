@@ -3,6 +3,7 @@ package com.nongsan.controller.web;
 import com.nongsan.dto.LoginDto;
 import com.nongsan.dto.RegisterDto;
 import com.nongsan.entity.NguoiDung;
+import com.nongsan.entity.SellerApprovalStatus;
 import com.nongsan.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -13,7 +14,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-
 @Controller
 public class AuthController {
 
@@ -22,9 +22,16 @@ public class AuthController {
 
     // --- LOGIN ---
     @GetMapping({"/login", "/login.php"})
-    public String loginPage(HttpSession session) {
+    public String loginPage(
+            HttpSession session,
+            @RequestParam(value = "error", required = false) String error,
+            Model model
+    ) {
         if (session.getAttribute("user_id") != null) {
             return "redirect:/";
+        }
+        if ("account_deleted".equals(error)) {
+            model.addAttribute("error", "Tài khoản đã bị xóa và không thể đăng nhập.");
         }
         return "auth/login";
     }
@@ -40,6 +47,10 @@ public class AuthController {
             session.setAttribute("user_id", user.getMaND());
             session.setAttribute("user_name", user.getHoTen());
             session.setAttribute("user_role", user.getVaiTro());
+            if (Integer.valueOf(2).equals(user.getVaiTro())
+                    && user.getSellerApprovalStatus() != SellerApprovalStatus.APPROVED) {
+                return "redirect:/seller/trang-thai";
+            }
             return "redirect:/";
         } catch (Exception e) {
             model.addAttribute("error", e.getMessage());
@@ -64,7 +75,8 @@ public class AuthController {
         try {
             authService.register(registerDto);
             if (Integer.valueOf(2).equals(registerDto.getVaiTro())) {
-                model.addAttribute("success", "Đăng ký Nhà Vườn thành công! Vui lòng chờ Quản trị viên duyệt tài khoản.");
+                model.addAttribute("success",
+                        "Đăng ký thành công, tài khoản của bạn đang chờ Admin duyệt trước khi có thể bán hàng.");
             } else {
                 model.addAttribute("success", "Đăng ký thành công! Bạn có thể đăng nhập ngay.");
             }

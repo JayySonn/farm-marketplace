@@ -7,12 +7,18 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 
 import java.math.BigDecimal;
 import java.util.List;
 
 @Repository
 public interface NongSanRepository extends JpaRepository<NongSan, Integer> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT n FROM NongSan n WHERE n.maNS = :maNS")
+    java.util.Optional<NongSan> findByIdForUpdate(@Param("maNS") Integer maNS);
 
     @Query("SELECT n FROM NongSan n WHERE n.trangThaiDuyet = 1 AND n.soLuongTon > 0 " +
            "AND (:search IS NULL OR LOWER(n.tenNS) LIKE LOWER(CONCAT('%', :search, '%'))) " +

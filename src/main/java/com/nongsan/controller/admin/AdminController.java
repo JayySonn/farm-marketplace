@@ -1,10 +1,15 @@
 package com.nongsan.controller.admin;
 
+import com.nongsan.dto.AdminPinVerificationResponse;
+import com.nongsan.dto.AdminUserPrivateProfileDto;
 import com.nongsan.entity.*;
 import com.nongsan.service.AdminService;
+import com.nongsan.service.AdminProfilePinService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -22,12 +27,16 @@ public class AdminController {
     @Autowired
     private AdminService adminService;
 
+    @Autowired
+    private AdminProfilePinService adminProfilePinService;
+
     // Helper to add common badge stats to all admin views
     private void addCommonAdminAttributes(Model model, String activeTab) {
         model.addAttribute("activeTab", activeTab);
         model.addAttribute("countDuyetBai", adminService.getCountDuyetBai());
         model.addAttribute("countRutTien", adminService.getCountRutTien());
         model.addAttribute("countHoTro", adminService.getCountHoTro());
+        model.addAttribute("countPendingSellerApprovals", adminService.getCountPendingSellerApprovals());
     }
 
     // --- DASHBOARD / OVERVIEW ---
@@ -290,7 +299,64 @@ public class AdminController {
     public String users(Model model) {
         addCommonAdminAttributes(model, "users");
         model.addAttribute("users", adminService.getAllUsers());
+        model.addAttribute("sellerStatistics", adminService.getSellerStatistics());
+        model.addAttribute("approvalQueue", false);
         return "admin/users";
+    }
+
+    @GetMapping("/admin/seller-approvals")
+    public String sellerApprovals(Model model) {
+        addCommonAdminAttributes(model, "seller_approvals");
+        model.addAttribute("users", adminService.getPendingSellerAccounts());
+        model.addAttribute("sellerStatistics", adminService.getSellerStatistics());
+        model.addAttribute("approvalQueue", true);
+        return "admin/users";
+    }
+
+    @PostMapping("/admin/users/verify-private-profile-pin")
+    @ResponseBody
+    public AdminPinVerificationResponse verifyPrivateProfilePin(
+            @RequestParam("pin") String pin,
+            HttpSession session
+    ) {
+        return adminProfilePinService.verifyPin(session, pin);
+    }
+
+    @GetMapping("/admin/users/{userId}/private-profile")
+    @ResponseBody
+    public ResponseEntity<AdminUserPrivateProfileDto> privateUserProfile(
+            @PathVariable Integer userId,
+            HttpSession session
+    ) {
+        if (!adminProfilePinService.hasVerifiedAccess(session)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
+        return adminService.getPrivateUserProfile(userId)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @PostMapping("/admin/users/seller-approval")
+    public String updateSellerApproval(
+            @RequestParam("id") Integer userId,
+            @RequestParam("decision") String decision,
+            RedirectAttributes redirectAttributes
+    ) {
+        try {
+            if ("approve".equalsIgnoreCase(decision)) {
+                adminService.approveSellerAccount(userId);
+                redirectAttributes.addFlashAttribute("successMsg", "Đã duyệt tài khoản Chủ Vườn.");
+            } else if ("reject".equalsIgnoreCase(decision)) {
+                adminService.rejectSellerAccount(userId);
+                redirectAttributes.addFlashAttribute("successMsg", "Đã từ chối tài khoản Chủ Vườn.");
+            } else {
+                redirectAttributes.addFlashAttribute("errorMsg", "Thao tác duyệt tài khoản không hợp lệ.");
+            }
+        } catch (IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute("errorMsg", e.getMessage());
+        }
+        return "redirect:/admin/seller-approvals";
     }
 
     @PostMapping("/admin/users/toggle-status")
@@ -298,8 +364,26 @@ public class AdminController {
             @RequestParam("id") Integer userId,
             RedirectAttributes redirectAttributes
     ) {
-        adminService.toggleUserStatus(userId);
-        redirectAttributes.addFlashAttribute("successMsg", "Đã thay đổi trạng thái tài khoản!");
+        try {
+            adminService.toggleUserStatus(userId);
+            redirectAttributes.addFlashAttribute("successMsg", "Đã thay đổi trạng thái tài khoản!");
+        } catch (IllegalStateException e) {
+            redirectAttributes.addFlashAttribute("errorMsg", e.getMessage());
+        }
+        return "redirect:/admin/users";
+    }
+
+    @PostMapping("/admin/users/delete")
+    public String deleteUser(
+            @RequestParam("id") Integer userId,
+            RedirectAttributes redirectAttributes
+    ) {
+        try {
+            adminService.softDeleteUser(userId);
+            redirectAttributes.addFlashAttribute("successMsg", "Đã xóa mềm tài khoản; lịch sử giao dịch được giữ nguyên.");
+        } catch (IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute("errorMsg", e.getMessage());
+        }
         return "redirect:/admin/users";
     }
 
@@ -309,8 +393,12 @@ public class AdminController {
             @RequestParam("vaiTro") Integer role,
             RedirectAttributes redirectAttributes
     ) {
-        adminService.changeUserRole(userId, role);
-        redirectAttributes.addFlashAttribute("successMsg", "Đã phân quyền thành công!");
+        try {
+            adminService.changeUserRole(userId, role);
+            redirectAttributes.addFlashAttribute("successMsg", "Đã phân quyền thành công!");
+        } catch (IllegalStateException e) {
+            redirectAttributes.addFlashAttribute("errorMsg", e.getMessage());
+        }
         return "redirect:/admin/users";
     }
 

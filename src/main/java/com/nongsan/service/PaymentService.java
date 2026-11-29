@@ -19,10 +19,10 @@ import java.util.*;
 @Service
 public class PaymentService {
 
-    @Value("${app.vnpay.tmn-code:CJ0S7YG7}")
+    @Value("${app.vnpay.tmn-code}")
     private String vnpTmnCode;
 
-    @Value("${app.vnpay.hash-secret:LIUCMQIFSMEWRTABYWRJMTVZHJKOROAI}")
+    @Value("${app.vnpay.hash-secret}")
     private String vnpHashSecret;
 
     @Value("${app.vnpay.url:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}")

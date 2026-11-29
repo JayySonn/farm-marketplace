@@ -46,7 +46,7 @@ public class PasswordResetController {
         }
 
         Optional<NguoiDung> userOpt = nguoiDungRepository.findByEmail(email.trim());
-        if (userOpt.isEmpty()) {
+        if (userOpt.isEmpty() || userOpt.get().isDeleted()) {
             model.addAttribute("error", "Không tìm thấy tài khoản với email này.");
             return "auth/quen-mat-khau";
         }
@@ -79,7 +79,7 @@ public class PasswordResetController {
         }
 
         Optional<NguoiDung> userOpt = nguoiDungRepository.findByEmail(email.trim());
-        if (userOpt.isEmpty() || !token.equals(userOpt.get().getTokenKhoiPhuc())
+        if (userOpt.isEmpty() || userOpt.get().isDeleted() || !token.equals(userOpt.get().getTokenKhoiPhuc())
                 || userOpt.get().getHanToken() == null
                 || userOpt.get().getHanToken().isBefore(LocalDateTime.now())) {
             model.addAttribute("error", "Liên kết đã hết hạn hoặc không hợp lệ!");
@@ -109,7 +109,7 @@ public class PasswordResetController {
         }
 
         Optional<NguoiDung> userOpt = nguoiDungRepository.findByEmail(email.trim());
-        if (userOpt.isEmpty() || !token.equals(userOpt.get().getTokenKhoiPhuc())
+        if (userOpt.isEmpty() || userOpt.get().isDeleted() || !token.equals(userOpt.get().getTokenKhoiPhuc())
                 || userOpt.get().getHanToken() == null
                 || userOpt.get().getHanToken().isBefore(LocalDateTime.now())) {
             model.addAttribute("error", "Yêu cầu đặt lại mật khẩu đã hết hạn!");

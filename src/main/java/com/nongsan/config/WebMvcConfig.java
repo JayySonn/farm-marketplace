@@ -21,6 +21,9 @@ public class WebMvcConfig implements WebMvcConfigurer {
     @Autowired
     private AdminAuthInterceptor adminAuthInterceptor;
 
+    @Autowired
+    private SellerApprovalInterceptor sellerApprovalInterceptor;
+
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         // Tĩnh cho /uploads/**
@@ -53,5 +56,14 @@ public class WebMvcConfig implements WebMvcConfigurer {
         registry.addInterceptor(adminAuthInterceptor)
                 .addPathPatterns("/admin/**", "/admin_*.php", "/admin_*")
                 .excludePathPatterns("/admin_login", "/admin_login.php", "/admin-login");
+
+        registry.addInterceptor(sellerApprovalInterceptor)
+                .addPathPatterns(
+                        "/seller/**",
+                        "/them-nongsan", "/them_nongsan.php",
+                        "/quan-ly-san-pham", "/quan_ly_san_pham.php",
+                        "/quan-ly-don-hang", "/quan_ly_don_hang.php",
+                        "/vi-chu-vuon/**", "/vi_chu_vuon.php"
+                );
     }
 }

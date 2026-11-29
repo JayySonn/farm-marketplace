@@ -13,9 +13,16 @@
                 <img th:src="${seller.avatarUrl}" alt="Avatar"
                      class="rounded-circle object-fit-cover shadow" style="width: 120px; height: 120px; border: 3px solid #22c55e;">
                 <h4 class="fw-bold text-white mt-3 mb-1" th:text="${seller.hoTen}">Tên Chủ Vườn</h4>
-                <div class="badge bg-warning text-dark px-3 py-1 rounded-pill">Chủ Vườn Xác Thực</div>
+                <div th:if="${sellerApproved}" class="badge bg-success px-3 py-1 rounded-pill">Tài khoản đã được duyệt</div>
+                <div th:unless="${sellerApproved}" class="badge bg-warning text-dark px-3 py-1 rounded-pill">Tài khoản chưa được duyệt</div>
+                <div th:if="${!sellerApproved}" class="mt-2">
+                    <a th:href="@{/seller/trang-thai}" class="badge bg-warning text-dark text-decoration-none">Xem trạng thái duyệt</a>
+                </div>
             </div>
             <div class="col-md-9 border-start-md border-secondary ps-md-4">
+                <div th:if="${!sellerApproved}" class="alert alert-warning rounded-4 border-0 mb-4">
+                    Tài khoản đang chờ admin duyệt. Các chức năng bán hàng sẽ mở sau khi tài khoản được duyệt.
+                </div>
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h5 class="text-success fw-bold mb-0">
                         <i data-lucide="sprout" class="me-1"></i> Thông Tin Nhà Vườn
@@ -44,7 +51,7 @@
                 </div>
 
                 <!-- Thống kê nhanh -->
-                <div class="row g-3 mt-3 pt-3 border-top border-secondary">
+                <div th:if="${sellerApproved}" class="row g-3 mt-3 pt-3 border-top border-secondary">
                     <div class="col-sm-4 text-center">
                         <div class="fs-4 fw-bold text-warning" th:text="${totalProducts}">0</div>
                         <div class="small text-light opacity-75">Nông sản đang bán</div>
@@ -63,7 +70,7 @@
     </div>
 
     <!-- Phím tắt quản lý -->
-    <div class="row g-4">
+    <div th:if="${sellerApproved}" class="row g-4">
         <div class="col-md-3">
             <a th:href="@{/them-nongsan}" class="card seller-card rounded-4 p-4 text-decoration-none text-center shadow-lg h-100 hover-scale">
                 <i data-lucide="plus-circle" class="text-success mb-3 mx-auto" style="width: 48px; height: 48px;"></i>

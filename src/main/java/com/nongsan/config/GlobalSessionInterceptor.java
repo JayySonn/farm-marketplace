@@ -1,5 +1,6 @@
 package com.nongsan.config;
 
+import com.nongsan.repository.NguoiDungRepository;
 import com.nongsan.repository.DonHangRepository;
 import com.nongsan.repository.ThongBaoRepository;
 import jakarta.servlet.http.HttpServletRequest;
@@ -21,6 +22,9 @@ public class GlobalSessionInterceptor implements HandlerInterceptor {
     @Autowired(required = false)
     private DonHangRepository donHangRepository;
 
+    @Autowired(required = false)
+    private NguoiDungRepository nguoiDungRepository;
+
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
         if ("1".equals(request.getParameter("logout"))) {
@@ -30,6 +34,13 @@ public class GlobalSessionInterceptor implements HandlerInterceptor {
             }
             response.sendRedirect("/");
             return false;
+        }
+
+        HttpSession session = request.getSession(false);
+        Object userIdValue = session == null ? null : session.getAttribute("user_id");
+        if (userIdValue instanceof Integer userId && nguoiDungRepository != null
+                && nguoiDungRepository.findById(userId).map(user -> user.isDeleted()).orElse(true)) {
+            session.invalidate();
         }
         return true;
     }

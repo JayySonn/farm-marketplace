@@ -2,6 +2,7 @@ package com.nongsan.service;
 
 import com.nongsan.dto.CartItemDto;
 import com.nongsan.dto.CheckoutDto;
+import com.nongsan.dto.VoucherResponseDto;
 import com.nongsan.entity.*;
 import com.nongsan.repository.*;
 import jakarta.servlet.http.HttpSession;
@@ -40,6 +41,27 @@ public class OrderService {
     @Autowired
     private PaymentService paymentService;
 
+    @Autowired
+    private VoucherService voucherService;
+
+    private void validateQuantity(Float quantity) {
+        if (quantity == null || Float.isNaN(quantity) || Float.isInfinite(quantity)
+                || quantity <= 0f || quantity > 100000f) {
+            throw new IllegalArgumentException("Số lượng không hợp lệ.");
+        }
+    }
+
+    private BigDecimal calculateServerDiscount(String code, BigDecimal subTotal) {
+        if (code == null || code.trim().isEmpty()) {
+            return BigDecimal.ZERO;
+        }
+        VoucherResponseDto response = voucherService.applyVoucher(code, subTotal.doubleValue());
+        if (!response.isSuccess()) {
+            throw new IllegalArgumentException(response.getThong_bao());
+        }
+        return BigDecimal.valueOf(response.getGiam_gia());
+    }
+
     // --- GIỎ HÀNG ---
     @SuppressWarnings("unchecked")
     private Map<Integer, Float> getSessionCart(HttpSession session) {
@@ -53,9 +75,11 @@ public class OrderService {
 
     public void addToCart(HttpSession session, Integer productId, Float qty) {
         if (productId == null) return;
+        validateQuantity(qty);
         Map<Integer, Float> cart = getSessionCart(session);
         float currentQty = cart.getOrDefault(productId, 0f);
-        cart.put(productId, currentQty + (qty != null && qty > 0 ? qty : 1f));
+        validateQuantity(currentQty + qty);
+        cart.put(productId, currentQty + qty);
         session.setAttribute("cart", cart);
     }
 
@@ -70,11 +94,8 @@ public class OrderService {
         if (quantities == null) return;
         Map<Integer, Float> cart = getSessionCart(session);
         for (Map.Entry<Integer, Float> entry : quantities.entrySet()) {
-            if (entry.getValue() == null || entry.getValue() <= 0) {
-                cart.remove(entry.getKey());
-            } else {
-                cart.put(entry.getKey(), entry.getValue());
-            }
+            validateQuantity(entry.getValue());
+            cart.put(entry.getKey(), entry.getValue());
         }
         session.setAttribute("cart", cart);
     }
@@ -100,6 +121,7 @@ public class OrderService {
             if (nsOpt.isEmpty()) continue;
 
             NongSan ns = nsOpt.get();
+            validateQuantity(qty);
             BigDecimal price = ns.getGiaBan();
             boolean isFs = false;
 
@@ -140,8 +162,8 @@ public class OrderService {
         }
 
         BigDecimal subTotal = calculateCartTotal(cartItems);
-        BigDecimal discount = dto.getSoTienGiam() != null ? BigDecimal.valueOf(dto.getSoTienGiam()) : BigDecimal.ZERO;
-        BigDecimal shipping = dto.getPhiVanChuyen() != null ? dto.getPhiVanChuyen() : BigDecimal.ZERO;
+        BigDecimal discount = calculateServerDiscount(dto.getCodeGiamGia(), subTotal);
+        BigDecimal shipping = BigDecimal.ZERO;
         BigDecimal finalTotal = subTotal.subtract(discount).add(shipping);
         if (finalTotal.compareTo(BigDecimal.ZERO) < 0) finalTotal = BigDecimal.ZERO;
 
@@ -161,7 +183,9 @@ public class OrderService {
 
         // Lưu chi tiết đơn hàng và trừ tồn kho
         for (CartItemDto item : cartItems) {
-            NongSan ns = item.getNongSan();
+            NongSan ns = nongSanRepository.findByIdForUpdate(item.getNongSan().getMaNS())
+                    .orElseThrow(() -> new IllegalArgumentException("Sản phẩm không còn tồn tại."));
+            validateQuantity(item.getSoLuong());
             if (ns.getSoLuongTon() < item.getSoLuong()) {
                 throw new IllegalArgumentException("Sản phẩm '" + ns.getTenNS() + "' không đủ số lượng tồn kho!");
             }
@@ -206,8 +230,10 @@ public class OrderService {
             throw new IllegalArgumentException("Sản phẩm không tồn tại!");
         }
 
-        NongSan ns = nsOpt.get();
-        Float qty = dto.getSoLuong() != null && dto.getSoLuong() > 0 ? dto.getSoLuong() : 1f;
+        NongSan ns = nongSanRepository.findByIdForUpdate(dto.getMaNS())
+                .orElseThrow(() -> new IllegalArgumentException("Sản phẩm không tồn tại"));
+        Float qty = dto.getSoLuong();
+        validateQuantity(qty);
 
         if (ns.getSoLuongTon() < qty) {
             throw new IllegalArgumentException("Sản phẩm không đủ tồn kho!");
@@ -232,8 +258,8 @@ public class OrderService {
         }
 
         BigDecimal subTotal = price.multiply(BigDecimal.valueOf(qty));
-        BigDecimal discount = dto.getSoTienGiam() != null ? BigDecimal.valueOf(dto.getSoTienGiam()) : BigDecimal.ZERO;
-        BigDecimal shipping = dto.getPhiVanChuyen() != null ? dto.getPhiVanChuyen() : BigDecimal.ZERO;
+        BigDecimal discount = calculateServerDiscount(dto.getCodeGiamGia(), subTotal);
+        BigDecimal shipping = BigDecimal.ZERO;
         BigDecimal finalTotal = subTotal.subtract(discount).add(shipping);
         if (finalTotal.compareTo(BigDecimal.ZERO) < 0) finalTotal = BigDecimal.ZERO;
 

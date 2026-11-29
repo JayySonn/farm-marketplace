@@ -22,10 +22,10 @@ import java.util.UUID;
 @Controller
 public class GoogleOAuthController {
 
-    @Value("${app.google.client-id:309156140127-rkksepg7tv1v3rck33sb1u2sgdgldadq.apps.googleusercontent.com}")
+    @Value("${app.google.client-id}")
     private String clientId;
 
-    @Value("${app.google.client-secret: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}")
+    @Value("${app.google.client-secret}")
     private String clientSecret;
 
     @Value("${app.google.redirect-uri:http://localhost:8080/google_callback.php}")
@@ -101,6 +101,10 @@ public class GoogleOAuthController {
                 user.setVaiTro(3); // Khách hàng
                 user.setTrangThai(1);
                 user = nguoiDungRepository.save(user);
+            }
+
+            if (user.isDeleted()) {
+                return "redirect:/login?error=account_deleted";
             }
 
             // 4. Lưu session và điều hướng

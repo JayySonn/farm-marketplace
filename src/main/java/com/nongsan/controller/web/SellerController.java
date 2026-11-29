@@ -4,6 +4,7 @@ import com.nongsan.entity.DanhMuc;
 import com.nongsan.entity.DonHang;
 import com.nongsan.entity.NguoiDung;
 import com.nongsan.entity.NongSan;
+import com.nongsan.entity.SellerApprovalStatus;
 import com.nongsan.entity.YeuCauRutTien;
 import com.nongsan.service.SellerService;
 import jakarta.servlet.http.HttpSession;
@@ -25,31 +26,59 @@ public class SellerController {
     @Autowired
     private SellerService sellerService;
 
-    private boolean isSeller(HttpSession session) {
+    private boolean isSellerAccount(HttpSession session) {
         Integer role = (Integer) session.getAttribute("user_role");
         return role != null && role == 2;
+    }
+
+    private String approvedSellerRedirect(HttpSession session) {
+        if (!isSellerAccount(session)) return "redirect:/login";
+        Integer sellerId = (Integer) session.getAttribute("user_id");
+        return sellerService.isApprovedSeller(sellerId) ? null : "redirect:/seller/trang-thai";
     }
 
     // --- KÊNH CHỦ VƯỜN / HỒ SƠ ---
     @GetMapping({"/seller/ho-so", "/seller/kenh-chu-vuon"})
     public String sellerProfile(HttpSession session, Model model) {
-        if (!isSeller(session)) return "redirect:/login";
+        if (!isSellerAccount(session)) return "redirect:/login";
 
         Integer sellerId = (Integer) session.getAttribute("user_id");
         NguoiDung seller = sellerService.getSellerProfile(sellerId);
-        List<NongSan> products = sellerService.getSellerProducts(sellerId);
-        List<DonHang> orders = sellerService.getSellerOrders(sellerId, null);
+        boolean approved = sellerService.isApprovedSeller(sellerId);
+        List<NongSan> products = approved ? sellerService.getSellerProducts(sellerId) : List.of();
+        List<DonHang> orders = approved ? sellerService.getSellerOrders(sellerId, null) : List.of();
 
         model.addAttribute("seller", seller);
+        model.addAttribute("sellerApproved", approved);
         model.addAttribute("totalProducts", products.size());
         model.addAttribute("totalOrders", orders.size());
         return "seller/ho-so";
     }
 
+    @GetMapping("/seller/trang-thai")
+    public String sellerApprovalStatus(HttpSession session, Model model) {
+        if (!isSellerAccount(session)) return "redirect:/login";
+
+        Integer sellerId = (Integer) session.getAttribute("user_id");
+        NguoiDung seller = sellerService.getSellerProfile(sellerId);
+        if (seller == null) return "redirect:/login";
+
+        SellerApprovalStatus status = seller.getSellerApprovalStatus();
+        model.addAttribute("seller", seller);
+        model.addAttribute("approvalStatus", status.name());
+        model.addAttribute("approvalMessage", switch (status) {
+            case PENDING -> "Tài khoản đang chờ admin duyệt";
+            case APPROVED -> "Tài khoản đã được Admin duyệt. Bạn có thể bắt đầu bán hàng.";
+            case REJECTED -> "Tài khoản Chủ Vườn đã bị từ chối. Vui lòng liên hệ Ban quản trị để được hỗ trợ.";
+        });
+        return "seller/trang-thai";
+    }
+
     // --- THÊM NÔNG SẢN ---
     @GetMapping({"/them-nongsan", "/them_nongsan.php"})
     public String showAddProduct(HttpSession session, Model model) {
-        if (!isSeller(session)) return "redirect:/login";
+        String accessRedirect = approvedSellerRedirect(session);
+        if (accessRedirect != null) return accessRedirect;
 
         List<DanhMuc> categories = sellerService.getAllCategories();
         model.addAttribute("categories", categories);
@@ -69,7 +98,8 @@ public class SellerController {
             HttpSession session,
             RedirectAttributes redirectAttributes
     ) {
-        if (!isSeller(session)) return "redirect:/login";
+        String accessRedirect = approvedSellerRedirect(session);
+        if (accessRedirect != null) return accessRedirect;
 
         Integer sellerId = (Integer) session.getAttribute("user_id");
         try {
@@ -85,7 +115,8 @@ public class SellerController {
     // --- QUẢN LÝ SẢN PHẨM ---
     @GetMapping({"/seller/quan-ly-san-pham", "/quan-ly-san-pham", "/quan_ly_san_pham.php"})
     public String manageProducts(HttpSession session, Model model) {
-        if (!isSeller(session)) return "redirect:/login";
+        String accessRedirect = approvedSellerRedirect(session);
+        if (accessRedirect != null) return accessRedirect;
 
         Integer sellerId = (Integer) session.getAttribute("user_id");
         List<NongSan> products = sellerService.getSellerProducts(sellerId);
@@ -106,7 +137,8 @@ public class SellerController {
             HttpSession session,
             RedirectAttributes redirectAttributes
     ) {
-        if (!isSeller(session)) return "redirect:/login";
+        String accessRedirect = approvedSellerRedirect(session);
+        if (accessRedirect != null) return accessRedirect;
 
         Integer sellerId = (Integer) session.getAttribute("user_id");
         try {
@@ -124,7 +156,8 @@ public class SellerController {
             HttpSession session,
             RedirectAttributes redirectAttributes
     ) {
-        if (!isSeller(session)) return "redirect:/login";
+        String accessRedirect = approvedSellerRedirect(session);
+        if (accessRedirect != null) return accessRedirect;
 
         Integer sellerId = (Integer) session.getAttribute("user_id");
         try {
@@ -143,7 +176,8 @@ public class SellerController {
             HttpSession session,
             Model model
     ) {
-        if (!isSeller(session)) return "redirect:/login";
+        String accessRedirect = approvedSellerRedirect(session);
+        if (accessRedirect != null) return accessRedirect;
 
         Integer sellerId = (Integer) session.getAttribute("user_id");
         List<DonHang> orders = sellerService.getSellerOrders(sellerId, trangThai);
@@ -160,7 +194,8 @@ public class SellerController {
             HttpSession session,
             RedirectAttributes redirectAttributes
     ) {
-        if (!isSeller(session)) return "redirect:/login";
+        String accessRedirect = approvedSellerRedirect(session);
+        if (accessRedirect != null) return accessRedirect;
 
         Integer sellerId = (Integer) session.getAttribute("user_id");
         try {
@@ -175,7 +210,8 @@ public class SellerController {
     // --- VÍ CHỦ VƯỜN & RÚT TIỀN ---
     @GetMapping({"/seller/vi-chu-vuon", "/vi-chu-vuon", "/vi_chu_vuon.php"})
     public String sellerWallet(HttpSession session, Model model) {
-        if (!isSeller(session)) return "redirect:/login";
+        String accessRedirect = approvedSellerRedirect(session);
+        if (accessRedirect != null) return accessRedirect;
 
         Integer sellerId = (Integer) session.getAttribute("user_id");
         NguoiDung seller = sellerService.getSellerProfile(sellerId);
@@ -192,7 +228,8 @@ public class SellerController {
             HttpSession session,
             RedirectAttributes redirectAttributes
     ) {
-        if (!isSeller(session)) return "redirect:/login";
+        String accessRedirect = approvedSellerRedirect(session);
+        if (accessRedirect != null) return accessRedirect;
 
         Integer sellerId = (Integer) session.getAttribute("user_id");
         try {

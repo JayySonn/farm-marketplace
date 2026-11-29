@@ -2,6 +2,8 @@ package com.nongsan.service;
 
 import com.nongsan.entity.*;
 import com.nongsan.repository.*;
+import com.nongsan.dto.AdminUserPrivateProfileDto;
+import com.nongsan.repository.SellerStatisticsProjection;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,6 +17,8 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 public class AdminService {
@@ -237,17 +241,117 @@ public class AdminService {
         return nguoiDungRepository.findAll();
     }
 
+    public Map<Integer, SellerStatisticsProjection> getSellerStatistics() {
+        return nguoiDungRepository.findSellerStatistics().stream()
+                .collect(Collectors.toMap(SellerStatisticsProjection::getSellerId, Function.identity()));
+    }
+
+    public Optional<AdminUserPrivateProfileDto> getPrivateUserProfile(Integer userId) {
+        return nguoiDungRepository.findById(userId).map(user -> {
+            boolean seller = Integer.valueOf(2).equals(user.getVaiTro());
+            String imageUrl = seller ? user.getAnhMat() : null;
+            if ("/logo.png".equals(imageUrl)) {
+                imageUrl = null;
+            }
+            return new AdminUserPrivateProfileDto(
+                    user.getMaND(),
+                    user.getHoTen(),
+                    user.getSoDienThoai(),
+                    user.getEmail(),
+                    user.getDiaChi(),
+                    user.getVaiTro(),
+                    seller ? user.getTenVuon() : null,
+                    seller ? user.getCccd() : null,
+                    imageUrl
+            );
+        });
+    }
+
+    public List<NguoiDung> getPendingSellerAccounts() {
+        return nguoiDungRepository.findByVaiTroAndSellerApprovalStatusAndDeletedFalseOrderByNgayTaoAsc(
+                2, SellerApprovalStatus.PENDING);
+    }
+
+    public long getCountPendingSellerApprovals() {
+        return nguoiDungRepository.countByVaiTroAndSellerApprovalStatusAndDeletedFalse(
+                2, SellerApprovalStatus.PENDING);
+    }
+
+    @Transactional
+    public void approveSellerAccount(Integer userId) {
+        updateSellerApprovalStatus(userId, SellerApprovalStatus.APPROVED);
+    }
+
+    @Transactional
+    public void rejectSellerAccount(Integer userId) {
+        updateSellerApprovalStatus(userId, SellerApprovalStatus.REJECTED);
+    }
+
+    private void updateSellerApprovalStatus(Integer userId, SellerApprovalStatus status) {
+        NguoiDung seller = nguoiDungRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy tài khoản Chủ Vườn."));
+        if (!Integer.valueOf(2).equals(seller.getVaiTro())) {
+            throw new IllegalArgumentException("Chỉ có thể duyệt tài khoản Chủ Vườn.");
+        }
+        if (seller.isDeleted()) {
+            throw new IllegalArgumentException("Tài khoản đã bị xóa.");
+        }
+        if (seller.getSellerApprovalStatus() != SellerApprovalStatus.PENDING) {
+            throw new IllegalArgumentException("Tài khoản này không còn ở trạng thái chờ duyệt.");
+        }
+
+        seller.setSellerApprovalStatus(status);
+        nguoiDungRepository.save(seller);
+
+        if (status == SellerApprovalStatus.APPROVED) {
+            ThongBao notification = new ThongBao();
+            notification.setMaND(seller.getMaND());
+            notification.setTieuDe("Tài khoản Chủ Vườn đã được duyệt");
+            notification.setNoiDung("Tài khoản của bạn đã được Admin duyệt. Bạn có thể bắt đầu đăng bán nông sản.");
+            notification.setLoaiTB("success");
+            notification.setLienKet("/seller/trang-thai");
+            notification.setTrangThaiDoc(0);
+            thongBaoRepository.save(notification);
+        }
+    }
+
     @Transactional
     public void toggleUserStatus(Integer userId) {
         nguoiDungRepository.findById(userId).ifPresent(user -> {
+            if (user.isDeleted()) {
+                throw new IllegalStateException("Tài khoản đã bị xóa và không thể kích hoạt lại.");
+            }
             user.setTrangThai(user.getTrangThai() == 1 ? 0 : 1);
             nguoiDungRepository.save(user);
         });
     }
 
     @Transactional
+    public void softDeleteUser(Integer userId) {
+        NguoiDung user = nguoiDungRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy tài khoản."));
+        if (Integer.valueOf(1).equals(user.getVaiTro())) {
+            throw new IllegalArgumentException("Không thể xóa tài khoản Admin.");
+        }
+        if (user.isDeleted()) {
+            throw new IllegalArgumentException("Tài khoản đã được xóa trước đó.");
+        }
+        user.setDeleted(true);
+        user.setTrangThai(0);
+        nguoiDungRepository.save(user);
+    }
+
+    @Transactional
     public void changeUserRole(Integer userId, Integer role) {
         nguoiDungRepository.findById(userId).ifPresent(user -> {
+            if (user.isDeleted()) {
+                throw new IllegalStateException("Không thể đổi vai trò tài khoản đã bị xóa.");
+            }
+            if (Integer.valueOf(2).equals(role) && !Integer.valueOf(2).equals(user.getVaiTro())) {
+                user.setSellerApprovalStatus(SellerApprovalStatus.PENDING);
+            } else if (!Integer.valueOf(2).equals(role)) {
+                user.setSellerApprovalStatus(SellerApprovalStatus.APPROVED);
+            }
             user.setVaiTro(role);
             nguoiDungRepository.save(user);
         });

@@ -31,8 +31,15 @@ public class NguoiDung {
     @Column(name = "VaiTro", nullable = false)
     private Integer vaiTro = 3; // 1=Admin, 2=ChuVuon, 3=KhachHang
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "TrangThaiDuyetSeller", nullable = false, length = 20)
+    private SellerApprovalStatus sellerApprovalStatus = SellerApprovalStatus.APPROVED;
+
     @Column(name = "TrangThai", nullable = false)
     private Integer trangThai = 1;
+
+    @Column(name = "IsDeleted", nullable = false)
+    private boolean deleted;
 
     @Column(name = "NgayTao", updatable = false)
     private LocalDateTime ngayTao;
@@ -81,8 +88,14 @@ public class NguoiDung {
     public void setDiaChi(String diaChi) { this.diaChi = diaChi; }
     public Integer getVaiTro() { return vaiTro; }
     public void setVaiTro(Integer vaiTro) { this.vaiTro = vaiTro; }
+    public SellerApprovalStatus getSellerApprovalStatus() { return sellerApprovalStatus; }
+    public void setSellerApprovalStatus(SellerApprovalStatus sellerApprovalStatus) {
+        this.sellerApprovalStatus = sellerApprovalStatus;
+    }
     public Integer getTrangThai() { return trangThai; }
     public void setTrangThai(Integer trangThai) { this.trangThai = trangThai; }
+    public boolean isDeleted() { return deleted; }
+    public void setDeleted(boolean deleted) { this.deleted = deleted; }
     public LocalDateTime getNgayTao() { return ngayTao; }
     public void setNgayTao(LocalDateTime ngayTao) { this.ngayTao = ngayTao; }
     public String getTenVuon() { return tenVuon; }
