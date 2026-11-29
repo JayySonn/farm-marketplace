@@ -15,7 +15,7 @@ public class VoucherApiController {
     @Autowired
     private VoucherService voucherService;
 
-    @PostMapping(value = {"/api/voucher", "/api_voucher.php"}, consumes = {"application/json", "*/*"})
+    @PostMapping(value = "/api/voucher", consumes = {"application/json", "*/*"})
     public ResponseEntity<VoucherResponseDto> checkVoucherJson(@RequestBody(required = false) VoucherRequestDto request) {
         if (request == null) {
             return ResponseEntity.ok(new VoucherResponseDto(false, 0, "Dữ liệu yêu cầu không hợp lệ."));
@@ -24,7 +24,7 @@ public class VoucherApiController {
         return ResponseEntity.ok(response);
     }
 
-    @PostMapping(value = {"/api/voucher", "/api_voucher.php"}, consumes = "application/x-www-form-urlencoded")
+    @PostMapping(value = "/api/voucher", consumes = "application/x-www-form-urlencoded")
     public ResponseEntity<VoucherResponseDto> checkVoucherForm(
             @RequestParam(value = "code", required = false) String code,
             @RequestParam(value = "tong_tien", required = false) Double tongTien,

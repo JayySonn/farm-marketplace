@@ -28,7 +28,7 @@ public class HomeController {
     @Autowired
     private CommonService commonService;
 
-    @GetMapping({"/", "/index.php"})
+    @GetMapping("/")
     public String index(
             @RequestParam(value = "search", required = false) String search,
             @RequestParam(value = "price", required = false) String price,

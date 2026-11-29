@@ -10,8 +10,11 @@ import java.util.List;
 
 @Repository
 public interface DanhGiaRepository extends JpaRepository<DanhGia, Integer> {
-    List<DanhGia> findByMaNSOrderByNgayDGDesc(Integer maNS);
+    @Query("SELECT d FROM DanhGia d LEFT JOIN FETCH d.nguoiMua " +
+           "WHERE d.maNS = :maNS ORDER BY d.ngayDG DESC")
+    List<DanhGia> findByMaNSOrderByNgayDGDesc(@Param("maNS") Integer maNS);
 
+    @Query("SELECT d FROM DanhGia d LEFT JOIN FETCH d.nguoiMua ORDER BY d.ngayDG DESC")
     List<DanhGia> findAllByOrderByNgayDGDesc();
 
     long countByMaNS(Integer maNS);

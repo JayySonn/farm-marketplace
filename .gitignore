@@ -5,3 +5,5 @@ target/
 storage/
 uploads/
 *.log
+
+.github/prompts/ui-ux-pro-max/scripts/__pycache__/

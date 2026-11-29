@@ -40,7 +40,7 @@ public class AdminController {
     }
 
     // --- DASHBOARD / OVERVIEW ---
-    @GetMapping({"/admin", "/admin/dashboard", "/admin_dashboard.php", "/admin/overview", "/admin_overview.php"})
+    @GetMapping({"/admin", "/admin/dashboard", "/admin/overview"})
     public String dashboard(
             @RequestParam(value = "page", defaultValue = "overview") String page,
             Model model
@@ -80,7 +80,7 @@ public class AdminController {
     }
 
     // --- DUYỆT SẢN PHẨM ---
-    @GetMapping({"/admin/approve", "/admin_approve.php"})
+    @GetMapping("/admin/approve")
     public String approveProducts(
             @RequestParam(value = "action", required = false) String action,
             @RequestParam(value = "id", required = false) Integer id,
@@ -116,7 +116,7 @@ public class AdminController {
     }
 
     // --- DANH MỤC & HOA HỒNG ---
-    @GetMapping({"/admin/categories", "/admin_categories.php"})
+    @GetMapping("/admin/categories")
     public String categories(Model model) {
         addCommonAdminAttributes(model, "categories");
         model.addAttribute("categories", adminService.getAllCategories());
@@ -155,7 +155,7 @@ public class AdminController {
     }
 
     // --- FLASH SALE ---
-    @GetMapping({"/admin/flashsale", "/admin_flashsale.php"})
+    @GetMapping("/admin/flashsale")
     public String flashSale(
             @RequestParam(value = "view_fs", required = false) Integer viewFS,
             Model model
@@ -221,7 +221,7 @@ public class AdminController {
     }
 
     // --- VOUCHERS ---
-    @GetMapping({"/admin/vouchers", "/admin_vouchers.php"})
+    @GetMapping("/admin/vouchers")
     public String vouchers(Model model) {
         addCommonAdminAttributes(model, "vouchers");
         model.addAttribute("vouchers", adminService.getAllVouchers());
@@ -254,7 +254,7 @@ public class AdminController {
     }
 
     // --- TẤT CẢ SẢN PHẨM ---
-    @GetMapping({"/admin/products", "/admin_all_products.php"})
+    @GetMapping("/admin/products")
     public String allProducts(Model model) {
         addCommonAdminAttributes(model, "products");
         model.addAttribute("products", adminService.getAllProducts());
@@ -276,7 +276,7 @@ public class AdminController {
     }
 
     // --- TẤT CẢ ĐƠN HÀNG ---
-    @GetMapping({"/admin/orders", "/admin_all_orders.php"})
+    @GetMapping("/admin/orders")
     public String allOrders(Model model) {
         addCommonAdminAttributes(model, "orders");
         model.addAttribute("orders", adminService.getAllOrders());
@@ -295,7 +295,7 @@ public class AdminController {
     }
 
     // --- QUẢN LÝ NGƯỜI DÙNG ---
-    @GetMapping({"/admin/users", "/admin_users.php"})
+    @GetMapping("/admin/users")
     public String users(Model model) {
         addCommonAdminAttributes(model, "users");
         model.addAttribute("users", adminService.getAllUsers());
@@ -403,7 +403,7 @@ public class AdminController {
     }
 
     // --- ĐỐI SOÁT TÀI CHÍNH ---
-    @GetMapping({"/admin/doi-soat", "/admin_doi_soat.php"})
+    @GetMapping("/admin/doi-soat")
     public String financialReconciliation(Model model) {
         addCommonAdminAttributes(model, "doi_soat");
         model.addAttribute("report", adminService.getFinancialReport());
@@ -411,7 +411,7 @@ public class AdminController {
     }
 
     // --- DUYỆT RÚT TIỀN ---
-    @GetMapping({"/admin/rut-tien", "/admin_rut_tien.php"})
+    @GetMapping("/admin/rut-tien")
     public String withdrawalRequests(Model model) {
         addCommonAdminAttributes(model, "rut_tien");
         model.addAttribute("withdrawals", adminService.getAllWithdrawals());
@@ -440,7 +440,7 @@ public class AdminController {
     }
 
     // --- CÀI ĐẶT HỆ THỐNG / HOA HỒNG ---
-    @GetMapping({"/admin/settings", "/admin_settings.php"})
+    @GetMapping("/admin/settings")
     public String settings(Model model) {
         addCommonAdminAttributes(model, "settings");
         model.addAttribute("globalCommission", adminService.readCommissionFile());
@@ -477,7 +477,7 @@ public class AdminController {
     }
 
     // --- HỖ TRỢ / LIÊN HỆ ---
-    @GetMapping({"/admin/ho-tro", "/admin_ho_tro.php"})
+    @GetMapping("/admin/ho-tro")
     public String contacts(Model model) {
         addCommonAdminAttributes(model, "ho_tro");
         model.addAttribute("contacts", adminService.getAllContacts());
@@ -495,7 +495,7 @@ public class AdminController {
     }
 
     // --- THÔNG BÁO ---
-    @GetMapping({"/admin/thong-bao", "/admin_thong_bao.php"})
+    @GetMapping("/admin/thong-bao")
     public String notifications(Model model) {
         addCommonAdminAttributes(model, "thong_bao");
         model.addAttribute("notifications", adminService.getAllNotifications());
@@ -516,7 +516,7 @@ public class AdminController {
     }
 
     // --- TIN HOT ---
-    @GetMapping({"/admin/tin-hot", "/admin_tin_hot.php"})
+    @GetMapping("/admin/tin-hot")
     public String hotNews(Model model) {
         addCommonAdminAttributes(model, "tin_hot");
         model.addAttribute("hotNews", adminService.getHotNews());

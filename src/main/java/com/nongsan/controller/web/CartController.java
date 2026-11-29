@@ -31,7 +31,7 @@ public class CartController {
     @Autowired
     private SoDiaChiRepository soDiaChiRepository;
 
-    @GetMapping({"/gio-hang", "/gio_hang.php"})
+    @GetMapping("/gio-hang")
     public String viewCart(
             @RequestParam(value = "action", required = false) String action,
             @RequestParam(value = "id", required = false) Integer productId,
@@ -70,7 +70,7 @@ public class CartController {
         return "order/gio-hang";
     }
 
-    @PostMapping({"/cart/add", "/gio-hang/add", "/gio_hang.php"})
+    @PostMapping({"/cart/add", "/gio-hang/add"})
     public String addToCart(
             @RequestParam(value = "maNS", required = false) Integer maNS,
             @RequestParam(value = "id", required = false) Integer id,

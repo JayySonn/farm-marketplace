@@ -40,7 +40,7 @@ public class ProductService {
     }
 
     public Optional<NongSan> getProductById(Integer id) {
-        return nongSanRepository.findById(id);
+        return nongSanRepository.findByIdWithNongDanAndDanhMuc(id);
     }
 
     public List<DanhMuc> getAllCategories() {

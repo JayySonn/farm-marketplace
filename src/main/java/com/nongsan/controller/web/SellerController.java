@@ -75,7 +75,7 @@ public class SellerController {
     }
 
     // --- THÊM NÔNG SẢN ---
-    @GetMapping({"/them-nongsan", "/them_nongsan.php"})
+    @GetMapping("/them-nongsan")
     public String showAddProduct(HttpSession session, Model model) {
         String accessRedirect = approvedSellerRedirect(session);
         if (accessRedirect != null) return accessRedirect;
@@ -85,7 +85,7 @@ public class SellerController {
         return "seller/them-nongsan";
     }
 
-    @PostMapping({"/them-nongsan", "/them_nongsan.php"})
+    @PostMapping("/them-nongsan")
     public String handleAddProduct(
             @RequestParam("ten_ns") String tenNS,
             @RequestParam("ma_dm") Integer maDM,
@@ -113,7 +113,7 @@ public class SellerController {
     }
 
     // --- QUẢN LÝ SẢN PHẨM ---
-    @GetMapping({"/seller/quan-ly-san-pham", "/quan-ly-san-pham", "/quan_ly_san_pham.php"})
+    @GetMapping({"/seller/quan-ly-san-pham", "/quan-ly-san-pham"})
     public String manageProducts(HttpSession session, Model model) {
         String accessRedirect = approvedSellerRedirect(session);
         if (accessRedirect != null) return accessRedirect;
@@ -170,7 +170,7 @@ public class SellerController {
     }
 
     // --- QUẢN LÝ ĐƠN HÀNG ---
-    @GetMapping({"/seller/quan-ly-don-hang", "/quan-ly-don-hang", "/quan_ly_don_hang.php"})
+    @GetMapping({"/seller/quan-ly-don-hang", "/quan-ly-don-hang"})
     public String manageOrders(
             @RequestParam(value = "trang_thai", required = false) Integer trangThai,
             HttpSession session,
@@ -208,7 +208,7 @@ public class SellerController {
     }
 
     // --- VÍ CHỦ VƯỜN & RÚT TIỀN ---
-    @GetMapping({"/seller/vi-chu-vuon", "/vi-chu-vuon", "/vi_chu_vuon.php"})
+    @GetMapping({"/seller/vi-chu-vuon", "/vi-chu-vuon"})
     public String sellerWallet(HttpSession session, Model model) {
         String accessRedirect = approvedSellerRedirect(session);
         if (accessRedirect != null) return accessRedirect;

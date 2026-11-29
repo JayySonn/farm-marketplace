@@ -22,7 +22,7 @@ public class ProfileController {
     @Autowired
     private SellerService sellerService;
 
-    @GetMapping({"/cap-nhat-ho-so", "/cap_nhat_ho_so.php", "/user/ho-so", "/ho-so", "/ho_so.php"})
+    @GetMapping({"/cap-nhat-ho-so", "/user/ho-so", "/ho-so"})
     public String showProfile(HttpSession session, Model model) {
         Integer userId = (Integer) session.getAttribute("user_id");
         if (userId == null) {
@@ -38,7 +38,7 @@ public class ProfileController {
         return "user/cap-nhat-ho-so";
     }
 
-    @PostMapping({"/cap-nhat-ho-so", "/cap_nhat_ho_so.php"})
+    @PostMapping("/cap-nhat-ho-so")
     public String updateProfile(
             @RequestParam("ho_ten") String hoTen,
             @RequestParam("sdt") String sdt,

@@ -98,7 +98,7 @@ public class AdminService {
 
     // --- DUYỆT SẢN PHẨM ---
     public List<NongSan> getPendingProducts() {
-        return nongSanRepository.findByTrangThaiDuyet(0);
+        return nongSanRepository.findWithNongDanAndDanhMucByTrangThaiDuyet(0);
     }
 
     @Transactional
@@ -220,12 +220,12 @@ public class AdminService {
 
     // --- TẤT CẢ SẢN PHẨM ---
     public List<NongSan> getAllProducts() {
-        return nongSanRepository.findAll();
+        return nongSanRepository.findAllWithNongDanAndDanhMuc();
     }
 
     // --- TẤT CẢ ĐƠN HÀNG ---
     public List<DonHang> getAllOrders() {
-        return donHangRepository.findAllByOrderByNgayDatDesc();
+        return donHangRepository.findAllWithNguoiMuaOrderByNgayDatDesc();
     }
 
     @Transactional
@@ -359,7 +359,7 @@ public class AdminService {
 
     // --- ĐỐI SOÁT TÀI CHÍNH ---
     public Map<String, Object> getFinancialReport() {
-        List<DonHang> completedOrders = donHangRepository.findByTrangThaiOrderByNgayDatDesc(3);
+        List<DonHang> completedOrders = donHangRepository.findCompletedWithNguoiMuaOrderByNgayDatDesc();
         BigDecimal totalGross = BigDecimal.ZERO;
         BigDecimal totalCommission = BigDecimal.ZERO;
         BigDecimal totalSellerPayout = BigDecimal.ZERO;
@@ -369,7 +369,8 @@ public class AdminService {
             totalGross = totalGross.add(orderTotal);
 
             // Calculate commission from order items
-            List<ChiTietDonHang> items = chiTietDonHangRepository.findByMaDH(dh.getMaDH());
+            List<ChiTietDonHang> items =
+                    chiTietDonHangRepository.findByMaDHWithNongSanAndDanhMuc(dh.getMaDH());
             for (ChiTietDonHang item : items) {
                 NongSan ns = item.getNongSan();
                 double rate = 3.0;
@@ -394,7 +395,7 @@ public class AdminService {
 
     // --- YÊU CẦU RÚT TIỀN ---
     public List<YeuCauRutTien> getAllWithdrawals() {
-        return yeuCauRutTienRepository.findAllByOrderByNgayYeuCauDesc();
+        return yeuCauRutTienRepository.findAllWithNguoiDungOrderByNgayYeuCauDesc();
     }
 
     @Transactional
@@ -429,10 +430,6 @@ public class AdminService {
             Path path = Paths.get("cau_hinh_hoa_hong.txt");
             if (Files.exists(path)) {
                 return Files.readString(path).trim();
-            }
-            Path legacyPath = Paths.get("_legacy_php/cau_hinh_hoa_hong.txt");
-            if (Files.exists(legacyPath)) {
-                return Files.readString(legacyPath).trim();
             }
         } catch (Exception ignored) {}
         return "3";

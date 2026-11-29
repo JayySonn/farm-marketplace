@@ -6,7 +6,6 @@ Hệ thống chuyển đổi từ PHP thuần sang **Java 21 + Spring Boot 3** t
 - **Framework**: Spring Boot 3.2.5 (Spring Web, Thymeleaf, Spring Data JPA, Spring Security Crypto)
 - **Database**: MariaDB 10.6 (database: `web_nongsan`)
 - **Docker**: Multi-stage build (Maven 3.9 -> JRE 21), giữ nguyên cổng 8080 (Web App) và 8081 (phpMyAdmin).
-- **Legacy Source**: Nguồn code PHP cũ được lưu tại `_legacy_php/` làm tài liệu đối chiếu cho đến khi hoàn thành Phase 3.
 
 ---
 
@@ -68,29 +67,28 @@ web_ql_nongsan/
 │       ├── seller/                        ← (Phase 2)
 │       └── admin/                         ← (Phase 3)
 │
-├── _legacy_php/                           ← Thư mục lưu mã nguồn PHP đối chiếu nghiệp vụ
 └── docs/
     └── ARCHITECTURE.md                    ← Tài liệu kiến trúc
 ```
 
 ---
 
-## 3. URL Mapping (Phase 1)
+## 3. URL Mapping
 
-| Route chuẩn Spring | Route tương thích PHP | Controller | Mô tả |
-|--------------------|-----------------------|------------|-------|
-| `/` | `/index.php` | `HomeController` | Trang chủ: Hero, Tin hot, Flash sale, Best sellers, Danh mục, Nông sản |
-| `/chi-tiet/{id}` | `/chi_tiet.php` | `ProductController` | Chi tiết sản phẩm, danh sách đánh giá |
-| `/gioi-thieu` | `/gioi_thieu.php` | `PageController` | Giới thiệu thương hiệu |
-| `/lien-he` | `/lien_he.php` | `PageController` | Trang & form gửi liên hệ |
-| `/danh-gia` | `/danh_gia.php` | `PageController` | Xem toàn bộ đánh giá khách hàng |
-| `/login` | `/login.php` | `AuthController` | Đăng nhập (Khách hàng & Chủ vườn) |
-| `/dang-ky` | `/dang_ky.php` | `AuthController` | Đăng ký tài khoản (Khách hàng hoặc Chủ vườn) |
-| `/logout` | `?logout=1` | `AuthController` | Đăng xuất người dùng |
-| `/admin_login` | `/admin_login.php` | `AuthController` | Cổng đăng nhập quản trị viên |
-| `/uploads/**` | `/uploads/**` | `WebMvcConfig` | Phục vụ file upload tĩnh từ `storage/uploads` |
-| `/home_style.css` | `/home_style.css` | `WebMvcConfig` | CSS chung giao diện |
-| `/logo.png` | `/logo.png` | `WebMvcConfig` | Logo hệ thống |
+| Route Spring | Controller | Mô tả |
+|--------------|------------|-------|
+| `/` | `HomeController` | Trang chủ: Hero, Tin hot, Flash sale, Best sellers, Danh mục, Nông sản |
+| `/chi-tiet/{id}` | `ProductController` | Chi tiết sản phẩm, danh sách đánh giá |
+| `/gioi-thieu` | `PageController` | Giới thiệu thương hiệu |
+| `/lien-he` | `PageController` | Trang & form gửi liên hệ |
+| `/danh-gia` | `PageController` | Xem toàn bộ đánh giá khách hàng |
+| `/login` | `AuthController` | Đăng nhập (Khách hàng & Chủ vườn) |
+| `/dang-ky` | `AuthController` | Đăng ký tài khoản (Khách hàng hoặc Chủ vườn) |
+| `/logout` | `AuthController` | Đăng xuất người dùng |
+| `/admin-login` | `AuthController` | Cổng đăng nhập quản trị viên |
+| `/uploads/**` | `WebMvcConfig` | Phục vụ file upload tĩnh từ `storage/uploads` |
+| `/home_style.css` | `WebMvcConfig` | CSS chung giao diện |
+| `/logo.png` | `WebMvcConfig` | Logo hệ thống |
 
 ---
 

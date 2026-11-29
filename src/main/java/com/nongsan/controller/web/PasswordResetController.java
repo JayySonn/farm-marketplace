@@ -29,12 +29,12 @@ public class PasswordResetController {
     private PasswordEncoder passwordEncoder;
 
     // --- QUÊN MẬT KHẨU ---
-    @GetMapping({"/quen-mat-khau", "/quen_mat_khau.php"})
+    @GetMapping("/quen-mat-khau")
     public String showForgotPassword() {
         return "auth/quen-mat-khau";
     }
 
-    @PostMapping({"/quen-mat-khau", "/quen_mat_khau.php"})
+    @PostMapping("/quen-mat-khau")
     public String processForgotPassword(
             @RequestParam("tai_khoan") String email,
             HttpServletRequest request,
@@ -58,7 +58,7 @@ public class PasswordResetController {
         nguoiDungRepository.save(user);
 
         String baseUrl = request.getScheme() + "://" + request.getServerName() + ":" + request.getServerPort();
-        String resetLink = baseUrl + "/dat_lai_mat_khau.php?email=" + user.getEmail() + "&token=" + token;
+        String resetLink = baseUrl + "/dat-lai-mat-khau?email=" + user.getEmail() + "&token=" + token;
 
         emailService.sendPasswordResetEmail(user.getEmail(), resetLink);
         model.addAttribute("success", "Đã gửi liên kết khôi phục mật khẩu vào email của bạn. Vui lòng kiểm tra hộp thư!");
@@ -67,7 +67,7 @@ public class PasswordResetController {
     }
 
     // --- ĐẶT LẠI MẬT KHẨU ---
-    @GetMapping({"/dat-lai-mat-khau", "/dat_lai_mat_khau.php"})
+    @GetMapping("/dat-lai-mat-khau")
     public String showResetPassword(
             @RequestParam(value = "email", required = false) String email,
             @RequestParam(value = "token", required = false) String token,
@@ -91,7 +91,7 @@ public class PasswordResetController {
         return "auth/dat-lai-mat-khau";
     }
 
-    @PostMapping({"/dat-lai-mat-khau", "/dat_lai_mat_khau.php"})
+    @PostMapping("/dat-lai-mat-khau")
     public String processResetPassword(
             @RequestParam("email") String email,
             @RequestParam("token") String token,

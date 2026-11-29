@@ -21,17 +21,17 @@ public class PageController {
     @Autowired
     private CommonService commonService;
 
-    @GetMapping({"/gioi-thieu", "/gioi_thieu.php"})
+    @GetMapping("/gioi-thieu")
     public String gioiThieu() {
         return "public/gioi-thieu";
     }
 
-    @GetMapping({"/lien-he", "/lien_he.php"})
+    @GetMapping("/lien-he")
     public String lienHe(Model model) {
         return "public/lien-he";
     }
 
-    @PostMapping({"/lien-he", "/lien_he.php"})
+    @PostMapping("/lien-he")
     public String guiLienHe(
             @RequestParam("hoTen") String hoTen,
             @RequestParam("email") String email,
@@ -67,7 +67,7 @@ public class PageController {
         return "public/lien-he";
     }
 
-    @GetMapping({"/danh-gia", "/danh_gia.php"})
+    @GetMapping("/danh-gia")
     public String danhGia(Model model) {
         List<DanhGia> reviews = commonService.getAllReviews();
         model.addAttribute("reviews", reviews);

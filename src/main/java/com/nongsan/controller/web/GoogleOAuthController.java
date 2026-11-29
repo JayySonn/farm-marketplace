@@ -28,7 +28,7 @@ public class GoogleOAuthController {
     @Value("${app.google.client-secret}")
     private String clientSecret;
 
-    @Value("${app.google.redirect-uri:http://localhost:8080/google_callback.php}")
+    @Value("${app.google.redirect-uri:http://localhost:8080/google_callback}")
     private String redirectUri;
 
     @Autowired
@@ -40,7 +40,7 @@ public class GoogleOAuthController {
     private final RestTemplate restTemplate = new RestTemplate();
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    @GetMapping({"/google_callback", "/google_callback.php"})
+    @GetMapping("/google_callback")
     public String googleCallback(
             @RequestParam(value = "code", required = false) String code,
             HttpSession session

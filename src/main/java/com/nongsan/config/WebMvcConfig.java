@@ -54,16 +54,16 @@ public class WebMvcConfig implements WebMvcConfigurer {
                 .excludePathPatterns("/uploads/**", "/home_style.css", "/home_script.js", "/logo.png", "/css/**", "/js/**", "/images/**");
 
         registry.addInterceptor(adminAuthInterceptor)
-                .addPathPatterns("/admin/**", "/admin_*.php", "/admin_*")
-                .excludePathPatterns("/admin_login", "/admin_login.php", "/admin-login");
+                .addPathPatterns("/admin/**")
+                .excludePathPatterns("/admin_login", "/admin-login");
 
         registry.addInterceptor(sellerApprovalInterceptor)
                 .addPathPatterns(
                         "/seller/**",
-                        "/them-nongsan", "/them_nongsan.php",
-                        "/quan-ly-san-pham", "/quan_ly_san_pham.php",
-                        "/quan-ly-don-hang", "/quan_ly_don_hang.php",
-                        "/vi-chu-vuon/**", "/vi_chu_vuon.php"
+                        "/them-nongsan",
+                        "/quan-ly-san-pham",
+                        "/quan-ly-don-hang",
+                        "/vi-chu-vuon/**"
                 );
     }
 }

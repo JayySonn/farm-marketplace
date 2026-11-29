@@ -9,4 +9,3 @@
 | `src/main/java/com/nongsan/service/OrderService.java` | checkout | Submitted discount/shipping ignored; voucher and totals recalculated server-side | Business rule/security | High | Database voucher rules and server calculation | Fixed |
 | `src/main/java/com/nongsan/service/OrderService.java` | cart/checkout | Quantity guard rejects non-finite, zero, negative, and excessive values | Stable validation rule | High | Centralized validation/config limit | Fixed |
 | `src/main/java/com/nongsan/controller/**` | various | Role IDs `1/2/3`, routes, session keys, template names | Stable constant/maintainability | Medium | Named constants/enums and route/view constants | Open |
-| `_legacy_php/**` | various | Legacy demo/data/config values | Legacy/demo | Unknown | Isolate legacy from production and verify deployment exposure | Open |

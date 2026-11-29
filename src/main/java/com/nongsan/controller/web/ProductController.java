@@ -29,8 +29,8 @@ public class ProductController {
         return renderProductDetail(id, null, model);
     }
 
-    @GetMapping({"/chi_tiet.php"})
-    public String productDetailLegacy(
+    @GetMapping("/chi-tiet")
+    public String productDetail(
             @RequestParam(value = "id", required = false) Integer id,
             @RequestParam(value = "ten", required = false) String ten,
             Model model

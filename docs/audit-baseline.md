@@ -20,7 +20,7 @@
 ## Active application
 
 The checked-out application entry point is `src/main/java/com/nongsan/NongSanApplication.java`.
-Spring MVC is the active web application. `_legacy_php/` is retained as legacy/reference code and is not the Spring Boot runtime entry point.
+Spring MVC is the active web application.
 
 ## Architecture
 

@@ -21,7 +21,7 @@ public class AuthController {
     private AuthService authService;
 
     // --- LOGIN ---
-    @GetMapping({"/login", "/login.php"})
+    @GetMapping("/login")
     public String loginPage(
             HttpSession session,
             @RequestParam(value = "error", required = false) String error,
@@ -36,7 +36,7 @@ public class AuthController {
         return "auth/login";
     }
 
-    @PostMapping({"/login", "/login.php"})
+    @PostMapping("/login")
     public String processLogin(
             @ModelAttribute LoginDto loginDto,
             HttpSession session,
@@ -59,7 +59,7 @@ public class AuthController {
     }
 
     // --- REGISTER ---
-    @GetMapping({"/dang-ky", "/dang_ky.php"})
+    @GetMapping("/dang-ky")
     public String registerPage(HttpSession session) {
         if (session.getAttribute("user_id") != null) {
             return "redirect:/";
@@ -67,7 +67,7 @@ public class AuthController {
         return "auth/dang-ky";
     }
 
-    @PostMapping({"/dang-ky", "/dang_ky.php"})
+    @PostMapping("/dang-ky")
     public String processRegister(
             @ModelAttribute RegisterDto registerDto,
             Model model
@@ -88,7 +88,7 @@ public class AuthController {
     }
 
     // --- LOGOUT ---
-    @GetMapping({"/logout", "/logout.php"})
+    @GetMapping("/logout")
     public String logout(HttpSession session) {
         if (session != null) {
             session.invalidate();
@@ -97,7 +97,7 @@ public class AuthController {
     }
 
     // --- ADMIN LOGIN ---
-    @GetMapping({"/admin_login", "/admin_login.php"})
+    @GetMapping({"/admin_login", "/admin-login"})
     public String adminLoginPage(HttpSession session) {
         Integer role = (Integer) session.getAttribute("user_role");
         if (session.getAttribute("user_id") != null && role != null && role == 1) {
@@ -106,7 +106,7 @@ public class AuthController {
         return "auth/admin-login";
     }
 
-    @PostMapping({"/admin_login", "/admin_login.php"})
+    @PostMapping({"/admin_login", "/admin-login"})
     public String processAdminLogin(
             @RequestParam(value = "email", required = false) String email,
             @RequestParam(value = "taiKhoan", required = false) String taiKhoan,

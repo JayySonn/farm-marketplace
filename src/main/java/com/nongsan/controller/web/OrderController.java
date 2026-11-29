@@ -44,7 +44,7 @@ public class OrderController {
     private ChiTietDonHangRepository chiTietDonHangRepository;
 
     // --- TRANG ĐẶT HÀNG ---
-    @GetMapping({"/dat-hang", "/dat_hang.php"})
+    @GetMapping("/dat-hang")
     public String viewDatHang(
             @RequestParam(value = "id", required = false) Integer productId,
             @RequestParam(value = "qty", defaultValue = "1") Float qty,
@@ -88,7 +88,7 @@ public class OrderController {
     }
 
     // --- XÁC NHẬN ĐẶT HÀNG ---
-    @PostMapping({"/dat-hang", "/dat_hang.php", "/order/checkout"})
+    @PostMapping({"/dat-hang", "/order/checkout"})
     public String submitOrder(
             @ModelAttribute CheckoutDto checkoutDto,
             HttpServletRequest request,
@@ -116,7 +116,7 @@ public class OrderController {
     }
 
     // --- LỊCH SỬ MUA HÀNG ---
-    @GetMapping({"/lich-su-mua-hang", "/lich_su_mua_hang.php"})
+    @GetMapping("/lich-su-mua-hang")
     public String orderHistory(
             @RequestParam(value = "tab", defaultValue = "tat_ca") String tab,
             @RequestParam(value = "action", required = false) String action,

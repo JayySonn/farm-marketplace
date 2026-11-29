@@ -14,7 +14,7 @@ public class AdminAuthInterceptor implements HandlerInterceptor {
         String uri = request.getRequestURI();
 
         // Bỏ qua trang đăng nhập admin
-        if (uri.endsWith("/admin_login") || uri.endsWith("/admin_login.php") || uri.endsWith("/admin-login")) {
+        if (uri.endsWith("/admin_login") || uri.endsWith("/admin-login")) {
             return true;
         }
 
@@ -27,7 +27,7 @@ public class AdminAuthInterceptor implements HandlerInterceptor {
         }
 
         // Chưa đăng nhập hoặc không phải admin -> chuyển hướng về trang admin login
-        response.sendRedirect(request.getContextPath() + "/admin_login.php");
+        response.sendRedirect(request.getContextPath() + "/admin_login");
         return false;
     }
 }

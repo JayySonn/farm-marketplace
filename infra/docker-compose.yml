@@ -19,14 +19,14 @@ services:
       DB_USER: root
       DB_PASS: ""
       UPLOAD_DIR: /app/storage/uploads
-      ADMIN_PROFILE_PIN_BCRYPT: $2a$10$EV0gjPjgUc53cmtLr37nDebENHT/PG./l2vEmAhtnV1Lm4xryraiO
+      ADMIN_PROFILE_PIN_BCRYPT: "$$2a$$10$$EV0gjPjgUc53cmtLr37nDebENHT/PG./l2vEmAhtnV1Lm4xryraiO"
       VNPAY_TMN_CODE: "TESTCODE01"
       VNPAY_HASH_SECRET: "TESTSECRETKEY123456"
       VNPAY_URL: "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html"
       VNPAY_RETURN_URL: "http://localhost:8080/vnpay_return"
       GOOGLE_CLIENT_ID: "test-client-id.apps.googleusercontent.com"
       GOOGLE_CLIENT_SECRET: "test-client-secret"
-      GOOGLE_REDIRECT_URI: "http://localhost:8080/google_callback.php"
+      GOOGLE_REDIRECT_URI: "http://localhost:8080/google_callback"
 
   db:
     image: mariadb:10.6

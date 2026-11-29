@@ -32,7 +32,7 @@ public class PaymentController {
         return "redirect:" + paymentUrl;
     }
 
-    @GetMapping({"/vnpay_return", "/vnpay_return.php"})
+    @GetMapping("/vnpay_return")
     public String vnpayReturn(
             @RequestParam Map<String, String> params,
             Model model

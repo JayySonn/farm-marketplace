@@ -73,7 +73,7 @@ public class SellerService {
 
     public List<NongSan> getSellerProducts(Integer sellerId) {
         requireApprovedSeller(sellerId);
-        return nongSanRepository.findByNongDan_MaND(sellerId);
+        return nongSanRepository.findByNongDanMaNDWithNongDanAndDanhMuc(sellerId);
     }
 
     public List<DanhMuc> getAllCategories() {
