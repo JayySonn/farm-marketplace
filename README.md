@@ -1,4 +1,4 @@
-🌾 Farm Marketplace — Nông Sản Việt
+ Farm Marketplace — Nông Sản Việt
 
 Website thương mại điện tử nông sản: Người mua – Người bán (Chủ vườn) – Admin.
 
