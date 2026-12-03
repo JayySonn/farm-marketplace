@@ -1,7 +1,7 @@
 package com.nongsan.controller.web;
 
-import com.nongsan.entity.DanhGia;
-import com.nongsan.entity.LienHe;
+import com.nongsan.dto.ContactRequestDto;
+import com.nongsan.dto.ReviewDto;
 import com.nongsan.service.CommonService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 @Controller
@@ -23,12 +22,12 @@ public class PageController {
 
     @GetMapping("/gioi-thieu")
     public String gioiThieu() {
-        return "public/gioi-thieu";
+        return "public/about";
     }
 
     @GetMapping("/lien-he")
     public String lienHe(Model model) {
-        return "public/lien-he";
+        return "public/contact";
     }
 
     @PostMapping("/lien-he")
@@ -43,34 +42,30 @@ public class PageController {
         if (hoTen == null || hoTen.trim().isEmpty() || email == null || email.trim().isEmpty()
                 || chuDe == null || chuDe.trim().isEmpty() || noiDung == null || noiDung.trim().isEmpty()) {
             model.addAttribute("thongBao", "<div class='alert alert-warning rounded-4 fw-bold text-center border-0 shadow-sm mt-3'>Vui lòng điền và chọn đầy đủ thông tin!</div>");
-            return "public/lien-he";
+            return "public/contact";
         }
 
         try {
-            LienHe lh = new LienHe();
-            lh.setHoTen(hoTen.trim());
-            lh.setEmail(email.trim());
-            lh.setChuDe(chuDe.trim());
-            lh.setNoiDung(noiDung.trim());
-            lh.setNgayGui(LocalDateTime.now());
-            lh.setTrangThai(0);
-
             Integer userId = (Integer) session.getAttribute("user_id");
-            lh.setMaND(userId);
-
-            commonService.saveContact(lh);
+            commonService.saveContact(new ContactRequestDto(
+                    hoTen.trim(),
+                    email.trim(),
+                    chuDe.trim(),
+                    noiDung.trim(),
+                    userId
+            ));
             model.addAttribute("thongBao", "<div class='alert alert-success rounded-4 fw-bold text-center border-0 shadow-sm mt-3'><i data-lucide='check-circle' class='d-inline mb-1'></i> Cảm ơn bạn! Yêu cầu hỗ trợ đã được gửi thành công.</div>");
         } catch (Exception e) {
             model.addAttribute("thongBao", "<div class='alert alert-danger rounded-4 fw-bold text-center border-0 shadow-sm mt-3'>Có lỗi xảy ra: " + e.getMessage() + "</div>");
         }
 
-        return "public/lien-he";
+        return "public/contact";
     }
 
     @GetMapping("/danh-gia")
     public String danhGia(Model model) {
-        List<DanhGia> reviews = commonService.getAllReviews();
+        List<ReviewDto> reviews = commonService.getAllReviews();
         model.addAttribute("reviews", reviews);
-        return "public/danh-gia";
+        return "public/reviews";
     }
 }

@@ -1,7 +1,14 @@
 package com.nongsan.service;
 
+import com.nongsan.dto.CategoryDto;
+import com.nongsan.dto.SellerOrderDto;
+import com.nongsan.dto.SellerOrderLineDto;
+import com.nongsan.dto.SellerProductDto;
+import com.nongsan.dto.SellerProfileDto;
+import com.nongsan.dto.WithdrawalRequestDto;
 import com.nongsan.entity.*;
 import com.nongsan.repository.*;
+import com.nongsan.util.ImageUploadValidator;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -10,7 +17,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -71,13 +77,27 @@ public class SellerService {
         return seller;
     }
 
-    public List<NongSan> getSellerProducts(Integer sellerId) {
+    public List<SellerProductDto> getSellerProducts(Integer sellerId) {
         requireApprovedSeller(sellerId);
-        return nongSanRepository.findByNongDanMaNDWithNongDanAndDanhMuc(sellerId);
+        return nongSanRepository.findByNongDanMaNDWithNongDanAndDanhMuc(sellerId).stream()
+                .map(product -> new SellerProductDto(
+                        product.getMaNS(),
+                        product.getTenNS(),
+                        product.getAnhTrangChu(),
+                        product.getTieuChuan(),
+                        product.getDanhMuc() != null ? product.getDanhMuc().getTenDM() : null,
+                        product.getGiaBan(),
+                        product.getSoLuongTon(),
+                        product.getDonViTinh(),
+                        product.getTrangThaiDuyet()
+                ))
+                .toList();
     }
 
-    public List<DanhMuc> getAllCategories() {
-        return danhMucRepository.findAll();
+    public List<CategoryDto> getAllCategories() {
+        return danhMucRepository.findAll().stream()
+                .map(category -> new CategoryDto(category.getMaDM(), category.getTenDM(), category.getHinhAnh()))
+                .toList();
     }
 
     @Transactional
@@ -104,21 +124,14 @@ public class SellerService {
         ns.setTrangThaiDuyet(0); // Chờ duyệt
 
         if (hinhAnh != null && !hinhAnh.isEmpty()) {
-            String originalFilename = hinhAnh.getOriginalFilename();
-            String ext = "";
-            if (originalFilename != null && originalFilename.contains(".")) {
-                ext = originalFilename.substring(originalFilename.lastIndexOf(".")).toLowerCase();
-            }
-            if (!ext.equals(".jpg") && !ext.equals(".jpeg") && !ext.equals(".png") && !ext.equals(".webp")) {
-                throw new IllegalArgumentException("Chỉ chấp nhận file ảnh JPG, JPEG, PNG, WEBP.");
-            }
+            String ext = ImageUploadValidator.detectAllowedExtension(hinhAnh);
 
             try {
                 Path uploadPath = Paths.get(uploadDir);
                 if (!Files.exists(uploadPath)) {
                     Files.createDirectories(uploadPath);
                 }
-                String fileName = System.currentTimeMillis() + "_" + originalFilename.replaceAll("\\s+", "_");
+                String fileName = System.currentTimeMillis() + "_" + ext;
                 Path filePath = uploadPath.resolve(fileName);
                 Files.copy(hinhAnh.getInputStream(), filePath);
                 ns.setHinhAnh("uploads/" + fileName);
@@ -168,9 +181,26 @@ public class SellerService {
         }
     }
 
-    public List<DonHang> getSellerOrders(Integer sellerId, Integer trangThai) {
+    public List<SellerOrderDto> getSellerOrders(Integer sellerId, Integer trangThai) {
         requireApprovedSeller(sellerId);
-        return donHangRepository.findSellerOrders(sellerId, trangThai);
+        return donHangRepository.findSellerOrders(sellerId, trangThai).stream()
+                .map(order -> new SellerOrderDto(
+                        order.getMaDH(),
+                        order.getNgayDat(),
+                        order.getTrangThai(),
+                        order.getDiaChiGiaoHang(),
+                        order.getPhuongThucThanhToan(),
+                        order.getChiTietDonHangs() == null ? List.of() : order.getChiTietDonHangs().stream()
+                                .map(item -> new SellerOrderLineDto(
+                                        item.getMaNS(),
+                                        item.getNongSan() != null ? item.getNongSan().getAnhTrangChu() : null,
+                                        item.getNongSan() != null ? item.getNongSan().getTenNS() : null,
+                                        item.getSoLuong(),
+                                        item.getDonGia()
+                                ))
+                                .toList()
+                ))
+                .toList();
     }
 
     @Transactional
@@ -191,42 +221,24 @@ public class SellerService {
         }
 
         Integer oldStatus = dh.getTrangThai();
+        boolean validTransition = (Integer.valueOf(0).equals(oldStatus)
+                && (Integer.valueOf(1).equals(newStatus) || Integer.valueOf(4).equals(newStatus)))
+                || (Integer.valueOf(1).equals(oldStatus)
+                && (Integer.valueOf(2).equals(newStatus) || Integer.valueOf(4).equals(newStatus)));
+        if (!validTransition) {
+            throw new IllegalStateException("Chuyển trạng thái đơn hàng không hợp lệ.");
+        }
+        if (Integer.valueOf(4).equals(newStatus)
+                && Integer.valueOf(1).equals(dh.getTrangThaiThanhToan())) {
+            throw new IllegalStateException("Đơn hàng đã thanh toán; cần xử lý hoàn tiền trước khi hủy.");
+        }
+
         dh.setTrangThai(newStatus);
         donHangRepository.save(dh);
 
-        // Khi đơn hàng hoàn tất (3) -> cộng tiền doanh thu vào ví chủ vườn (khớp legacy hoan_thành)
-        if (newStatus == 3 && !newStatus.equals(oldStatus)) {
-            creditSellerOnOrderComplete(items, sellerId);
-        }
         // Khi hủy đơn (4) -> hoàn lại tồn kho cho sản phẩm của chủ vườn (khớp legacy huy_don)
-        if (newStatus == 4 && !newStatus.equals(oldStatus)) {
+        if (Integer.valueOf(4).equals(newStatus)) {
             restoreStockOnOrderCancel(items, sellerId);
-        }
-    }
-
-    private void creditSellerOnOrderComplete(List<ChiTietDonHang> items, Integer sellerId) {
-        BigDecimal total = BigDecimal.ZERO;
-        for (ChiTietDonHang ct : items) {
-            NongSan ns = ct.getNongSan();
-            if (ns == null || ns.getNongDan() == null || !ns.getNongDan().getMaND().equals(sellerId)) {
-                continue;
-            }
-            BigDecimal soLuong = BigDecimal.valueOf(ct.getSoLuong() != null ? ct.getSoLuong() : 0f);
-            BigDecimal donGia = ct.getDonGia() != null ? ct.getDonGia() : BigDecimal.ZERO;
-            Integer tienSanBu = ct.getTienSanBu() != null ? ct.getTienSanBu() : 0;
-            BigDecimal tong = soLuong.multiply(donGia).add(BigDecimal.valueOf(tienSanBu));
-            BigDecimal hoaHong = BigDecimal.ZERO;
-            if (ns.getDanhMuc() != null && ns.getDanhMuc().getHoaHong() != null) {
-                hoaHong = ns.getDanhMuc().getHoaHong();
-            }
-            BigDecimal phi = tong.multiply(hoaHong).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
-            total = total.add(tong.subtract(phi));
-        }
-        if (total.compareTo(BigDecimal.ZERO) > 0) {
-            NguoiDung seller = nguoiDungRepository.findById(sellerId)
-                    .orElseThrow(() -> new IllegalArgumentException("Chủ vườn không tồn tại!"));
-            seller.setSoDuVi((seller.getSoDuVi() != null ? seller.getSoDuVi() : BigDecimal.ZERO).add(total));
-            nguoiDungRepository.save(seller);
         }
     }
 
@@ -241,51 +253,34 @@ public class SellerService {
         }
     }
 
-    public NguoiDung getSellerProfile(Integer sellerId) {
-        return nguoiDungRepository.findById(sellerId).orElse(null);
+    public SellerProfileDto getSellerProfile(Integer sellerId) {
+        return nguoiDungRepository.findById(sellerId)
+                .map(seller -> new SellerProfileDto(
+                        seller.getHoTen(),
+                        seller.getSoDienThoai(),
+                        seller.getEmail(),
+                        seller.getDiaChi(),
+                        seller.getTenVuon(),
+                        seller.getAvatarUrl(),
+                        seller.getSoDuVi(),
+                        seller.getNganHang(),
+                        seller.getSoTaiKhoan(),
+                        seller.getSellerApprovalStatus()
+                ))
+                .orElse(null);
     }
 
-    @Transactional
-    public void updateSellerProfile(Integer sellerId, String hoTen, String sdt, String email,
-                                    String diaChi, String tenVuon, String cccd, String nganHang,
-                                    String soTaiKhoan, MultipartFile anhMat) {
-        NguoiDung seller = nguoiDungRepository.findById(sellerId)
-                .orElseThrow(() -> new IllegalArgumentException("Người dùng không tồn tại!"));
-
-        if (hoTen != null) seller.setHoTen(hoTen.trim());
-        if (sdt != null) seller.setSoDienThoai(sdt.trim());
-        if (email != null) seller.setEmail(email.trim());
-        if (diaChi != null) seller.setDiaChi(diaChi.trim());
-        if (tenVuon != null) seller.setTenVuon(tenVuon.trim());
-        if (cccd != null) seller.setCccd(cccd.trim());
-        if (nganHang != null) seller.setNganHang(nganHang.trim());
-        if (soTaiKhoan != null) seller.setSoTaiKhoan(soTaiKhoan.trim());
-
-        if (anhMat != null && !anhMat.isEmpty()) {
-            try {
-                Path userUploadPath = Paths.get(uploadDir, "users");
-                if (!Files.exists(userUploadPath)) {
-                    Files.createDirectories(userUploadPath);
-                }
-                String ext = ".jpg";
-                String orig = anhMat.getOriginalFilename();
-                if (orig != null && orig.contains(".")) {
-                    ext = orig.substring(orig.lastIndexOf("."));
-                }
-                String fileName = "cv_" + System.currentTimeMillis() + ext;
-                Files.copy(anhMat.getInputStream(), userUploadPath.resolve(fileName));
-                seller.setAnhMat("uploads/users/" + fileName);
-            } catch (IOException e) {
-                throw new RuntimeException("Lỗi lưu ảnh: " + e.getMessage());
-            }
-        }
-
-        nguoiDungRepository.save(seller);
-    }
-
-    public List<YeuCauRutTien> getWithdrawalRequests(Integer sellerId) {
+    public List<WithdrawalRequestDto> getWithdrawalRequests(Integer sellerId) {
         requireApprovedSeller(sellerId);
-        return yeuCauRutTienRepository.findByMaNDOrderByNgayYeuCauDesc(sellerId);
+        return yeuCauRutTienRepository.findByMaNDOrderByNgayYeuCauDesc(sellerId).stream()
+                .map(request -> new WithdrawalRequestDto(
+                        request.getMaYC(),
+                        request.getSoTien(),
+                        request.getNgayYeuCau(),
+                        request.getTrangThai(),
+                        request.getGhiChu()
+                ))
+                .toList();
     }
 
     @Transactional

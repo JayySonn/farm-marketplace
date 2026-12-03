@@ -32,7 +32,8 @@ CREATE TABLE `chitietdonhang` (
   `MaNS` int(11) NOT NULL,
   `SoLuong` float NOT NULL,
   `DonGia` decimal(15,2) NOT NULL,
-  `TienSànBù` int(11) DEFAULT 0
+  `TienSànBù` int(11) DEFAULT 0,
+  `WalletCredited` tinyint(1) NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --

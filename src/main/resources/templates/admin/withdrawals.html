@@ -43,12 +43,12 @@
                         <tr th:each="w : ${withdrawals}">
                             <td class="fw-bold" th:text="'#' + ${w.maYC}">#1</td>
                             <td>
-                                <div class="fw-bold text-white" th:text="${w.nguoiDung != null ? w.nguoiDung.hoTen : 'User #' + w.maND}">Tên</div>
-                                <div class="small text-light opacity-50" th:text="${w.nguoiDung != null ? w.nguoiDung.tenVuon : ''}">Vườn</div>
+                                <div class="fw-bold text-white" th:text="${w.sellerName != null ? w.sellerName : 'User #' + w.maND}">Tên</div>
+                                <div class="small text-light opacity-50" th:text="${w.sellerGardenName != null ? w.sellerGardenName : ''}">Vườn</div>
                             </td>
                             <td>
-                                <div class="text-white" th:text="${w.nguoiDung != null ? w.nguoiDung.nganHang : 'N/A'}">Vietcombank</div>
-                                <div class="small text-light opacity-75 fw-bold" th:text="${w.nguoiDung != null ? w.nguoiDung.soTaiKhoan : ''}">123456789</div>
+                                <div class="text-white" th:text="${w.bankName != null ? w.bankName : 'N/A'}">Vietcombank</div>
+                                <div class="small text-light opacity-75 fw-bold" th:text="${w.bankAccount != null ? w.bankAccount : ''}">123456789</div>
                             </td>
                             <td class="fw-bold text-warning fs-6" th:text="${#numbers.formatDecimal(w.soTien, 0, 'COMMA', 0, 'POINT')} + 'đ'">100.000đ</td>
                             <td class="small text-light opacity-75" th:text="${w.ngayYeuCau != null ? #temporals.format(w.ngayYeuCau, 'dd/MM/yyyy HH:mm') : '-'}">01/01/2026</td>

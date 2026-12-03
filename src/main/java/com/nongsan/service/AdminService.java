@@ -1,6 +1,17 @@
 package com.nongsan.service;
 
 import com.nongsan.entity.*;
+import com.nongsan.dto.AdminContactDto;
+import com.nongsan.dto.AdminCategoryDto;
+import com.nongsan.dto.AdminFlashSaleProductDto;
+import com.nongsan.dto.AdminNotificationDto;
+import com.nongsan.dto.AdminOrderDto;
+import com.nongsan.dto.AdminProductDto;
+import com.nongsan.dto.AdminUserListDto;
+import com.nongsan.dto.AdminVoucherDto;
+import com.nongsan.dto.AdminWithdrawalDto;
+import com.nongsan.dto.FlashSaleDto;
+import com.nongsan.dto.NewsDto;
 import com.nongsan.repository.*;
 import com.nongsan.dto.AdminUserPrivateProfileDto;
 import com.nongsan.repository.SellerStatisticsProjection;
@@ -97,8 +108,10 @@ public class AdminService {
     }
 
     // --- DUYỆT SẢN PHẨM ---
-    public List<NongSan> getPendingProducts() {
-        return nongSanRepository.findWithNongDanAndDanhMucByTrangThaiDuyet(0);
+    public List<AdminProductDto> getPendingProducts() {
+        return nongSanRepository.findWithNongDanAndDanhMucByTrangThaiDuyet(0).stream()
+                .map(this::toAdminProductDto)
+                .toList();
     }
 
     @Transactional
@@ -123,8 +136,15 @@ public class AdminService {
     }
 
     // --- DANH MỤC ---
-    public List<DanhMuc> getAllCategories() {
-        return danhMucRepository.findAll();
+    public List<AdminCategoryDto> getAllCategories() {
+        return danhMucRepository.findAll().stream()
+                .map(category -> new AdminCategoryDto(
+                        category.getMaDM(),
+                        category.getTenDM(),
+                        category.getHinhAnh(),
+                        category.getHoaHong()
+                ))
+                .toList();
     }
 
     @Transactional
@@ -151,12 +171,29 @@ public class AdminService {
     }
 
     // --- FLASH SALE ---
-    public List<FlashSale> getAllFlashSales() {
-        return flashSaleRepository.findAll();
+    public List<FlashSaleDto> getAllFlashSales() {
+        return flashSaleRepository.findAll().stream()
+                .map(flashSale -> new FlashSaleDto(
+                        flashSale.getMaFS(),
+                        flashSale.getTenChuongTrinh(),
+                        flashSale.getThoiGianBatDau(),
+                        flashSale.getThoiGianKetThuc(),
+                        flashSale.getTrangThai()
+                ))
+                .toList();
     }
 
-    public List<ChiTietFlashSale> getFlashSaleProducts(Integer maFS) {
-        return chiTietFlashSaleRepository.findByMaFSWithNongSan(maFS);
+    public List<AdminFlashSaleProductDto> getFlashSaleProducts(Integer maFS) {
+        return chiTietFlashSaleRepository.findByMaFSWithNongSan(maFS).stream()
+                .map(item -> new AdminFlashSaleProductDto(
+                        item.getMaNS(),
+                        item.getNongSan() != null ? item.getNongSan().getAnhTrangChu() : null,
+                        item.getNongSan() != null ? item.getNongSan().getTenNS() : null,
+                        item.getGiaFlashSale(),
+                        item.getSoLuongKhuyenMai(),
+                        item.getDaBan()
+                ))
+                .toList();
     }
 
     @Transactional
@@ -195,8 +232,17 @@ public class AdminService {
     }
 
     // --- VOUCHERS ---
-    public List<MaGiamGia> getAllVouchers() {
-        return maGiamGiaRepository.findAll();
+    public List<AdminVoucherDto> getAllVouchers() {
+        return maGiamGiaRepository.findAll().stream()
+                .map(voucher -> new AdminVoucherDto(
+                        voucher.getMaCode(),
+                        voucher.getPhanTramGiam(),
+                        voucher.getTienGiamTrucTiep(),
+                        voucher.getDonToiThieu(),
+                        voucher.getSoLuong(),
+                        voucher.getNgayHetHan()
+                ))
+                .toList();
     }
 
     @Transactional
@@ -219,13 +265,17 @@ public class AdminService {
     }
 
     // --- TẤT CẢ SẢN PHẨM ---
-    public List<NongSan> getAllProducts() {
-        return nongSanRepository.findAllWithNongDanAndDanhMuc();
+    public List<AdminProductDto> getAllProducts() {
+        return nongSanRepository.findAllWithNongDanAndDanhMuc().stream()
+                .map(this::toAdminProductDto)
+                .toList();
     }
 
     // --- TẤT CẢ ĐƠN HÀNG ---
-    public List<DonHang> getAllOrders() {
-        return donHangRepository.findAllWithNguoiMuaOrderByNgayDatDesc();
+    public List<AdminOrderDto> getAllOrders() {
+        return donHangRepository.findAllWithNguoiMuaOrderByNgayDatDesc().stream()
+                .map(this::toAdminOrderDto)
+                .toList();
     }
 
     @Transactional
@@ -237,8 +287,8 @@ public class AdminService {
     }
 
     // --- QUẢN LÝ NGƯỜI DÙNG ---
-    public List<NguoiDung> getAllUsers() {
-        return nguoiDungRepository.findAll();
+    public List<AdminUserListDto> getAllUsers() {
+        return nguoiDungRepository.findAll().stream().map(this::toAdminUserListDto).toList();
     }
 
     public Map<Integer, SellerStatisticsProjection> getSellerStatistics() {
@@ -267,9 +317,10 @@ public class AdminService {
         });
     }
 
-    public List<NguoiDung> getPendingSellerAccounts() {
+    public List<AdminUserListDto> getPendingSellerAccounts() {
         return nguoiDungRepository.findByVaiTroAndSellerApprovalStatusAndDeletedFalseOrderByNgayTaoAsc(
-                2, SellerApprovalStatus.PENDING);
+                        2, SellerApprovalStatus.PENDING)
+                .stream().map(this::toAdminUserListDto).toList();
     }
 
     public long getCountPendingSellerApprovals() {
@@ -386,7 +437,7 @@ public class AdminService {
         }
 
         Map<String, Object> report = new HashMap<>();
-        report.put("completedOrders", completedOrders);
+        report.put("completedOrders", completedOrders.stream().map(this::toAdminOrderDto).toList());
         report.put("totalGross", totalGross);
         report.put("totalCommission", totalCommission);
         report.put("totalSellerPayout", totalSellerPayout);
@@ -394,8 +445,21 @@ public class AdminService {
     }
 
     // --- YÊU CẦU RÚT TIỀN ---
-    public List<YeuCauRutTien> getAllWithdrawals() {
-        return yeuCauRutTienRepository.findAllWithNguoiDungOrderByNgayYeuCauDesc();
+    public List<AdminWithdrawalDto> getAllWithdrawals() {
+        return yeuCauRutTienRepository.findAllWithNguoiDungOrderByNgayYeuCauDesc().stream()
+                .map(request -> new AdminWithdrawalDto(
+                        request.getMaYC(),
+                        request.getMaND(),
+                        request.getSoTien(),
+                        request.getTrangThai(),
+                        request.getNgayYeuCau(),
+                        request.getGhiChu(),
+                        request.getNguoiDung() != null ? request.getNguoiDung().getHoTen() : null,
+                        request.getNguoiDung() != null ? request.getNguoiDung().getTenVuon() : null,
+                        request.getNguoiDung() != null ? request.getNguoiDung().getNganHang() : null,
+                        request.getNguoiDung() != null ? request.getNguoiDung().getSoTaiKhoan() : null
+                ))
+                .toList();
     }
 
     @Transactional
@@ -453,8 +517,18 @@ public class AdminService {
     }
 
     // --- HỖ TRỢ / LIÊN HỆ ---
-    public List<LienHe> getAllContacts() {
-        return lienHeRepository.findAllByOrderByNgayGuiDesc();
+    public List<AdminContactDto> getAllContacts() {
+        return lienHeRepository.findAllByOrderByNgayGuiDesc().stream()
+                .map(contact -> new AdminContactDto(
+                        contact.getMaLH(),
+                        contact.getHoTen(),
+                        contact.getEmail(),
+                        contact.getChuDe(),
+                        contact.getNoiDung(),
+                        contact.getNgayGui(),
+                        contact.getTrangThai()
+                ))
+                .toList();
     }
 
     @Transactional
@@ -466,8 +540,16 @@ public class AdminService {
     }
 
     // --- THÔNG BÁO ---
-    public List<ThongBao> getAllNotifications() {
-        return thongBaoRepository.findAllByOrderByNgayTaoDesc();
+    public List<AdminNotificationDto> getAllNotifications() {
+        return thongBaoRepository.findAllByOrderByNgayTaoDesc().stream()
+                .map(notification -> new AdminNotificationDto(
+                        notification.getMaTB(),
+                        notification.getTieuDe(),
+                        notification.getNoiDung(),
+                        notification.getLoaiTB(),
+                        notification.getNgayTao()
+                ))
+                .toList();
     }
 
     @Transactional
@@ -486,7 +568,12 @@ public class AdminService {
     }
 
     // --- TIN HOT ---
-    public TinHot getHotNews() {
+    public NewsDto getHotNews() {
+        TinHot hotNews = findOrCreateHotNews();
+        return new NewsDto(hotNews.getMaTin(), hotNews.getNoiDung(), hotNews.getTrangThai());
+    }
+
+    private TinHot findOrCreateHotNews() {
         return tinHotRepository.findById(1).orElseGet(() -> {
             TinHot t = new TinHot();
             t.setMaTin(1);
@@ -498,9 +585,52 @@ public class AdminService {
 
     @Transactional
     public void updateHotNews(String noiDung, Integer trangThai) {
-        TinHot t = getHotNews();
+        TinHot t = findOrCreateHotNews();
         t.setNoiDung(noiDung);
         t.setTrangThai(trangThai != null ? trangThai : 1);
         tinHotRepository.save(t);
+    }
+
+    private AdminProductDto toAdminProductDto(NongSan product) {
+        NguoiDung seller = product.getNongDan();
+        return new AdminProductDto(
+                product.getMaNS(),
+                product.getTenNS(),
+                product.getAnhTrangChu(),
+                product.getTieuChuan(),
+                product.getDanhMuc() != null ? product.getDanhMuc().getTenDM() : null,
+                seller != null ? seller.getHoTen() : null,
+                seller != null ? seller.getTenVuon() : null,
+                product.getGiaBan(),
+                product.getSoLuongTon(),
+                product.getDonViTinh(),
+                product.getTrangThaiDuyet()
+        );
+    }
+
+    private AdminOrderDto toAdminOrderDto(DonHang order) {
+        return new AdminOrderDto(
+                order.getMaDH(),
+                order.getMaNguoiMua(),
+                order.getNguoiMua() != null ? order.getNguoiMua().getHoTen() : null,
+                order.getDiaChiGiaoHang(),
+                order.getNgayDat(),
+                order.getTongTien(),
+                order.getPhuongThucThanhToan(),
+                order.getTrangThaiThanhToan(),
+                order.getTrangThai()
+        );
+    }
+
+    private AdminUserListDto toAdminUserListDto(NguoiDung user) {
+        return new AdminUserListDto(
+                user.getMaND(),
+                user.getHoTen(),
+                user.getVaiTro(),
+                user.getSellerApprovalStatus(),
+                user.getSoDuVi(),
+                user.isDeleted(),
+                user.getTrangThai()
+        );
     }
 }

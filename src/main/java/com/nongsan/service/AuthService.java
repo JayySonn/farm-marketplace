@@ -1,9 +1,12 @@
 package com.nongsan.service;
 
+import com.nongsan.dto.AuthenticatedUserDto;
+import com.nongsan.dto.LoginDto;
 import com.nongsan.dto.RegisterDto;
 import com.nongsan.entity.NguoiDung;
 import com.nongsan.entity.SellerApprovalStatus;
 import com.nongsan.repository.NguoiDungRepository;
+import com.nongsan.util.ImageUploadValidator;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -31,7 +34,12 @@ public class AuthService {
     @Value("${app.upload-dir:/app/storage/uploads}")
     private String uploadDir;
 
-    public NguoiDung login(String taiKhoan, String matKhau) {
+    public AuthenticatedUserDto login(LoginDto credentials) {
+        if (credentials == null) {
+            throw new IllegalArgumentException("Vui lòng nhập đầy đủ thông tin!");
+        }
+        String taiKhoan = credentials.getTaiKhoan();
+        String matKhau = credentials.getMatKhau();
         if (taiKhoan == null || taiKhoan.trim().isEmpty() || matKhau == null || matKhau.isEmpty()) {
             throw new IllegalArgumentException("Vui lòng nhập đầy đủ thông tin!");
         }
@@ -58,10 +66,15 @@ public class AuthService {
             throw new IllegalArgumentException("Mật khẩu không chính xác!");
         }
 
-        return user;
+        return toAuthenticatedUserDto(user);
     }
 
-    public NguoiDung adminLogin(String email, String matKhau) {
+    public AuthenticatedUserDto adminLogin(LoginDto credentials) {
+        if (credentials == null) {
+            throw new IllegalArgumentException("Vui lòng nhập đầy đủ thông tin!");
+        }
+        String email = credentials.getTaiKhoan();
+        String matKhau = credentials.getMatKhau();
         if (email == null || email.trim().isEmpty() || matKhau == null || matKhau.isEmpty()) {
             throw new IllegalArgumentException("Vui lòng nhập đầy đủ thông tin!");
         }
@@ -75,11 +88,23 @@ public class AuthService {
         if (admin.isDeleted()) {
             throw new IllegalArgumentException("Tài khoản đã bị xóa.");
         }
+        if (admin.getTrangThai() != null && admin.getTrangThai() == 0) {
+            throw new IllegalArgumentException("Tài khoản Admin đã bị khóa hoặc vô hiệu hóa.");
+        }
         if (!verifyPassword(matKhau, admin.getMatKhau())) {
             throw new IllegalArgumentException("Sai mật khẩu Admin!");
         }
 
-        return admin;
+        return toAuthenticatedUserDto(admin);
+    }
+
+    private AuthenticatedUserDto toAuthenticatedUserDto(NguoiDung user) {
+        return new AuthenticatedUserDto(
+                user.getMaND(),
+                user.getHoTen(),
+                user.getVaiTro(),
+                user.getSellerApprovalStatus()
+        );
     }
 
     private boolean verifyPassword(String rawPassword, String dbHash) {
@@ -102,7 +127,10 @@ public class AuthService {
     }
 
     @Transactional
-    public NguoiDung register(RegisterDto dto) {
+    public AuthenticatedUserDto register(RegisterDto dto) {
+        if (dto == null) {
+            throw new IllegalArgumentException("Vui lòng nhập đầy đủ thông tin cơ bản!");
+        }
         if (dto.getHoTen() == null || dto.getHoTen().trim().isEmpty()
                 || dto.getEmail() == null || dto.getEmail().trim().isEmpty()
                 || dto.getSdt() == null || dto.getSdt().trim().isEmpty()
@@ -148,14 +176,7 @@ public class AuthService {
             // Xử lý upload ảnh mặt / CCCD
             MultipartFile file = dto.getAnhMat();
             if (file != null && !file.isEmpty()) {
-                String originalFilename = file.getOriginalFilename();
-                String ext = "";
-                if (originalFilename != null && originalFilename.contains(".")) {
-                    ext = originalFilename.substring(originalFilename.lastIndexOf(".")).toLowerCase();
-                }
-                if (!ext.equals(".jpg") && !ext.equals(".jpeg") && !ext.equals(".png") && !ext.equals(".webp")) {
-                    throw new IllegalArgumentException("Ảnh mặt chỉ chấp nhận đuôi JPG, PNG, WEBP.");
-                }
+                String ext = ImageUploadValidator.detectAllowedExtension(file);
 
                 try {
                     String subDir = "uploads/users/";
@@ -175,6 +196,6 @@ public class AuthService {
             user.setTrangThai(1); // Hoạt động ngay
         }
 
-        return nguoiDungRepository.save(user);
+        return toAuthenticatedUserDto(nguoiDungRepository.save(user));
     }
 }

@@ -98,10 +98,10 @@
                         <tbody>
                         <tr th:each="item : ${fsProducts}">
                             <td>
-                                <img th:src="${item.nongSan != null ? item.nongSan.anhTrangChu : '/logo.png'}" alt="img"
+                                <img th:src="${item.productImage != null ? item.productImage : '/logo.png'}" alt="img"
                                      class="rounded-3 object-fit-cover shadow-sm" style="width: 48px; height: 48px;">
                             </td>
-                            <td class="fw-bold text-white" th:text="${item.nongSan != null ? item.nongSan.tenNS : 'SP #' + item.maNS}">Bưởi da xanh</td>
+                            <td class="fw-bold text-white" th:text="${item.productName != null ? item.productName : 'SP #' + item.maNS}">Bưởi da xanh</td>
                             <td class="fw-bold text-danger fs-6" th:text="${#numbers.formatDecimal(item.giaFlashSale, 0, 'COMMA', 0, 'POINT')} + 'đ'">19.000đ</td>
                             <td th:text="${item.soLuongKhuyenMai}">50</td>
                             <td th:text="${item.daBan}">5</td>
@@ -168,10 +168,30 @@
                 <input type="hidden" name="maFS" th:value="${selectedFsId}">
                 <div class="modal-body">
                     <div class="mb-3">
+                        <label class="form-label text-light opacity-75">Lọc theo người bán</label>
+                        <select id="flashSaleSellerFilter" class="form-select bg-dark text-white border-secondary rounded-3">
+                            <option value="">Tất cả người bán</option>
+                            <option th:each="p : ${allProducts}"
+                                    th:value="${p.sellerName != null ? p.sellerName : ''}"
+                                    th:text="${p.sellerName != null ? p.sellerName : 'Chưa có thông tin'}"></option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-light opacity-75">Lọc theo danh mục</label>
+                        <select id="flashSaleCategoryFilter" class="form-select bg-dark text-white border-secondary rounded-3">
+                            <option value="">Tất cả danh mục</option>
+                            <option th:each="p : ${allProducts}"
+                                    th:value="${p.categoryName != null ? p.categoryName : ''}"
+                                    th:text="${p.categoryName != null ? p.categoryName : 'Chưa phân loại'}"></option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
                         <label class="form-label text-light opacity-75">Chọn nông sản *</label>
-                        <select name="maNS" required class="form-select bg-dark text-white border-secondary rounded-3">
+                        <select id="flashSaleProductSelect" name="maNS" required class="form-select bg-dark text-white border-secondary rounded-3">
+                            <option value="" selected disabled>Chọn nông sản</option>
                             <option th:each="p : ${allProducts}" th:value="${p.maNS}"
-                                    th:text="${p.tenNS} + ' (Gốc: ' + ${#numbers.formatDecimal(p.giaBan, 0, 'COMMA', 0, 'POINT')} + 'đ)'"></option>
+                                    th:attr="data-seller=${p.sellerName},data-category=${p.categoryName}"
+                                    th:text="${p.tenNS + ' (Người bán: ' + (p.sellerName != null ? p.sellerName : 'N/A') + ', Danh mục: ' + (p.categoryName != null ? p.categoryName : 'Khác') + ', Giá: ' + #numbers.formatDecimal(p.giaBan, 0, 'COMMA', 0, 'POINT') + 'đ)'}"></option>
                         </select>
                     </div>
                     <div class="mb-3">
@@ -196,6 +216,46 @@
 
 <script>
     if (typeof lucide !== 'undefined') { lucide.createIcons(); }
+
+    const sellerFilter = document.getElementById('flashSaleSellerFilter');
+    const categoryFilter = document.getElementById('flashSaleCategoryFilter');
+    const productSelect = document.getElementById('flashSaleProductSelect');
+
+    if (sellerFilter && categoryFilter && productSelect) {
+        const deduplicateFilterOptions = (select) => {
+            const seen = new Set();
+            Array.from(select.options).forEach((option, index) => {
+                if (index === 0) return;
+                if (seen.has(option.value)) {
+                    option.remove();
+                } else {
+                    seen.add(option.value);
+                }
+            });
+        };
+
+        deduplicateFilterOptions(sellerFilter);
+        deduplicateFilterOptions(categoryFilter);
+
+        const filterProducts = () => {
+            const seller = sellerFilter.value;
+            const category = categoryFilter.value;
+
+            Array.from(productSelect.options).forEach((option) => {
+                if (!option.value) return;
+                option.hidden = (seller && option.dataset.seller !== seller)
+                    || (category && option.dataset.category !== category);
+            });
+
+            const selectedOption = productSelect.options[productSelect.selectedIndex];
+            if (selectedOption && selectedOption.hidden) {
+                productSelect.value = '';
+            }
+        };
+
+        sellerFilter.addEventListener('change', filterProducts);
+        categoryFilter.addEventListener('change', filterProducts);
+    }
 </script>
 </body>
 </html>

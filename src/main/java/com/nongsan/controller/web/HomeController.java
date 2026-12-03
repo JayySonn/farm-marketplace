@@ -1,10 +1,10 @@
 package com.nongsan.controller.web;
 
-import com.nongsan.entity.ChiTietFlashSale;
-import com.nongsan.entity.DanhMuc;
-import com.nongsan.entity.FlashSale;
-import com.nongsan.entity.NongSan;
-import com.nongsan.entity.TinHot;
+import com.nongsan.dto.FlashSaleDto;
+import com.nongsan.dto.FlashSaleItemDto;
+import com.nongsan.dto.NewsDto;
+import com.nongsan.dto.ProductCardDto;
+import com.nongsan.dto.CategoryDto;
 import com.nongsan.service.CommonService;
 import com.nongsan.service.ProductService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -47,16 +46,16 @@ public class HomeController {
             minGia = new BigDecimal("100000");
         }
 
-        Page<NongSan> productPage = productService.getFilteredProducts(search, null, minGia, maxGia, Math.max(0, page), 12);
-        List<DanhMuc> categories = productService.getAllCategories();
-        List<NongSan> topBestSellers = productService.getTopBestSellers(5);
-        TinHot tinHot = commonService.getHotNews();
+        Page<ProductCardDto> productPage = productService.getFilteredProducts(search, null, minGia, maxGia, Math.max(0, page), 12);
+        List<CategoryDto> categories = productService.getAllCategories();
+        List<ProductCardDto> topBestSellers = productService.getTopBestSellers(5);
+        NewsDto tinHot = commonService.getHotNews();
 
         // Flash sale
-        Optional<FlashSale> activeFlashSale = productService.getActiveFlashSale();
-        List<ChiTietFlashSale> flashSaleItems = new ArrayList<>();
+        Optional<FlashSaleDto> activeFlashSale = productService.getActiveFlashSale();
+        List<FlashSaleItemDto> flashSaleItems = List.of();
         if (activeFlashSale.isPresent()) {
-            flashSaleItems = productService.getFlashSaleItems(activeFlashSale.get().getMaFS());
+            flashSaleItems = productService.getFlashSaleItems(activeFlashSale.get().maFS());
         }
 
         model.addAttribute("products", productPage);

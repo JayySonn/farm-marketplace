@@ -1,5 +1,8 @@
 package com.nongsan.service;
 
+import com.nongsan.dto.ContactRequestDto;
+import com.nongsan.dto.NewsDto;
+import com.nongsan.dto.ReviewDto;
 import com.nongsan.entity.DanhGia;
 import com.nongsan.entity.LienHe;
 import com.nongsan.entity.TinHot;
@@ -24,16 +27,31 @@ public class CommonService {
     @Autowired
     private DanhGiaRepository danhGiaRepository;
 
-    public TinHot getHotNews() {
+    public NewsDto getHotNews() {
         Optional<TinHot> tin = tinHotRepository.findById(1);
-        return tin.orElse(null);
+        return tin.map(value -> new NewsDto(value.getMaTin(), value.getNoiDung(), value.getTrangThai())).orElse(null);
     }
 
-    public void saveContact(LienHe lienHe) {
+    public void saveContact(ContactRequestDto request) {
+        LienHe lienHe = new LienHe();
+        lienHe.setHoTen(request.hoTen());
+        lienHe.setEmail(request.email());
+        lienHe.setChuDe(request.chuDe());
+        lienHe.setNoiDung(request.noiDung());
+        lienHe.setMaND(request.maND());
         lienHeRepository.save(lienHe);
     }
 
-    public List<DanhGia> getAllReviews() {
-        return danhGiaRepository.findAllByOrderByNgayDGDesc();
+    public List<ReviewDto> getAllReviews() {
+        return danhGiaRepository.findAllByOrderByNgayDGDesc().stream()
+                .map(review -> new ReviewDto(
+                        review.getMaDG(),
+                        review.getMaNS(),
+                        review.getSoSao(),
+                        review.getNoiDung(),
+                        review.getNgayDG(),
+                        review.getNguoiMua() != null ? review.getNguoiMua().getHoTen() : null
+                ))
+                .toList();
     }
 }

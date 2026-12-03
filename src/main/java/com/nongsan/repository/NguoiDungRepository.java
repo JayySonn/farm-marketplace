@@ -15,6 +15,7 @@ public interface NguoiDungRepository extends JpaRepository<NguoiDung, Integer> {
     Optional<NguoiDung> findBySoDienThoai(String soDienThoai);
     Optional<NguoiDung> findByEmailOrSoDienThoai(String email, String soDienThoai);
     boolean existsByEmail(String email);
+    boolean existsByEmailAndMaNDNot(String email, Integer maND);
     boolean existsBySoDienThoai(String soDienThoai);
     List<NguoiDung> findByVaiTroAndSellerApprovalStatusAndDeletedFalseOrderByNgayTaoAsc(
             Integer vaiTro, SellerApprovalStatus sellerApprovalStatus);

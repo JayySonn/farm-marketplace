@@ -31,7 +31,7 @@ public class PasswordResetController {
     // --- QUÊN MẬT KHẨU ---
     @GetMapping("/quen-mat-khau")
     public String showForgotPassword() {
-        return "auth/quen-mat-khau";
+        return "auth/forgot-password";
     }
 
     @PostMapping("/quen-mat-khau")
@@ -42,28 +42,26 @@ public class PasswordResetController {
     ) {
         if (email == null || email.trim().isEmpty()) {
             model.addAttribute("error", "Vui lòng nhập địa chỉ Email.");
-            return "auth/quen-mat-khau";
+            return "auth/forgot-password";
         }
 
         Optional<NguoiDung> userOpt = nguoiDungRepository.findByEmail(email.trim());
-        if (userOpt.isEmpty() || userOpt.get().isDeleted()) {
-            model.addAttribute("error", "Không tìm thấy tài khoản với email này.");
-            return "auth/quen-mat-khau";
+        if (userOpt.isPresent() && !userOpt.get().isDeleted()) {
+            NguoiDung user = userOpt.get();
+            String token = UUID.randomUUID().toString().replace("-", "")
+                    + UUID.randomUUID().toString().replace("-", "");
+            user.setTokenKhoiPhuc(token);
+            user.setHanToken(LocalDateTime.now().plusMinutes(15));
+            nguoiDungRepository.save(user);
+
+            String baseUrl = request.getScheme() + "://" + request.getServerName() + ":" + request.getServerPort();
+            String resetLink = baseUrl + "/dat-lai-mat-khau?email=" + user.getEmail() + "&token=" + token;
+            emailService.sendPasswordResetEmail(user.getEmail(), resetLink);
         }
 
-        NguoiDung user = userOpt.get();
-        String token = UUID.randomUUID().toString().replace("-", "") + UUID.randomUUID().toString().replace("-", "");
-        user.setTokenKhoiPhuc(token);
-        user.setHanToken(LocalDateTime.now().plusMinutes(15));
-        nguoiDungRepository.save(user);
-
-        String baseUrl = request.getScheme() + "://" + request.getServerName() + ":" + request.getServerPort();
-        String resetLink = baseUrl + "/dat-lai-mat-khau?email=" + user.getEmail() + "&token=" + token;
-
-        emailService.sendPasswordResetEmail(user.getEmail(), resetLink);
-        model.addAttribute("success", "Đã gửi liên kết khôi phục mật khẩu vào email của bạn. Vui lòng kiểm tra hộp thư!");
-        model.addAttribute("directLink", resetLink); // for local convenience
-        return "auth/quen-mat-khau";
+        model.addAttribute("success",
+                "Nếu địa chỉ email đã đăng ký, hướng dẫn khôi phục đã được gửi. Vui lòng kiểm tra email.");
+        return "auth/forgot-password";
     }
 
     // --- ĐẶT LẠI MẬT KHẨU ---
@@ -75,7 +73,7 @@ public class PasswordResetController {
     ) {
         if (email == null || token == null) {
             model.addAttribute("error", "Đường dẫn không hợp lệ!");
-            return "auth/dat-lai-mat-khau";
+            return "auth/reset-password";
         }
 
         Optional<NguoiDung> userOpt = nguoiDungRepository.findByEmail(email.trim());
@@ -83,12 +81,12 @@ public class PasswordResetController {
                 || userOpt.get().getHanToken() == null
                 || userOpt.get().getHanToken().isBefore(LocalDateTime.now())) {
             model.addAttribute("error", "Liên kết đã hết hạn hoặc không hợp lệ!");
-            return "auth/dat-lai-mat-khau";
+            return "auth/reset-password";
         }
 
         model.addAttribute("email", email);
         model.addAttribute("token", token);
-        return "auth/dat-lai-mat-khau";
+        return "auth/reset-password";
     }
 
     @PostMapping("/dat-lai-mat-khau")
@@ -105,7 +103,7 @@ public class PasswordResetController {
             model.addAttribute("error", "Mật khẩu xác nhận không khớp!");
             model.addAttribute("email", email);
             model.addAttribute("token", token);
-            return "auth/dat-lai-mat-khau";
+            return "auth/reset-password";
         }
 
         Optional<NguoiDung> userOpt = nguoiDungRepository.findByEmail(email.trim());
@@ -113,7 +111,7 @@ public class PasswordResetController {
                 || userOpt.get().getHanToken() == null
                 || userOpt.get().getHanToken().isBefore(LocalDateTime.now())) {
             model.addAttribute("error", "Yêu cầu đặt lại mật khẩu đã hết hạn!");
-            return "auth/dat-lai-mat-khau";
+            return "auth/reset-password";
         }
 
         NguoiDung user = userOpt.get();

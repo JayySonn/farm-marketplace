@@ -1,15 +1,10 @@
 package com.nongsan.controller.web;
 
 import com.nongsan.dto.CartItemDto;
+import com.nongsan.dto.CheckoutResultDto;
 import com.nongsan.dto.CheckoutDto;
-import com.nongsan.entity.DonHang;
-import com.nongsan.entity.NguoiDung;
-import com.nongsan.entity.NongSan;
-import com.nongsan.entity.SoDiaChi;
-import com.nongsan.repository.ChiTietDonHangRepository;
-import com.nongsan.repository.NguoiDungRepository;
-import com.nongsan.repository.NongSanRepository;
-import com.nongsan.repository.SoDiaChiRepository;
+import com.nongsan.dto.OrderSummaryDto;
+import com.nongsan.dto.ProductSummaryDto;
 import com.nongsan.service.OrderService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -24,24 +19,13 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 
 @Controller
 public class OrderController {
 
     @Autowired
     private OrderService orderService;
-
-    @Autowired
-    private NongSanRepository nongSanRepository;
-
-    @Autowired
-    private NguoiDungRepository nguoiDungRepository;
-
-    @Autowired
-    private SoDiaChiRepository soDiaChiRepository;
-
-    @Autowired
-    private ChiTietDonHangRepository chiTietDonHangRepository;
 
     // --- TRANG ĐẶT HÀNG ---
     @GetMapping("/dat-hang")
@@ -57,22 +41,19 @@ public class OrderController {
             return "redirect:/login";
         }
 
-        NguoiDung user = nguoiDungRepository.findById(userId).orElse(null);
-        List<SoDiaChi> savedAddresses = soDiaChiRepository.findByMaND(userId);
-
-        model.addAttribute("user", user);
-        model.addAttribute("savedAddresses", savedAddresses);
+        model.addAttribute("user", orderService.getCheckoutUser(userId));
 
         if (productId != null) {
             // Mua ngay sản phẩm đơn lẻ
-            NongSan ns = nongSanRepository.findById(productId).orElse(null);
-            if (ns == null || ns.getSoLuongTon() <= 0) {
+            Optional<ProductSummaryDto> productOpt = orderService.getProductForCheckout(productId);
+            if (productOpt.isEmpty() || productOpt.get().getSoLuongTon() <= 0) {
                 return "redirect:/";
             }
-            model.addAttribute("product", ns);
+            ProductSummaryDto product = productOpt.get();
+            model.addAttribute("product", product);
             model.addAttribute("quantity", qty > 0 ? qty : 1f);
             model.addAttribute("isSingleBuy", true);
-            model.addAttribute("subTotal", ns.getGiaBan().multiply(BigDecimal.valueOf(qty > 0 ? qty : 1f)));
+            model.addAttribute("subTotal", product.getGiaBan().multiply(BigDecimal.valueOf(qty > 0 ? qty : 1f)));
         } else {
             // Thanh toán từ giỏ hàng
             List<CartItemDto> cartItems = orderService.getCartItems(session);
@@ -84,7 +65,7 @@ public class OrderController {
             model.addAttribute("subTotal", orderService.calculateCartTotal(cartItems));
         }
 
-        return "order/dat-hang";
+        return "order/checkout";
     }
 
     // --- XÁC NHẬN ĐẶT HÀNG ---
@@ -102,13 +83,16 @@ public class OrderController {
 
         String ipAddr = request.getRemoteAddr();
         try {
-            String redirectTarget;
+            CheckoutResultDto checkoutResult;
             if (checkoutDto.getMaNS() != null) {
-                redirectTarget = orderService.checkoutSingleProduct(session, checkoutDto, ipAddr);
+                checkoutResult = orderService.checkoutSingleProduct(session, checkoutDto, ipAddr);
             } else {
-                redirectTarget = orderService.checkoutCart(session, checkoutDto, ipAddr);
+                checkoutResult = orderService.checkoutCart(session, checkoutDto, ipAddr);
             }
-            return "redirect:" + redirectTarget;
+            if (checkoutResult.getPaymentUrl() != null) {
+                return "redirect:" + checkoutResult.getPaymentUrl();
+            }
+            return "redirect:/lich-su-mua-hang?success=" + checkoutResult.getOrderId();
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
             return "redirect:/gio-hang";
@@ -119,8 +103,6 @@ public class OrderController {
     @GetMapping("/lich-su-mua-hang")
     public String orderHistory(
             @RequestParam(value = "tab", defaultValue = "tat_ca") String tab,
-            @RequestParam(value = "action", required = false) String action,
-            @RequestParam(value = "ma_dh", required = false) Integer orderId,
             @RequestParam(value = "success", required = false) String successId,
             HttpSession session,
             Model model
@@ -130,30 +112,32 @@ public class OrderController {
             return "redirect:/login";
         }
 
-        if ("khach_xac_nhan_nhan_hang".equalsIgnoreCase(action) && orderId != null) {
-            orderService.confirmReceived(userId, orderId);
-            return "redirect:/lich-su-mua-hang?tab=da_giao";
-        }
-
-        List<DonHang> orders = orderService.getCustomerOrders(userId, tab);
+        List<OrderSummaryDto> orders = orderService.getCustomerOrders(userId, tab);
         model.addAttribute("orders", orders);
         model.addAttribute("currentTab", tab);
         if (successId != null) {
             model.addAttribute("successMsg", "Đặt hàng thành công! Mã đơn #" + successId);
         }
 
-        return "order/lich-su-mua-hang";
+        return "order/order-history";
     }
 
     // --- XÁC NHẬN ĐÃ NHẬN HÀNG (POST) ---
     @PostMapping("/order/confirm-received")
     public String confirmReceivedPost(
             @RequestParam("maDH") Integer orderId,
-            HttpSession session
+            HttpSession session,
+            RedirectAttributes redirectAttributes
     ) {
         Integer userId = (Integer) session.getAttribute("user_id");
-        if (userId != null && orderId != null) {
+        if (userId == null) {
+            return "redirect:/login";
+        }
+        try {
             orderService.confirmReceived(userId, orderId);
+            redirectAttributes.addFlashAttribute("successMsg", "Đơn hàng đã được xác nhận.");
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            redirectAttributes.addFlashAttribute("errorMsg", e.getMessage());
         }
         return "redirect:/lich-su-mua-hang?tab=da_giao";
     }
@@ -170,8 +154,12 @@ public class OrderController {
     ) {
         Integer userId = (Integer) session.getAttribute("user_id");
         if (userId != null) {
-            orderService.submitReview(userId, orderId, productId, stars, content);
-            redirectAttributes.addFlashAttribute("successMsg", "Cảm ơn bạn đã gửi đánh giá sản phẩm!");
+            try {
+                orderService.submitReview(userId, orderId, productId, stars, content);
+                redirectAttributes.addFlashAttribute("successMsg", "Cảm ơn bạn đã gửi đánh giá sản phẩm!");
+            } catch (IllegalArgumentException | IllegalStateException e) {
+                redirectAttributes.addFlashAttribute("errorMsg", e.getMessage());
+            }
         }
         return "redirect:/lich-su-mua-hang";
     }

@@ -1,11 +1,11 @@
 package com.nongsan.controller.web;
 
-import com.nongsan.entity.DanhMuc;
-import com.nongsan.entity.DonHang;
-import com.nongsan.entity.NguoiDung;
-import com.nongsan.entity.NongSan;
+import com.nongsan.dto.CategoryDto;
+import com.nongsan.dto.SellerOrderDto;
+import com.nongsan.dto.SellerProductDto;
+import com.nongsan.dto.SellerProfileDto;
+import com.nongsan.dto.WithdrawalRequestDto;
 import com.nongsan.entity.SellerApprovalStatus;
-import com.nongsan.entity.YeuCauRutTien;
 import com.nongsan.service.SellerService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,16 +43,16 @@ public class SellerController {
         if (!isSellerAccount(session)) return "redirect:/login";
 
         Integer sellerId = (Integer) session.getAttribute("user_id");
-        NguoiDung seller = sellerService.getSellerProfile(sellerId);
+        SellerProfileDto seller = sellerService.getSellerProfile(sellerId);
         boolean approved = sellerService.isApprovedSeller(sellerId);
-        List<NongSan> products = approved ? sellerService.getSellerProducts(sellerId) : List.of();
-        List<DonHang> orders = approved ? sellerService.getSellerOrders(sellerId, null) : List.of();
+        List<SellerProductDto> products = approved ? sellerService.getSellerProducts(sellerId) : List.of();
+        List<SellerOrderDto> orders = approved ? sellerService.getSellerOrders(sellerId, null) : List.of();
 
         model.addAttribute("seller", seller);
         model.addAttribute("sellerApproved", approved);
         model.addAttribute("totalProducts", products.size());
         model.addAttribute("totalOrders", orders.size());
-        return "seller/ho-so";
+        return "seller/profile";
     }
 
     @GetMapping("/seller/trang-thai")
@@ -60,10 +60,10 @@ public class SellerController {
         if (!isSellerAccount(session)) return "redirect:/login";
 
         Integer sellerId = (Integer) session.getAttribute("user_id");
-        NguoiDung seller = sellerService.getSellerProfile(sellerId);
+        SellerProfileDto seller = sellerService.getSellerProfile(sellerId);
         if (seller == null) return "redirect:/login";
 
-        SellerApprovalStatus status = seller.getSellerApprovalStatus();
+        SellerApprovalStatus status = seller.sellerApprovalStatus();
         model.addAttribute("seller", seller);
         model.addAttribute("approvalStatus", status.name());
         model.addAttribute("approvalMessage", switch (status) {
@@ -71,7 +71,7 @@ public class SellerController {
             case APPROVED -> "Tài khoản đã được Admin duyệt. Bạn có thể bắt đầu bán hàng.";
             case REJECTED -> "Tài khoản Chủ Vườn đã bị từ chối. Vui lòng liên hệ Ban quản trị để được hỗ trợ.";
         });
-        return "seller/trang-thai";
+        return "seller/status";
     }
 
     // --- THÊM NÔNG SẢN ---
@@ -80,9 +80,9 @@ public class SellerController {
         String accessRedirect = approvedSellerRedirect(session);
         if (accessRedirect != null) return accessRedirect;
 
-        List<DanhMuc> categories = sellerService.getAllCategories();
+        List<CategoryDto> categories = sellerService.getAllCategories();
         model.addAttribute("categories", categories);
-        return "seller/them-nongsan";
+        return "seller/add-product";
     }
 
     @PostMapping("/them-nongsan")
@@ -119,12 +119,12 @@ public class SellerController {
         if (accessRedirect != null) return accessRedirect;
 
         Integer sellerId = (Integer) session.getAttribute("user_id");
-        List<NongSan> products = sellerService.getSellerProducts(sellerId);
-        List<DanhMuc> categories = sellerService.getAllCategories();
+        List<SellerProductDto> products = sellerService.getSellerProducts(sellerId);
+        List<CategoryDto> categories = sellerService.getAllCategories();
 
         model.addAttribute("products", products);
         model.addAttribute("categories", categories);
-        return "seller/quan-ly-san-pham";
+        return "seller/product-management";
     }
 
     @PostMapping("/seller/update-product")
@@ -180,11 +180,11 @@ public class SellerController {
         if (accessRedirect != null) return accessRedirect;
 
         Integer sellerId = (Integer) session.getAttribute("user_id");
-        List<DonHang> orders = sellerService.getSellerOrders(sellerId, trangThai);
+        List<SellerOrderDto> orders = sellerService.getSellerOrders(sellerId, trangThai);
 
         model.addAttribute("orders", orders);
         model.addAttribute("selectedStatus", trangThai);
-        return "seller/quan-ly-don-hang";
+        return "seller/order-management";
     }
 
     @PostMapping("/seller/update-order-status")
@@ -214,12 +214,12 @@ public class SellerController {
         if (accessRedirect != null) return accessRedirect;
 
         Integer sellerId = (Integer) session.getAttribute("user_id");
-        NguoiDung seller = sellerService.getSellerProfile(sellerId);
-        List<YeuCauRutTien> requests = sellerService.getWithdrawalRequests(sellerId);
+        SellerProfileDto seller = sellerService.getSellerProfile(sellerId);
+        List<WithdrawalRequestDto> requests = sellerService.getWithdrawalRequests(sellerId);
 
         model.addAttribute("seller", seller);
         model.addAttribute("requests", requests);
-        return "seller/vi-chu-vuon";
+        return "seller/wallet";
     }
 
     @PostMapping({"/vi-chu-vuon/rut-tien", "/seller/rut-tien"})

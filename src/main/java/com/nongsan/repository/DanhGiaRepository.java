@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface DanhGiaRepository extends JpaRepository<DanhGia, Integer> {
@@ -18,6 +19,9 @@ public interface DanhGiaRepository extends JpaRepository<DanhGia, Integer> {
     List<DanhGia> findAllByOrderByNgayDGDesc();
 
     long countByMaNS(Integer maNS);
+
+    Optional<DanhGia> findFirstByMaNguoiMuaAndMaNSAndMaDHOrderByMaDGDesc(
+            Integer maNguoiMua, Integer maNS, Integer maDH);
 
     @Query("SELECT AVG(d.soSao) FROM DanhGia d WHERE d.maNS = :maNS")
     Double getAverageRatingByMaNS(@Param("maNS") Integer maNS);

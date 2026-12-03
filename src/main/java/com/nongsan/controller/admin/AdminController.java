@@ -2,7 +2,6 @@ package com.nongsan.controller.admin;
 
 import com.nongsan.dto.AdminPinVerificationResponse;
 import com.nongsan.dto.AdminUserPrivateProfileDto;
-import com.nongsan.entity.*;
 import com.nongsan.service.AdminService;
 import com.nongsan.service.AdminProfilePinService;
 import jakarta.servlet.http.HttpSession;
@@ -407,7 +406,7 @@ public class AdminController {
     public String financialReconciliation(Model model) {
         addCommonAdminAttributes(model, "doi_soat");
         model.addAttribute("report", adminService.getFinancialReport());
-        return "admin/doi-soat";
+        return "admin/reconciliation";
     }
 
     // --- DUYỆT RÚT TIỀN ---
@@ -415,7 +414,7 @@ public class AdminController {
     public String withdrawalRequests(Model model) {
         addCommonAdminAttributes(model, "rut_tien");
         model.addAttribute("withdrawals", adminService.getAllWithdrawals());
-        return "admin/rut-tien";
+        return "admin/withdrawals";
     }
 
     @PostMapping("/admin/rut-tien/approve")
@@ -481,7 +480,7 @@ public class AdminController {
     public String contacts(Model model) {
         addCommonAdminAttributes(model, "ho_tro");
         model.addAttribute("contacts", adminService.getAllContacts());
-        return "admin/ho-tro";
+        return "admin/support";
     }
 
     @PostMapping("/admin/ho-tro/resolve")
@@ -499,7 +498,7 @@ public class AdminController {
     public String notifications(Model model) {
         addCommonAdminAttributes(model, "thong_bao");
         model.addAttribute("notifications", adminService.getAllNotifications());
-        return "admin/thong-bao";
+        return "admin/notifications";
     }
 
     @PostMapping("/admin/thong-bao/send")
@@ -520,7 +519,7 @@ public class AdminController {
     public String hotNews(Model model) {
         addCommonAdminAttributes(model, "tin_hot");
         model.addAttribute("hotNews", adminService.getHotNews());
-        return "admin/tin-hot";
+        return "admin/hot-news";
     }
 
     @PostMapping("/admin/tin-hot/save")

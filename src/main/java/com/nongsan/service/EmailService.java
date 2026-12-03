@@ -3,19 +3,22 @@ package com.nongsan.service;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 @Service
 public class EmailService {
+
+    private static final Logger logger = LoggerFactory.getLogger(EmailService.class);
 
     @Autowired(required = false)
     private JavaMailSender mailSender;
 
     public boolean sendPasswordResetEmail(String toEmail, String resetLink) {
         if (mailSender == null) {
-            // Log fallback if mail sender is not configured
-            System.out.println("Email sender not configured. Reset link for " + toEmail + ": " + resetLink);
-            return true;
+            logger.warn("Email sender is not configured. Password reset link for {}: {}", toEmail, resetLink);
+            return false;
         }
 
         try {
@@ -30,7 +33,7 @@ public class EmailService {
             mailSender.send(message);
             return true;
         } catch (Exception e) {
-            System.err.println("Lỗi gửi mail: " + e.getMessage() + ". Reset link: " + resetLink);
+            logger.error("Failed to send password reset email to {}. Reset link: {}", toEmail, resetLink, e);
             return false;
         }
     }

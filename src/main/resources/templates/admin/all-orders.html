@@ -39,7 +39,7 @@
                         <tr th:each="dh : ${orders}">
                             <td class="fw-bold" th:text="'#' + ${dh.maDH}">#1</td>
                             <td>
-                                <div class="fw-bold text-white" th:text="${dh.nguoiMua != null ? dh.nguoiMua.hoTen : 'Khách #' + dh.maNguoiMua}">Tên khách</div>
+                                <div class="fw-bold text-white" th:text="${dh.buyerName != null ? dh.buyerName : 'Khách #' + dh.maNguoiMua}">Tên khách</div>
                                 <div class="small text-light opacity-50" th:text="${dh.diaChiGiaoHang}">Địa chỉ</div>
                             </td>
                             <td class="small text-light opacity-75" th:text="${dh.ngayDat != null ? #temporals.format(dh.ngayDat, 'dd/MM/yyyy HH:mm') : '-'}">01/01/2026</td>

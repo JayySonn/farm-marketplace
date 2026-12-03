@@ -47,11 +47,11 @@
                             </td>
                             <td>
                                 <div class="fw-bold text-white fs-6" th:text="${p.tenNS}">Tên SP</div>
-                                <div class="small text-light opacity-50" th:text="${p.danhMuc != null ? p.danhMuc.tenDM : 'Khác'}">Danh mục</div>
+                                <div class="small text-light opacity-50" th:text="${p.categoryName != null ? p.categoryName : 'Khác'}">Danh mục</div>
                             </td>
                             <td>
-                                <div class="fw-bold text-light" th:text="${p.nongDan != null ? p.nongDan.hoTen : 'N/A'}">Tên nông dân</div>
-                                <div class="small text-light opacity-50" th:text="${p.nongDan != null ? p.nongDan.tenVuon : ''}">Vườn cam</div>
+                                <div class="fw-bold text-light" th:text="${p.sellerName != null ? p.sellerName : 'N/A'}">Tên nông dân</div>
+                                <div class="small text-light opacity-50" th:text="${p.sellerGardenName != null ? p.sellerGardenName : ''}">Vườn cam</div>
                             </td>
                             <td>
                                 <div class="fw-bold text-warning" th:text="${#numbers.formatDecimal(p.giaBan, 0, 'COMMA', 0, 'POINT')} + 'đ'">0đ</div>

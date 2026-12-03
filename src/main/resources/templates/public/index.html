@@ -179,18 +179,18 @@
                                 <div class="img-box">
                                     <div class="fs-ribbon">SALE</div>
                                     <div class="badge-modern badge-stock"><i data-lucide="check" style="width:12px;"></i> Còn: <span th:text="${item.soLuongKhuyenMai - item.daBan}">10</span></div>
-                                    <img th:src="@{${item.nongSan.hinhAnh != null ? '/' + item.nongSan.hinhAnh : 'https://images.unsplash.com/photo-1542838132-92c53300491e?q=80&w=500&auto=format&fit=crop'}}" alt="Ảnh">
+                                    <img th:src="@{${item.productImage != null ? '/' + item.productImage : 'https://images.unsplash.com/photo-1542838132-92c53300491e?q=80&w=500&auto=format&fit=crop'}}" alt="Ảnh">
                                     <div class="action-bar">
-                                        <a th:href="@{'/chi-tiet/' + ${item.nongSan.maNS}}" class="btn w-100 fw-bold text-white rounded-pill text-center" style="background: #e11d48; padding:10px; text-decoration:none;">
+                                        <a th:href="@{'/chi-tiet/' + ${item.productId}}" class="btn w-100 fw-bold text-white rounded-pill text-center" style="background: #e11d48; padding:10px; text-decoration:none;">
                                             <i data-lucide="zap" style="width: 18px;"></i> SĂN NGAY
                                         </a>
                                     </div>
                                 </div>
                                 <div class="card-info d-flex flex-column" style="flex-grow: 1;">
-                                    <h5 class="product-name" th:text="${item.nongSan.tenNS}">Tên Nông Sản</h5>
+                                    <h5 class="product-name" th:text="${item.productName}">Tên Nông Sản</h5>
                                     <div class="mt-auto pt-3">
                                         <div class="fs-3 fw-black text-danger lh-1" th:text="${#numbers.formatDecimal(item.giaFlashSale, 0, 'COMMA', 0, 'POINT') + 'đ'}">20.000đ</div>
-                                        <div class="text-muted text-decoration-line-through small mt-1" th:text="${#numbers.formatDecimal(item.nongSan.giaBan, 0, 'COMMA', 0, 'POINT') + 'đ'}">30.000đ</div>
+                                        <div class="text-muted text-decoration-line-through small mt-1" th:text="${#numbers.formatDecimal(item.productPrice, 0, 'COMMA', 0, 'POINT') + 'đ'}">30.000đ</div>
                                     </div>
                                 </div>
                             </div>
@@ -223,7 +223,7 @@
                                     <img th:src="@{${ns.hinhAnh != null and !ns.hinhAnh.isEmpty() ? '/' + ns.hinhAnh : 'https://images.unsplash.com/photo-1542838132-92c53300491e?q=80&w=500&auto=format&fit=crop'}}" alt="Ảnh">
                                 </div>
                                 <div class="card-info d-flex flex-column" style="flex-grow: 1;">
-                                    <span class="tag-category" th:text="${ns.danhMuc != null ? ns.danhMuc.tenDM : 'Nông sản'}">Rau củ</span>
+                                    <span class="tag-category" th:text="${ns.categoryName != null ? ns.categoryName : 'Nông sản'}">Rau củ</span>
                                     <h5 class="product-name" th:text="${ns.tenNS}">Tên Nông Sản</h5>
                                     <div class="mt-2">
                                         <div class="farm-box-neutral w-100">
@@ -231,7 +231,7 @@
                                                 <div class="farm-avatar bg-success bg-opacity-10 d-flex align-items-center justify-content-center text-success" style="border: 2px solid #10b981; width: 32px; height: 32px; margin: 0; border-radius: 50%;">
                                                     <i data-lucide="tractor" style="width: 14px;"></i>
                                                 </div>
-                                                <span class="text-light opacity-75" style="font-size: 0.8rem;" th:text="${ns.nongDan != null and ns.nongDan.tenVuon != null ? ns.nongDan.tenVuon : (ns.nongDan != null ? ns.nongDan.hoTen : 'Nhà vườn')}">Nhà vườn</span>
+                                                <span class="text-light opacity-75" style="font-size: 0.8rem;" th:text="${ns.sellerName != null ? ns.sellerName : 'Nhà vườn'}">Nhà vườn</span>
                                             </div>
                                         </div>
                                     </div>

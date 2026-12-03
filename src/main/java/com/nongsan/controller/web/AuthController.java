@@ -1,8 +1,8 @@
 package com.nongsan.controller.web;
 
+import com.nongsan.dto.AuthenticatedUserDto;
 import com.nongsan.dto.LoginDto;
 import com.nongsan.dto.RegisterDto;
-import com.nongsan.entity.NguoiDung;
 import com.nongsan.entity.SellerApprovalStatus;
 import com.nongsan.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -43,12 +43,12 @@ public class AuthController {
             Model model
     ) {
         try {
-            NguoiDung user = authService.login(loginDto.getTaiKhoan(), loginDto.getMatKhau());
-            session.setAttribute("user_id", user.getMaND());
-            session.setAttribute("user_name", user.getHoTen());
-            session.setAttribute("user_role", user.getVaiTro());
-            if (Integer.valueOf(2).equals(user.getVaiTro())
-                    && user.getSellerApprovalStatus() != SellerApprovalStatus.APPROVED) {
+            AuthenticatedUserDto user = authService.login(loginDto);
+            session.setAttribute("user_id", user.userId());
+            session.setAttribute("user_name", user.userName());
+            session.setAttribute("user_role", user.role());
+            if (Integer.valueOf(2).equals(user.role())
+                    && user.sellerApprovalStatus() != SellerApprovalStatus.APPROVED) {
                 return "redirect:/seller/trang-thai";
             }
             return "redirect:/";
@@ -64,7 +64,7 @@ public class AuthController {
         if (session.getAttribute("user_id") != null) {
             return "redirect:/";
         }
-        return "auth/dang-ky";
+        return "auth/register";
     }
 
     @PostMapping("/dang-ky")
@@ -73,8 +73,8 @@ public class AuthController {
             Model model
     ) {
         try {
-            authService.register(registerDto);
-            if (Integer.valueOf(2).equals(registerDto.getVaiTro())) {
+            AuthenticatedUserDto registeredUser = authService.register(registerDto);
+            if (Integer.valueOf(2).equals(registeredUser.role())) {
                 model.addAttribute("success",
                         "Đăng ký thành công, tài khoản của bạn đang chờ Admin duyệt trước khi có thể bán hàng.");
             } else {
@@ -83,7 +83,7 @@ public class AuthController {
             return "auth/login";
         } catch (Exception e) {
             model.addAttribute("error", e.getMessage());
-            return "auth/dang-ky";
+            return "auth/register";
         }
     }
 
@@ -108,25 +108,15 @@ public class AuthController {
 
     @PostMapping({"/admin_login", "/admin-login"})
     public String processAdminLogin(
-            @RequestParam(value = "email", required = false) String email,
-            @RequestParam(value = "taiKhoan", required = false) String taiKhoan,
-            @RequestParam(value = "tai_khoan", required = false) String taiKhoanSnake,
-            @RequestParam(value = "soDienThoai", required = false) String soDienThoai,
-            @RequestParam(value = "matKhau", required = false) String matKhau,
-            @RequestParam(value = "mat_khau", required = false) String matKhauSnake,
+            @ModelAttribute LoginDto credentials,
             HttpSession session,
             Model model
     ) {
-        String tk = email;
-        if (tk == null || tk.isEmpty()) tk = taiKhoan;
-        if (tk == null || tk.isEmpty()) tk = taiKhoanSnake;
-        if (tk == null || tk.isEmpty()) tk = soDienThoai;
-        String mk = (matKhau != null && !matKhau.isEmpty()) ? matKhau : matKhauSnake;
         try {
-            NguoiDung admin = authService.adminLogin(tk, mk);
-            session.setAttribute("user_id", admin.getMaND());
-            session.setAttribute("user_name", admin.getHoTen());
-            session.setAttribute("user_role", admin.getVaiTro());
+            AuthenticatedUserDto admin = authService.adminLogin(credentials);
+            session.setAttribute("user_id", admin.userId());
+            session.setAttribute("user_name", admin.userName());
+            session.setAttribute("user_role", admin.role());
             return "redirect:/admin/dashboard";
         } catch (Exception e) {
             model.addAttribute("error", e.getMessage());

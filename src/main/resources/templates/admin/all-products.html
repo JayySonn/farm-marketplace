@@ -47,10 +47,10 @@
                                 <div class="small text-light opacity-50" th:text="${p.tieuChuan}">VietGAP</div>
                             </td>
                             <td>
-                                <span class="text-light" th:text="${p.nongDan != null ? p.nongDan.hoTen : 'N/A'}">Nông dân</span>
+                                <span class="text-light" th:text="${p.sellerName != null ? p.sellerName : 'N/A'}">Nông dân</span>
                             </td>
                             <td>
-                                <span class="badge bg-dark border border-secondary" th:text="${p.danhMuc != null ? p.danhMuc.tenDM : 'Khác'}">Rau củ</span>
+                                <span class="badge bg-dark border border-secondary" th:text="${p.categoryName != null ? p.categoryName : 'Khác'}">Rau củ</span>
                             </td>
                             <td class="fw-bold text-warning" th:text="${#numbers.formatDecimal(p.giaBan, 0, 'COMMA', 0, 'POINT')} + 'đ'">0đ</td>
                             <td>

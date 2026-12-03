@@ -1,10 +1,6 @@
 package com.nongsan.controller.web;
 
 import com.nongsan.dto.CartItemDto;
-import com.nongsan.entity.NguoiDung;
-import com.nongsan.entity.SoDiaChi;
-import com.nongsan.repository.NguoiDungRepository;
-import com.nongsan.repository.SoDiaChiRepository;
 import com.nongsan.service.OrderService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -24,12 +20,6 @@ public class CartController {
 
     @Autowired
     private OrderService orderService;
-
-    @Autowired
-    private NguoiDungRepository nguoiDungRepository;
-
-    @Autowired
-    private SoDiaChiRepository soDiaChiRepository;
 
     @GetMapping("/gio-hang")
     public String viewCart(
@@ -59,15 +49,11 @@ public class CartController {
         List<CartItemDto> cartItems = orderService.getCartItems(session);
         BigDecimal subTotal = orderService.calculateCartTotal(cartItems);
 
-        NguoiDung user = nguoiDungRepository.findById(userId).orElse(null);
-        List<SoDiaChi> savedAddresses = soDiaChiRepository.findByMaND(userId);
-
         model.addAttribute("cartItems", cartItems);
         model.addAttribute("subTotal", subTotal);
-        model.addAttribute("user", user);
-        model.addAttribute("savedAddresses", savedAddresses);
+        model.addAttribute("user", orderService.getCheckoutUser(userId));
 
-        return "order/gio-hang";
+        return "order/cart";
     }
 
     @PostMapping({"/cart/add", "/gio-hang/add"})

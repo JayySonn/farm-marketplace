@@ -40,8 +40,13 @@ public interface NongSanRepository extends JpaRepository<NongSan, Integer> {
             Pageable pageable
     );
 
-    @Query("SELECT n FROM NongSan n WHERE n.trangThaiDuyet = 1 AND n.soLuongTon > 0 ORDER BY n.maNS DESC")
+    @Query("SELECT n FROM NongSan n LEFT JOIN FETCH n.nongDan LEFT JOIN FETCH n.danhMuc " +
+           "WHERE n.trangThaiDuyet = 1 AND n.soLuongTon > 0 ORDER BY n.maNS DESC")
     List<NongSan> findTopApproved(Pageable pageable);
+
+    @Query("SELECT n FROM NongSan n LEFT JOIN FETCH n.nongDan LEFT JOIN FETCH n.danhMuc " +
+           "WHERE n.maNS IN :ids")
+    List<NongSan> findAllByIdsWithNongDanAndDanhMuc(@Param("ids") List<Integer> ids);
 
     @Query("SELECT c.maNS FROM ChiTietDonHang c GROUP BY c.maNS ORDER BY SUM(c.soLuong) DESC")
     List<Integer> findTopBestSellerProductIds(Pageable pageable);

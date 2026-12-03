@@ -1,8 +1,7 @@
 package com.nongsan.controller.web;
 
-import com.nongsan.entity.NguoiDung;
-import com.nongsan.repository.NguoiDungRepository;
-import com.nongsan.service.SellerService;
+import com.nongsan.dto.UserProfileDto;
+import com.nongsan.service.ProfileService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -17,10 +16,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class ProfileController {
 
     @Autowired
-    private NguoiDungRepository nguoiDungRepository;
-
-    @Autowired
-    private SellerService sellerService;
+    private ProfileService profileService;
 
     @GetMapping({"/cap-nhat-ho-so", "/user/ho-so", "/ho-so"})
     public String showProfile(HttpSession session, Model model) {
@@ -29,7 +25,7 @@ public class ProfileController {
             return "redirect:/login";
         }
 
-        NguoiDung user = nguoiDungRepository.findById(userId).orElse(null);
+        UserProfileDto user = profileService.getUserProfile(userId).orElse(null);
         if (user == null) {
             return "redirect:/login";
         }
@@ -58,7 +54,7 @@ public class ProfileController {
         }
 
         try {
-            sellerService.updateSellerProfile(userId, hoTen, sdt, email, diaChi, tenVuon, cccd, nganHang, soTaiKhoan, anhMat);
+            profileService.updateUserProfile(userId, hoTen, sdt, email, diaChi, tenVuon, cccd, nganHang, soTaiKhoan, anhMat);
             session.setAttribute("user_name", hoTen);
             redirectAttributes.addFlashAttribute("successMsg", "Cập nhật hồ sơ thành công!");
         } catch (Exception e) {

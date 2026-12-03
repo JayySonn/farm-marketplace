@@ -2,9 +2,15 @@ package com.nongsan.service;
 
 import com.nongsan.dto.CartItemDto;
 import com.nongsan.dto.CheckoutDto;
+import com.nongsan.dto.CheckoutResultDto;
+import com.nongsan.dto.CheckoutUserDto;
+import com.nongsan.dto.OrderLineDto;
+import com.nongsan.dto.OrderSummaryDto;
+import com.nongsan.dto.ProductSummaryDto;
 import com.nongsan.dto.VoucherResponseDto;
 import com.nongsan.entity.*;
 import com.nongsan.repository.*;
+import com.nongsan.util.FlashSaleTime;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -109,7 +115,7 @@ public class OrderService {
         List<CartItemDto> items = new ArrayList<>();
         if (cart.isEmpty()) return items;
 
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = FlashSaleTime.now();
         List<FlashSale> activeFlashSales = flashSaleRepository.findActiveFlashSales(now);
         Integer activeFsId = activeFlashSales.isEmpty() ? null : activeFlashSales.get(0).getMaFS();
 
@@ -134,7 +140,7 @@ public class OrderService {
             }
 
             BigDecimal total = price.multiply(BigDecimal.valueOf(qty));
-            items.add(new CartItemDto(ns, qty, price, isFs, total));
+            items.add(new CartItemDto(toProductSummaryDto(ns), qty, price, isFs, total));
         }
 
         return items;
@@ -148,9 +154,19 @@ public class OrderService {
         return total;
     }
 
+    public CheckoutUserDto getCheckoutUser(Integer userId) {
+        return nguoiDungRepository.findById(userId)
+                .map(user -> new CheckoutUserDto(user.getHoTen(), user.getSoDienThoai(), user.getDiaChi()))
+                .orElse(null);
+    }
+
+    public Optional<ProductSummaryDto> getProductForCheckout(Integer productId) {
+        return nongSanRepository.findById(productId).map(this::toProductSummaryDto);
+    }
+
     // --- CHECKOUT GIỎ HÀNG ---
     @Transactional
-    public String checkoutCart(HttpSession session, CheckoutDto dto, String ipAddr) {
+    public CheckoutResultDto checkoutCart(HttpSession session, CheckoutDto dto, String ipAddr) {
         List<CartItemDto> cartItems = getCartItems(session);
         if (cartItems.isEmpty()) {
             throw new IllegalArgumentException("Giỏ hàng của bạn đang trống!");
@@ -212,15 +228,17 @@ public class OrderService {
 
         // Xử lý VNPay nếu chọn VNPay
         if ("VNPAY".equalsIgnoreCase(dto.getPttt())) {
-            return paymentService.createVnpayPaymentUrl(savedOrder.getMaDH(), finalTotal, ipAddr);
+            String paymentUrl = paymentService.createVnpayPaymentUrl(
+                    savedOrder.getMaDH(), customerId, ipAddr).url();
+            return new CheckoutResultDto(savedOrder.getMaDH(), paymentUrl);
         }
 
-        return "/lich-su-mua-hang?success=" + savedOrder.getMaDH();
+        return new CheckoutResultDto(savedOrder.getMaDH(), null);
     }
 
     // --- CHECKOUT SẢN PHẨM ĐƠN LẺ (/dat-hang) ---
     @Transactional
-    public String checkoutSingleProduct(HttpSession session, CheckoutDto dto, String ipAddr) {
+    public CheckoutResultDto checkoutSingleProduct(HttpSession session, CheckoutDto dto, String ipAddr) {
         if (dto.getMaNS() == null) {
             throw new IllegalArgumentException("Thiếu mã sản phẩm!");
         }
@@ -245,7 +263,7 @@ public class OrderService {
         }
 
         // Kiểm tra Flash Sale
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = FlashSaleTime.now();
         List<FlashSale> activeFlashSales = flashSaleRepository.findActiveFlashSales(now);
         BigDecimal price = ns.getGiaBan();
         boolean isFs = false;
@@ -294,48 +312,101 @@ public class OrderService {
         chiTietDonHangRepository.save(ctdh);
 
         if ("VNPAY".equalsIgnoreCase(dto.getPttt())) {
-            return paymentService.createVnpayPaymentUrl(savedOrder.getMaDH(), finalTotal, ipAddr);
+            String paymentUrl = paymentService.createVnpayPaymentUrl(
+                    savedOrder.getMaDH(), customerId, ipAddr).url();
+            return new CheckoutResultDto(savedOrder.getMaDH(), paymentUrl);
         }
 
-        return "/lich-su-mua-hang?success=" + savedOrder.getMaDH();
+        return new CheckoutResultDto(savedOrder.getMaDH(), null);
     }
 
     // --- LỊCH SỬ MUA HÀNG ---
-    public List<DonHang> getCustomerOrders(Integer customerId, String tab) {
+    @Transactional(readOnly = true)
+    public List<OrderSummaryDto> getCustomerOrders(Integer customerId, String tab) {
+        List<DonHang> orders;
         if ("cho_xac_nhan".equals(tab)) {
-            return donHangRepository.findByMaNguoiMuaAndTrangThaiOrderByNgayDatDesc(customerId, 0);
+            orders = donHangRepository.findByMaNguoiMuaAndTrangThaiOrderByNgayDatDesc(customerId, 0);
         } else if ("chuan_bi".equals(tab)) {
-            return donHangRepository.findByMaNguoiMuaAndTrangThaiOrderByNgayDatDesc(customerId, 1);
+            orders = donHangRepository.findByMaNguoiMuaAndTrangThaiOrderByNgayDatDesc(customerId, 1);
         } else if ("dang_giao".equals(tab)) {
-            return donHangRepository.findByMaNguoiMuaAndTrangThaiOrderByNgayDatDesc(customerId, 2);
+            orders = donHangRepository.findByMaNguoiMuaAndTrangThaiOrderByNgayDatDesc(customerId, 2);
         } else if ("da_giao".equals(tab)) {
-            return donHangRepository.findByMaNguoiMuaAndTrangThaiOrderByNgayDatDesc(customerId, 3);
+            orders = donHangRepository.findByMaNguoiMuaAndTrangThaiOrderByNgayDatDesc(customerId, 3);
         } else if ("da_huy".equals(tab)) {
-            return donHangRepository.findByMaNguoiMuaAndTrangThaiOrderByNgayDatDesc(customerId, 4);
+            orders = donHangRepository.findByMaNguoiMuaAndTrangThaiOrderByNgayDatDesc(customerId, 4);
+        } else {
+            orders = donHangRepository.findByMaNguoiMuaOrderByNgayDatDesc(customerId);
         }
-        return donHangRepository.findByMaNguoiMuaOrderByNgayDatDesc(customerId);
+        return orders.stream().map(this::toOrderSummaryDto).toList();
+    }
+
+    private ProductSummaryDto toProductSummaryDto(NongSan product) {
+        return new ProductSummaryDto(
+                product.getMaNS(),
+                product.getTenNS(),
+                product.getAnhTrangChu(),
+                product.getGiaBan(),
+                product.getSoLuongTon(),
+                product.getDonViTinh(),
+                product.getTieuChuan()
+        );
+    }
+
+    private OrderSummaryDto toOrderSummaryDto(DonHang order) {
+        List<OrderLineDto> lines = order.getDanhSachChiTiet() == null
+                ? List.of()
+                : order.getDanhSachChiTiet().stream()
+                .map(line -> new OrderLineDto(
+                        line.getMaNS(),
+                        line.getSoLuong(),
+                        line.getDonGia(),
+                        line.getNongSan() == null ? null : toProductSummaryDto(line.getNongSan())
+                ))
+                .toList();
+        return new OrderSummaryDto(
+                order.getMaDH(),
+                order.getNgayDat(),
+                order.getTrangThai(),
+                lines,
+                order.getDiaChiGiaoHang(),
+                order.getPhuongThucThanhToan(),
+                order.getTongTien()
+        );
     }
 
     // --- XÁC NHẬN ĐÃ NHẬN HÀNG (Cộng tiền vào ví chủ vườn) ---
     @Transactional
     public void confirmReceived(Integer customerId, Integer orderId) {
-        Optional<DonHang> orderOpt = donHangRepository.findById(orderId);
-        if (orderOpt.isEmpty()) return;
+        DonHang dh = donHangRepository.findById(orderId)
+                .orElseThrow(() -> new IllegalArgumentException("Đơn hàng không tồn tại."));
+        if (!dh.getMaNguoiMua().equals(customerId)) {
+            throw new IllegalArgumentException("Bạn không có quyền xác nhận đơn hàng này.");
+        }
+        if (!Integer.valueOf(2).equals(dh.getTrangThai())) {
+            throw new IllegalStateException("Chỉ có thể xác nhận đơn hàng đang được giao.");
+        }
+        if ("VNPAY".equalsIgnoreCase(dh.getPhuongThucThanhToan())
+                && !Integer.valueOf(1).equals(dh.getTrangThaiThanhToan())) {
+            throw new IllegalStateException("Đơn hàng VNPay chưa được thanh toán.");
+        }
 
-        DonHang dh = orderOpt.get();
-        if (!dh.getMaNguoiMua().equals(customerId) || dh.getTrangThai() == 3) {
-            return;
+        List<ChiTietDonHang> items = chiTietDonHangRepository.findByMaDHWithNongSanAndDanhMuc(orderId);
+        if (items.isEmpty()) {
+            throw new IllegalStateException("Đơn hàng không có sản phẩm để xác nhận.");
         }
 
         dh.setTrangThai(3); // Đã giao / Đã nhận
+        if ("COD".equalsIgnoreCase(dh.getPhuongThucThanhToan())) {
+            dh.setTrangThaiThanhToan(1);
+        }
         donHangRepository.save(dh);
 
-        List<ChiTietDonHang> items = chiTietDonHangRepository.findByMaDH(orderId);
         for (ChiTietDonHang item : items) {
-            Optional<NongSan> nsOpt = nongSanRepository.findById(item.getMaNS());
-            if (nsOpt.isEmpty()) continue;
-
-            NongSan ns = nsOpt.get();
+            if (item.isWalletCredited()) {
+                continue;
+            }
+            NongSan ns = item.getNongSan();
+            if (ns == null) continue;
             NguoiDung seller = ns.getNongDan();
             if (seller == null) continue;
 
@@ -352,17 +423,36 @@ public class OrderService {
             BigDecimal currentWallet = seller.getSoDuVi() != null ? seller.getSoDuVi() : BigDecimal.ZERO;
             seller.setSoDuVi(currentWallet.add(sellerReceived));
             nguoiDungRepository.save(seller);
+            item.setWalletCredited(true);
+            chiTietDonHangRepository.save(item);
         }
     }
 
     // --- ĐÁNH GIÁ ---
     @Transactional
     public void submitReview(Integer customerId, Integer orderId, Integer productId, Integer stars, String content) {
-        DanhGia dg = new DanhGia();
+        DonHang order = donHangRepository.findById(orderId)
+                .orElseThrow(() -> new IllegalArgumentException("Đơn hàng không tồn tại."));
+        if (!order.getMaNguoiMua().equals(customerId)) {
+            throw new IllegalArgumentException("Bạn không có quyền đánh giá đơn hàng này.");
+        }
+        if (!Integer.valueOf(3).equals(order.getTrangThai())) {
+            throw new IllegalStateException("Chỉ có thể đánh giá đơn hàng đã hoàn tất.");
+        }
+        if (!chiTietDonHangRepository.existsById(new ChiTietDonHangId(orderId, productId))) {
+            throw new IllegalArgumentException("Sản phẩm không thuộc đơn hàng này.");
+        }
+        if (stars == null || stars < 1 || stars > 5) {
+            throw new IllegalArgumentException("Số sao đánh giá phải từ 1 đến 5.");
+        }
+
+        DanhGia dg = danhGiaRepository
+                .findFirstByMaNguoiMuaAndMaNSAndMaDHOrderByMaDGDesc(customerId, productId, orderId)
+                .orElseGet(DanhGia::new);
         dg.setMaDH(orderId);
         dg.setMaNS(productId);
         dg.setMaNguoiMua(customerId);
-        dg.setSoSao(stars != null ? stars : 5);
+        dg.setSoSao(stars);
         dg.setNoiDung(content != null ? content.trim() : "");
         dg.setNgayDG(LocalDateTime.now());
         danhGiaRepository.save(dg);

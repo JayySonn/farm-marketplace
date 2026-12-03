@@ -74,10 +74,10 @@
                                         <i data-lucide="tractor" style="width: 26px; height: 26px;"></i>
                                     </div>
                                     <div>
-                                        <h5 class="text-white fw-bold mb-1" th:text="${product.nongDan != null and product.nongDan.tenVuon != null ? product.nongDan.tenVuon : (product.nongDan != null ? product.nongDan.hoTen : 'Nhà vườn')}">Tên nhà vườn</h5>
+                                        <h5 class="text-white fw-bold mb-1" th:text="${product.sellerName != null ? product.sellerName : 'Nhà vườn'}">Tên nhà vườn</h5>
                                         <div class="small text-white opacity-75">
                                             <i data-lucide="map-pin" style="width: 14px;" class="me-1"></i>
-                                            <span th:text="${product.nongDan != null and product.nongDan.diaChi != null ? product.nongDan.diaChi : 'Việt Nam'}">Địa chỉ</span>
+                                            <span th:text="${product.sellerAddress != null ? product.sellerAddress : 'Việt Nam'}">Địa chỉ</span>
                                         </div>
                                     </div>
                                 </div>
@@ -111,7 +111,7 @@
                                 <div class="col-md-6">
                                     <div class="review-box-item">
                                         <div class="d-flex justify-content-between align-items-center mb-2">
-                                            <div class="fw-bold text-white" th:text="${rv.nguoiMua != null ? rv.nguoiMua.hoTen : 'Khách hàng'}">Khách hàng</div>
+                                            <div class="fw-bold text-white" th:text="${rv.buyerName != null ? rv.buyerName : 'Khách hàng'}">Khách hàng</div>
                                             <div class="text-warning small" th:text="${'★'.repeat(rv.soSao != null ? rv.soSao : 5)}">★★★★★</div>
                                         </div>
                                         <p class="text-white opacity-90 small mb-2" style="line-height: 1.6;" th:text="${rv.noiDung}">Nội dung đánh giá</p>

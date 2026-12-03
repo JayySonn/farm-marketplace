@@ -18,6 +18,7 @@
 
     <!-- Alert success/error -->
     <div th:if="${successMsg}" class="alert alert-success rounded-4 border-0 mb-4" th:text="${successMsg}"></div>
+    <div th:if="${errorMsg}" class="alert alert-danger rounded-4 border-0 mb-4" th:text="${errorMsg}"></div>
 
     <!-- Tabs trạng thái -->
     <ul class="nav nav-pills nav-pills-custom gap-2 mb-4 bg-dark bg-opacity-50 p-2 rounded-pill d-inline-flex flex-wrap">

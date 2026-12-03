@@ -1,11 +1,13 @@
 package com.nongsan.entity;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.DynamicUpdate;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "nguoidung")
+@DynamicUpdate
 public class NguoiDung {
 
     @Id

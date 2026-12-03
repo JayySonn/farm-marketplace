@@ -1,5 +1,6 @@
 package com.nongsan.service;
 
+import com.nongsan.dto.PaymentUrlDto;
 import com.nongsan.entity.DonHang;
 import com.nongsan.repository.DonHangRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,7 +35,24 @@ public class PaymentService {
     @Autowired
     private DonHangRepository donHangRepository;
 
-    public String createVnpayPaymentUrl(Integer orderId, BigDecimal amount, String ipAddress) {
+    public PaymentUrlDto createVnpayPaymentUrl(Integer orderId, Integer customerId, String ipAddress) {
+        DonHang order = donHangRepository.findById(orderId)
+                .orElseThrow(() -> new IllegalArgumentException("Đơn hàng không tồn tại."));
+        if (!order.getMaNguoiMua().equals(customerId)) {
+            throw new IllegalArgumentException("Bạn không có quyền thanh toán đơn hàng này.");
+        }
+        if (!"VNPAY".equalsIgnoreCase(order.getPhuongThucThanhToan())) {
+            throw new IllegalArgumentException("Đơn hàng không sử dụng thanh toán VNPay.");
+        }
+        if (Integer.valueOf(1).equals(order.getTrangThaiThanhToan())
+                || !Integer.valueOf(0).equals(order.getTrangThai())) {
+            throw new IllegalArgumentException("Đơn hàng không còn ở trạng thái chờ thanh toán.");
+        }
+        BigDecimal amount = order.getTongTien();
+        if (amount == null || amount.signum() <= 0) {
+            throw new IllegalArgumentException("Số tiền thanh toán của đơn hàng không hợp lệ.");
+        }
+
         String vnpVersion = "2.1.0";
         String vnpCommand = "pay";
         String vnpTxnRef = String.valueOf(orderId);
@@ -98,7 +116,7 @@ public class PaymentService {
         String vnpSecureHash = hmacSHA512(vnpHashSecret, hashData.toString());
         queryUrl += "&vnp_SecureHash=" + vnpSecureHash;
 
-        return vnpUrl + "?" + queryUrl;
+        return new PaymentUrlDto(vnpUrl + "?" + queryUrl);
     }
 
     @Transactional
@@ -135,25 +153,61 @@ public class PaymentService {
 
         String signValue = hmacSHA512(vnpHashSecret, hashData.toString());
 
-        if (signValue.equalsIgnoreCase(vnpSecureHash)) {
+        if (vnpSecureHash != null && signValue.equalsIgnoreCase(vnpSecureHash)) {
             String responseCode = requestParams.get("vnp_ResponseCode");
             String orderIdStr = requestParams.get("vnp_TxnRef");
             String transactionNo = requestParams.get("vnp_TransactionNo");
             String bankCode = requestParams.get("vnp_BankCode");
+            String amountStr = requestParams.get("vnp_Amount");
 
-            if ("00".equals(responseCode) && orderIdStr != null) {
-                Integer orderId = Integer.parseInt(orderIdStr);
-                Optional<DonHang> donHangOpt = donHangRepository.findById(orderId);
-                if (donHangOpt.isPresent()) {
-                    DonHang dh = donHangOpt.get();
-                    dh.setTrangThaiThanhToan(1); // Đã thanh toán
-                    dh.setMaGiaoDichVNPay(transactionNo != null ? transactionNo : "Khong_Ro");
-                    dh.setNganHangVNPay(bankCode != null ? bankCode : "VNPAY");
-                    dh.setTrangThai(1); // Chuyển sang đang chuẩn bị hàng
-                    donHangRepository.save(dh);
-                    return true;
-                }
+            if (!"00".equals(responseCode) || orderIdStr == null || amountStr == null) {
+                return false;
             }
+
+            Integer orderId;
+            long paidAmount;
+            try {
+                orderId = Integer.valueOf(orderIdStr);
+                paidAmount = Long.parseLong(amountStr);
+            } catch (NumberFormatException e) {
+                return false;
+            }
+
+            Optional<DonHang> donHangOpt = donHangRepository.findById(orderId);
+            if (donHangOpt.isEmpty()) {
+                return false;
+            }
+
+            DonHang dh = donHangOpt.get();
+            if (!"VNPAY".equalsIgnoreCase(dh.getPhuongThucThanhToan())
+                    || Integer.valueOf(4).equals(dh.getTrangThai())
+                    || dh.getTongTien() == null) {
+                return false;
+            }
+
+            long expectedAmount;
+            try {
+                expectedAmount = dh.getTongTien().movePointRight(2).longValueExact();
+            } catch (ArithmeticException e) {
+                return false;
+            }
+            if (paidAmount != expectedAmount) {
+                return false;
+            }
+
+            if (Integer.valueOf(1).equals(dh.getTrangThaiThanhToan())) {
+                return Objects.equals(dh.getMaGiaoDichVNPay(), transactionNo);
+            }
+            if (!Integer.valueOf(0).equals(dh.getTrangThai())) {
+                return false;
+            }
+
+            dh.setTrangThaiThanhToan(1); // Đã thanh toán
+            dh.setMaGiaoDichVNPay(transactionNo != null ? transactionNo : "Khong_Ro");
+            dh.setNganHangVNPay(bankCode != null ? bankCode : "VNPAY");
+            dh.setTrangThai(1); // Chuyển sang đang chuẩn bị hàng
+            donHangRepository.save(dh);
+            return true;
         }
 
         return false;

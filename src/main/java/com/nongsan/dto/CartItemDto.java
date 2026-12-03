@@ -1,10 +1,9 @@
 package com.nongsan.dto;
 
-import com.nongsan.entity.NongSan;
 import java.math.BigDecimal;
 
 public class CartItemDto {
-    private NongSan nongSan;
+    private ProductSummaryDto nongSan;
     private Float soLuong;
     private BigDecimal giaHienTai;
     private boolean isFlashSale;
@@ -12,7 +11,7 @@ public class CartItemDto {
 
     public CartItemDto() {}
 
-    public CartItemDto(NongSan nongSan, Float soLuong, BigDecimal giaHienTai, boolean isFlashSale, BigDecimal thanhTien) {
+    public CartItemDto(ProductSummaryDto nongSan, Float soLuong, BigDecimal giaHienTai, boolean isFlashSale, BigDecimal thanhTien) {
         this.nongSan = nongSan;
         this.soLuong = soLuong;
         this.giaHienTai = giaHienTai;
@@ -20,8 +19,8 @@ public class CartItemDto {
         this.thanhTien = thanhTien;
     }
 
-    public NongSan getNongSan() { return nongSan; }
-    public void setNongSan(NongSan nongSan) { this.nongSan = nongSan; }
+    public ProductSummaryDto getNongSan() { return nongSan; }
+    public void setNongSan(ProductSummaryDto nongSan) { this.nongSan = nongSan; }
     public Float getSoLuong() { return soLuong; }
     public void setSoLuong(Float soLuong) { this.soLuong = soLuong; }
     public BigDecimal getGiaHienTai() { return giaHienTai; }

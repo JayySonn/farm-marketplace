@@ -29,6 +29,9 @@ public class ChiTietDonHang {
     @Column(name = "TienSànBù")
     private Integer tienSanBu = 0;
 
+    @Column(name = "WalletCredited", nullable = false)
+    private boolean walletCredited;
+
     public Integer getMaDH() { return maDH; }
     public void setMaDH(Integer maDH) { this.maDH = maDH; }
     public Integer getMaNS() { return maNS; }
@@ -39,6 +42,8 @@ public class ChiTietDonHang {
     public void setDonGia(BigDecimal donGia) { this.donGia = donGia; }
     public Integer getTienSanBu() { return tienSanBu; }
     public void setTienSanBu(Integer tienSanBu) { this.tienSanBu = tienSanBu; }
+    public boolean isWalletCredited() { return walletCredited; }
+    public void setWalletCredited(boolean walletCredited) { this.walletCredited = walletCredited; }
     public NongSan getNongSan() { return nongSan; }
     public void setNongSan(NongSan nongSan) { this.nongSan = nongSan; }
 }

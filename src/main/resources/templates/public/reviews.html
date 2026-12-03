@@ -52,11 +52,11 @@
                         
                         <!-- Khách hàng -->
                         <div class="d-flex align-items-center mt-auto pt-3 border-top border-light border-opacity-25">
-                            <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center fw-bold fs-5 me-3 shadow" style="width: 45px; height: 45px;" th:text="${dg.nguoiMua != null and dg.nguoiMua.hoTen != null ? dg.nguoiMua.hoTen.substring(0, 1).toUpperCase() : 'U'}">
+                            <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center fw-bold fs-5 me-3 shadow" style="width: 45px; height: 45px;" th:text="${dg.buyerName != null and !dg.buyerName.isEmpty() ? dg.buyerName.substring(0, 1).toUpperCase() : 'U'}">
                                 N
                             </div>
                             <div>
-                                <div class="fw-bold text-white" th:text="${dg.nguoiMua != null ? dg.nguoiMua.hoTen : 'Khách hàng'}">Nguyễn Văn A</div>
+                                <div class="fw-bold text-white" th:text="${dg.buyerName != null ? dg.buyerName : 'Khách hàng'}">Nguyễn Văn A</div>
                                 <div class="small text-white opacity-75" th:text="${dg.ngayDG != null ? #temporals.format(dg.ngayDG, 'dd/MM/yyyy') : ''}">01/01/2026</div>
                             </div>
                         </div>

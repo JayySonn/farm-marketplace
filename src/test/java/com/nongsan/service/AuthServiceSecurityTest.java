@@ -1,6 +1,7 @@
 package com.nongsan.service;
 
 import com.nongsan.dto.RegisterDto;
+import com.nongsan.dto.LoginDto;
 import com.nongsan.entity.NguoiDung;
 import com.nongsan.entity.SellerApprovalStatus;
 import com.nongsan.repository.NguoiDungRepository;
@@ -39,9 +40,9 @@ class AuthServiceSecurityTest {
         RegisterDto dto = validDto();
         dto.setVaiTro(1);
 
-        NguoiDung registered = authService.register(dto);
+        var registered = authService.register(dto);
 
-        assertEquals(3, registered.getVaiTro());
+        assertEquals(3, registered.role());
     }
 
     @Test
@@ -49,10 +50,10 @@ class AuthServiceSecurityTest {
         RegisterDto dto = validDto();
         dto.setVaiTro(2);
 
-        NguoiDung registered = authService.register(dto);
+        var registered = authService.register(dto);
 
-        assertEquals(2, registered.getVaiTro());
-        assertEquals(SellerApprovalStatus.PENDING, registered.getSellerApprovalStatus());
+        assertEquals(2, registered.role());
+        assertEquals(SellerApprovalStatus.PENDING, registered.sellerApprovalStatus());
     }
 
     @Test
@@ -60,9 +61,9 @@ class AuthServiceSecurityTest {
         RegisterDto dto = validDto();
         dto.setVaiTro(3);
 
-        NguoiDung registered = authService.register(dto);
+        var registered = authService.register(dto);
 
-        assertEquals(SellerApprovalStatus.APPROVED, registered.getSellerApprovalStatus());
+        assertEquals(SellerApprovalStatus.APPROVED, registered.sellerApprovalStatus());
     }
 
     @Test
@@ -73,7 +74,20 @@ class AuthServiceSecurityTest {
                 .thenReturn(Optional.of(deletedUser));
 
         assertThrows(IllegalArgumentException.class,
-                () -> authService.login("deleted@example.com", "password"));
+                () -> authService.login(loginCredentials("deleted@example.com", "password")));
+    }
+
+    @Test
+    void disabledAdminCannotLogIn() {
+        NguoiDung disabledAdmin = new NguoiDung();
+        disabledAdmin.setVaiTro(1);
+        disabledAdmin.setTrangThai(0);
+        when(repository.findByEmail("admin@example.com")).thenReturn(Optional.of(disabledAdmin));
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> authService.adminLogin(loginCredentials("admin@example.com", "password")));
+
+        assertEquals("Tài khoản Admin đã bị khóa hoặc vô hiệu hóa.", error.getMessage());
     }
 
     private RegisterDto validDto() {
@@ -83,6 +97,13 @@ class AuthServiceSecurityTest {
         dto.setSdt("0900000000");
         dto.setMatKhau("password");
         dto.setXacNhanMk("password");
+        return dto;
+    }
+
+    private LoginDto loginCredentials(String username, String password) {
+        LoginDto dto = new LoginDto();
+        dto.setTaiKhoan(username);
+        dto.setMatKhau(password);
         return dto;
     }
 }
