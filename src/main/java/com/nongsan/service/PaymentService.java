@@ -1,8 +1,8 @@
 package com.nongsan.service;
 
 import com.nongsan.dto.PaymentUrlDto;
-import com.nongsan.entity.DonHang;
-import com.nongsan.repository.DonHangRepository;
+import com.nongsan.entity.Order_;
+import com.nongsan.repository.OrderRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -33,10 +33,10 @@ public class PaymentService {
     private String vnpReturnUrl;
 
     @Autowired
-    private DonHangRepository donHangRepository;
+    private OrderRepository donHangRepository;
 
     public PaymentUrlDto createVnpayPaymentUrl(Integer orderId, Integer customerId, String ipAddress) {
-        DonHang order = donHangRepository.findById(orderId)
+        Order_ order = donHangRepository.findById(orderId)
                 .orElseThrow(() -> new IllegalArgumentException("Đơn hàng không tồn tại."));
         if (!order.getMaNguoiMua().equals(customerId)) {
             throw new IllegalArgumentException("Bạn không có quyền thanh toán đơn hàng này.");
@@ -173,12 +173,12 @@ public class PaymentService {
                 return false;
             }
 
-            Optional<DonHang> donHangOpt = donHangRepository.findById(orderId);
+            Optional<Order_> donHangOpt = donHangRepository.findById(orderId);
             if (donHangOpt.isEmpty()) {
                 return false;
             }
 
-            DonHang dh = donHangOpt.get();
+            Order_ dh = donHangOpt.get();
             if (!"VNPAY".equalsIgnoreCase(dh.getPhuongThucThanhToan())
                     || Integer.valueOf(4).equals(dh.getTrangThai())
                     || dh.getTongTien() == null) {

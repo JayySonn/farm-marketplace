@@ -19,7 +19,7 @@ services:
       DB_USER: root
       DB_PASS: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD in .env}
       UPLOAD_DIR: /app/storage/uploads
-      ADMIN_PROFILE_PIN_BCRYPT: "$$2a$$10$$EV0gjPjgUc53cmtLr37nDebENHT/PG./l2vEmAhtnV1Lm4xryraiO"
+      ADMIN_PROFILE_PIN_BCRYPT: "$$2a$$10$$CLVc39RKQgrqbjWZynEmtusvLfSq1oEocN9xMN6JC4U/KL/PJKfee"
       VNPAY_TMN_CODE: "TESTCODE01"
       VNPAY_HASH_SECRET: "TESTSECRETKEY123456"
       VNPAY_URL: "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html"

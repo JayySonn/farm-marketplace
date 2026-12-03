@@ -1,8 +1,8 @@
 package com.nongsan.config;
 
-import com.nongsan.entity.NguoiDung;
+import com.nongsan.entity.AppUser;
 import com.nongsan.entity.SellerApprovalStatus;
-import com.nongsan.repository.NguoiDungRepository;
+import com.nongsan.repository.AppUserRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -12,9 +12,9 @@ import org.springframework.web.servlet.HandlerInterceptor;
 @Component
 public class SellerApprovalInterceptor implements HandlerInterceptor {
 
-    private final NguoiDungRepository nguoiDungRepository;
+    private final AppUserRepository nguoiDungRepository;
 
-    public SellerApprovalInterceptor(NguoiDungRepository nguoiDungRepository) {
+    public SellerApprovalInterceptor(AppUserRepository nguoiDungRepository) {
         this.nguoiDungRepository = nguoiDungRepository;
     }
 
@@ -28,7 +28,7 @@ public class SellerApprovalInterceptor implements HandlerInterceptor {
             return false;
         }
 
-        NguoiDung user = nguoiDungRepository.findById(userId).orElse(null);
+        AppUser user = nguoiDungRepository.findById(userId).orElse(null);
         if (user == null || !Integer.valueOf(2).equals(user.getVaiTro())) {
             response.sendRedirect(request.getContextPath() + "/login");
             return false;

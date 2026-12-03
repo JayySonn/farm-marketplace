@@ -3,12 +3,12 @@ package com.nongsan.entity;
 import java.io.Serializable;
 import java.util.Objects;
 
-public class ChiTietDonHangId implements Serializable {
+public class OrderItemId implements Serializable {
     private Integer maDH;
     private Integer maNS;
 
-    public ChiTietDonHangId() {}
-    public ChiTietDonHangId(Integer maDH, Integer maNS) {
+    public OrderItemId() {}
+    public OrderItemId(Integer maDH, Integer maNS) {
         this.maDH = maDH;
         this.maNS = maNS;
     }
@@ -21,7 +21,7 @@ public class ChiTietDonHangId implements Serializable {
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
-        if (!(o instanceof ChiTietDonHangId that)) return false;
+        if (!(o instanceof OrderItemId that)) return false;
         return Objects.equals(maDH, that.maDH) && Objects.equals(maNS, that.maNS);
     }
 

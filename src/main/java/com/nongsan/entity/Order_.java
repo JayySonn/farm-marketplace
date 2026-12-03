@@ -6,7 +6,7 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "donhang")
-public class DonHang {
+public class Order_ {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -18,11 +18,11 @@ public class DonHang {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "MaNguoiMua", insertable = false, updatable = false)
-    private NguoiDung nguoiMua;
+    private AppUser nguoiMua;
 
     @OneToMany(fetch = FetchType.LAZY)
     @JoinColumn(name = "MaDH", insertable = false, updatable = false)
-    private java.util.List<ChiTietDonHang> chiTietDonHangs;
+    private java.util.List<OrderItem> chiTietDonHangs;
 
     @Column(name = "NgayDat", updatable = false)
     private LocalDateTime ngayDat;
@@ -73,11 +73,11 @@ public class DonHang {
     public void setMaDH(Integer maDH) { this.maDH = maDH; }
     public Integer getMaNguoiMua() { return maNguoiMua; }
     public void setMaNguoiMua(Integer maNguoiMua) { this.maNguoiMua = maNguoiMua; }
-    public NguoiDung getNguoiMua() { return nguoiMua; }
-    public void setNguoiMua(NguoiDung nguoiMua) { this.nguoiMua = nguoiMua; }
-    public java.util.List<ChiTietDonHang> getChiTietDonHangs() { return chiTietDonHangs; }
-    public java.util.List<ChiTietDonHang> getDanhSachChiTiet() { return chiTietDonHangs; }
-    public void setChiTietDonHangs(java.util.List<ChiTietDonHang> chiTietDonHangs) { this.chiTietDonHangs = chiTietDonHangs; }
+    public AppUser getNguoiMua() { return nguoiMua; }
+    public void setNguoiMua(AppUser nguoiMua) { this.nguoiMua = nguoiMua; }
+    public java.util.List<OrderItem> getChiTietDonHangs() { return chiTietDonHangs; }
+    public java.util.List<OrderItem> getDanhSachChiTiet() { return chiTietDonHangs; }
+    public void setChiTietDonHangs(java.util.List<OrderItem> chiTietDonHangs) { this.chiTietDonHangs = chiTietDonHangs; }
     public LocalDateTime getNgayDat() { return ngayDat; }
     public void setNgayDat(LocalDateTime ngayDat) { this.ngayDat = ngayDat; }
     public BigDecimal getTongTien() { return tongTien; }

@@ -24,25 +24,25 @@ import java.util.*;
 public class OrderService {
 
     @Autowired
-    private NongSanRepository nongSanRepository;
+    private ProductRepository nongSanRepository;
 
     @Autowired
-    private DonHangRepository donHangRepository;
+    private OrderRepository donHangRepository;
 
     @Autowired
-    private ChiTietDonHangRepository chiTietDonHangRepository;
+    private OrderItemRepository chiTietDonHangRepository;
 
     @Autowired
     private FlashSaleRepository flashSaleRepository;
 
     @Autowired
-    private ChiTietFlashSaleRepository chiTietFlashSaleRepository;
+    private FlashSaleItemRepository chiTietFlashSaleRepository;
 
     @Autowired
-    private NguoiDungRepository nguoiDungRepository;
+    private AppUserRepository nguoiDungRepository;
 
     @Autowired
-    private DanhGiaRepository danhGiaRepository;
+    private ReviewRepository danhGiaRepository;
 
     @Autowired
     private PaymentService paymentService;
@@ -123,16 +123,16 @@ public class OrderService {
             Integer pId = entry.getKey();
             Float qty = entry.getValue();
 
-            Optional<NongSan> nsOpt = nongSanRepository.findById(pId);
+            Optional<Product> nsOpt = nongSanRepository.findById(pId);
             if (nsOpt.isEmpty()) continue;
 
-            NongSan ns = nsOpt.get();
+            Product ns = nsOpt.get();
             validateQuantity(qty);
             BigDecimal price = ns.getGiaBan();
             boolean isFs = false;
 
             if (activeFsId != null) {
-                Optional<ChiTietFlashSale> ctfsOpt = chiTietFlashSaleRepository.findByMaFSAndMaNS(activeFsId, pId);
+                Optional<FlashSaleItem> ctfsOpt = chiTietFlashSaleRepository.findByMaFSAndMaNS(activeFsId, pId);
                 if (ctfsOpt.isPresent() && ctfsOpt.get().getGiaFlashSale() != null) {
                     price = BigDecimal.valueOf(ctfsOpt.get().getGiaFlashSale());
                     isFs = true;
@@ -183,7 +183,7 @@ public class OrderService {
         BigDecimal finalTotal = subTotal.subtract(discount).add(shipping);
         if (finalTotal.compareTo(BigDecimal.ZERO) < 0) finalTotal = BigDecimal.ZERO;
 
-        DonHang order = new DonHang();
+        Order_ order = new Order_();
         order.setMaNguoiMua(customerId);
         order.setNgayDat(LocalDateTime.now());
         order.setTongTien(finalTotal);
@@ -195,11 +195,11 @@ public class OrderService {
         order.setPhiVanChuyen(shipping);
         order.setTrangThaiThanhToan(0);
 
-        DonHang savedOrder = donHangRepository.save(order);
+        Order_ savedOrder = donHangRepository.save(order);
 
         // Lưu chi tiết đơn hàng và trừ tồn kho
         for (CartItemDto item : cartItems) {
-            NongSan ns = nongSanRepository.findByIdForUpdate(item.getNongSan().getMaNS())
+            Product ns = nongSanRepository.findByIdForUpdate(item.getNongSan().getMaNS())
                     .orElseThrow(() -> new IllegalArgumentException("Sản phẩm không còn tồn tại."));
             validateQuantity(item.getSoLuong());
             if (ns.getSoLuongTon() < item.getSoLuong()) {
@@ -208,7 +208,7 @@ public class OrderService {
             ns.setSoLuongTon(ns.getSoLuongTon() - item.getSoLuong());
             nongSanRepository.save(ns);
 
-            ChiTietDonHang ctdh = new ChiTietDonHang();
+            OrderItem ctdh = new OrderItem();
             ctdh.setMaDH(savedOrder.getMaDH());
             ctdh.setMaNS(ns.getMaNS());
             ctdh.setSoLuong(item.getSoLuong());
@@ -243,12 +243,12 @@ public class OrderService {
             throw new IllegalArgumentException("Thiếu mã sản phẩm!");
         }
 
-        Optional<NongSan> nsOpt = nongSanRepository.findById(dto.getMaNS());
+        Optional<Product> nsOpt = nongSanRepository.findById(dto.getMaNS());
         if (nsOpt.isEmpty()) {
             throw new IllegalArgumentException("Sản phẩm không tồn tại!");
         }
 
-        NongSan ns = nongSanRepository.findByIdForUpdate(dto.getMaNS())
+        Product ns = nongSanRepository.findByIdForUpdate(dto.getMaNS())
                 .orElseThrow(() -> new IllegalArgumentException("Sản phẩm không tồn tại"));
         Float qty = dto.getSoLuong();
         validateQuantity(qty);
@@ -268,7 +268,7 @@ public class OrderService {
         BigDecimal price = ns.getGiaBan();
         boolean isFs = false;
         if (!activeFlashSales.isEmpty()) {
-            Optional<ChiTietFlashSale> ctfsOpt = chiTietFlashSaleRepository.findByMaFSAndMaNS(activeFlashSales.get(0).getMaFS(), ns.getMaNS());
+            Optional<FlashSaleItem> ctfsOpt = chiTietFlashSaleRepository.findByMaFSAndMaNS(activeFlashSales.get(0).getMaFS(), ns.getMaNS());
             if (ctfsOpt.isPresent() && ctfsOpt.get().getGiaFlashSale() != null) {
                 price = BigDecimal.valueOf(ctfsOpt.get().getGiaFlashSale());
                 isFs = true;
@@ -281,7 +281,7 @@ public class OrderService {
         BigDecimal finalTotal = subTotal.subtract(discount).add(shipping);
         if (finalTotal.compareTo(BigDecimal.ZERO) < 0) finalTotal = BigDecimal.ZERO;
 
-        DonHang order = new DonHang();
+        Order_ order = new Order_();
         order.setMaNguoiMua(customerId);
         order.setNgayDat(LocalDateTime.now());
         order.setTongTien(finalTotal);
@@ -293,13 +293,13 @@ public class OrderService {
         order.setPhiVanChuyen(shipping);
         order.setTrangThaiThanhToan(0);
 
-        DonHang savedOrder = donHangRepository.save(order);
+        Order_ savedOrder = donHangRepository.save(order);
 
         // Trừ tồn kho & lưu chi tiết
         ns.setSoLuongTon(ns.getSoLuongTon() - qty);
         nongSanRepository.save(ns);
 
-        ChiTietDonHang ctdh = new ChiTietDonHang();
+        OrderItem ctdh = new OrderItem();
         ctdh.setMaDH(savedOrder.getMaDH());
         ctdh.setMaNS(ns.getMaNS());
         ctdh.setSoLuong(qty);
@@ -323,7 +323,7 @@ public class OrderService {
     // --- LỊCH SỬ MUA HÀNG ---
     @Transactional(readOnly = true)
     public List<OrderSummaryDto> getCustomerOrders(Integer customerId, String tab) {
-        List<DonHang> orders;
+        List<Order_> orders;
         if ("cho_xac_nhan".equals(tab)) {
             orders = donHangRepository.findByMaNguoiMuaAndTrangThaiOrderByNgayDatDesc(customerId, 0);
         } else if ("chuan_bi".equals(tab)) {
@@ -340,7 +340,7 @@ public class OrderService {
         return orders.stream().map(this::toOrderSummaryDto).toList();
     }
 
-    private ProductSummaryDto toProductSummaryDto(NongSan product) {
+    private ProductSummaryDto toProductSummaryDto(Product product) {
         return new ProductSummaryDto(
                 product.getMaNS(),
                 product.getTenNS(),
@@ -352,7 +352,7 @@ public class OrderService {
         );
     }
 
-    private OrderSummaryDto toOrderSummaryDto(DonHang order) {
+    private OrderSummaryDto toOrderSummaryDto(Order_ order) {
         List<OrderLineDto> lines = order.getDanhSachChiTiet() == null
                 ? List.of()
                 : order.getDanhSachChiTiet().stream()
@@ -377,7 +377,7 @@ public class OrderService {
     // --- XÁC NHẬN ĐÃ NHẬN HÀNG (Cộng tiền vào ví chủ vườn) ---
     @Transactional
     public void confirmReceived(Integer customerId, Integer orderId) {
-        DonHang dh = donHangRepository.findById(orderId)
+        Order_ dh = donHangRepository.findById(orderId)
                 .orElseThrow(() -> new IllegalArgumentException("Đơn hàng không tồn tại."));
         if (!dh.getMaNguoiMua().equals(customerId)) {
             throw new IllegalArgumentException("Bạn không có quyền xác nhận đơn hàng này.");
@@ -390,7 +390,7 @@ public class OrderService {
             throw new IllegalStateException("Đơn hàng VNPay chưa được thanh toán.");
         }
 
-        List<ChiTietDonHang> items = chiTietDonHangRepository.findByMaDHWithNongSanAndDanhMuc(orderId);
+        List<OrderItem> items = chiTietDonHangRepository.findByMaDHWithNongSanAndDanhMuc(orderId);
         if (items.isEmpty()) {
             throw new IllegalStateException("Đơn hàng không có sản phẩm để xác nhận.");
         }
@@ -401,13 +401,13 @@ public class OrderService {
         }
         donHangRepository.save(dh);
 
-        for (ChiTietDonHang item : items) {
+        for (OrderItem item : items) {
             if (item.isWalletCredited()) {
                 continue;
             }
-            NongSan ns = item.getNongSan();
+            Product ns = item.getNongSan();
             if (ns == null) continue;
-            NguoiDung seller = ns.getNongDan();
+            AppUser seller = ns.getNongDan();
             if (seller == null) continue;
 
             double hoaHongRate = 3.0;
@@ -431,7 +431,7 @@ public class OrderService {
     // --- ĐÁNH GIÁ ---
     @Transactional
     public void submitReview(Integer customerId, Integer orderId, Integer productId, Integer stars, String content) {
-        DonHang order = donHangRepository.findById(orderId)
+        Order_ order = donHangRepository.findById(orderId)
                 .orElseThrow(() -> new IllegalArgumentException("Đơn hàng không tồn tại."));
         if (!order.getMaNguoiMua().equals(customerId)) {
             throw new IllegalArgumentException("Bạn không có quyền đánh giá đơn hàng này.");
@@ -439,16 +439,16 @@ public class OrderService {
         if (!Integer.valueOf(3).equals(order.getTrangThai())) {
             throw new IllegalStateException("Chỉ có thể đánh giá đơn hàng đã hoàn tất.");
         }
-        if (!chiTietDonHangRepository.existsById(new ChiTietDonHangId(orderId, productId))) {
+        if (!chiTietDonHangRepository.existsById(new OrderItemId(orderId, productId))) {
             throw new IllegalArgumentException("Sản phẩm không thuộc đơn hàng này.");
         }
         if (stars == null || stars < 1 || stars > 5) {
             throw new IllegalArgumentException("Số sao đánh giá phải từ 1 đến 5.");
         }
 
-        DanhGia dg = danhGiaRepository
+        Review dg = danhGiaRepository
                 .findFirstByMaNguoiMuaAndMaNSAndMaDHOrderByMaDGDesc(customerId, productId, orderId)
-                .orElseGet(DanhGia::new);
+                .orElseGet(Review::new);
         dg.setMaDH(orderId);
         dg.setMaNS(productId);
         dg.setMaNguoiMua(customerId);

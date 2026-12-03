@@ -4,8 +4,8 @@ import jakarta.persistence.*;
 
 @Entity
 @Table(name = "chitietflashsale")
-@IdClass(ChiTietFlashSaleId.class)
-public class ChiTietFlashSale {
+@IdClass(FlashSaleItemId.class)
+public class FlashSaleItem {
 
     @Id
     @Column(name = "MaFS")
@@ -26,7 +26,7 @@ public class ChiTietFlashSale {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "MaNS", insertable = false, updatable = false)
-    private NongSan nongSan;
+    private Product nongSan;
 
     public Integer getMaFS() { return maFS; }
     public void setMaFS(Integer maFS) { this.maFS = maFS; }
@@ -43,6 +43,6 @@ public class ChiTietFlashSale {
     public Integer getDaBan() { return daBan; }
     public void setDaBan(Integer daBan) { this.daBan = daBan; }
 
-    public NongSan getNongSan() { return nongSan; }
-    public void setNongSan(NongSan nongSan) { this.nongSan = nongSan; }
+    public Product getNongSan() { return nongSan; }
+    public void setNongSan(Product nongSan) { this.nongSan = nongSan; }
 }

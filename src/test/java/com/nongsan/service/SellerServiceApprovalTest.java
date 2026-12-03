@@ -1,13 +1,13 @@
 package com.nongsan.service;
 
-import com.nongsan.entity.NguoiDung;
-import com.nongsan.entity.DonHang;
-import com.nongsan.entity.ChiTietDonHang;
-import com.nongsan.entity.NongSan;
+import com.nongsan.entity.AppUser;
+import com.nongsan.entity.Order_;
+import com.nongsan.entity.OrderItem;
+import com.nongsan.entity.Product;
 import com.nongsan.entity.SellerApprovalStatus;
-import com.nongsan.repository.ChiTietDonHangRepository;
-import com.nongsan.repository.DonHangRepository;
-import com.nongsan.repository.NguoiDungRepository;
+import com.nongsan.repository.OrderItemRepository;
+import com.nongsan.repository.OrderRepository;
+import com.nongsan.repository.AppUserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -23,8 +23,8 @@ class SellerServiceApprovalTest {
 
     @Test
     void pendingSellerCannotCreateProductsEvenWhenServiceIsCalledDirectly() {
-        NguoiDungRepository repository = mock(NguoiDungRepository.class);
-        NguoiDung seller = new NguoiDung();
+        AppUserRepository repository = mock(AppUserRepository.class);
+        AppUser seller = new AppUser();
         seller.setVaiTro(2);
         seller.setSellerApprovalStatus(SellerApprovalStatus.PENDING);
         when(repository.findById(12)).thenReturn(Optional.of(seller));
@@ -41,18 +41,18 @@ class SellerServiceApprovalTest {
 
     @Test
     void sellerCannotMarkAnOrderCompletedBeforeCustomerConfirmation() {
-        NguoiDungRepository users = mock(NguoiDungRepository.class);
-        DonHangRepository orders = mock(DonHangRepository.class);
-        ChiTietDonHangRepository orderItems = mock(ChiTietDonHangRepository.class);
-        NguoiDung seller = new NguoiDung();
+        AppUserRepository users = mock(AppUserRepository.class);
+        OrderRepository orders = mock(OrderRepository.class);
+        OrderItemRepository orderItems = mock(OrderItemRepository.class);
+        AppUser seller = new AppUser();
         seller.setVaiTro(2);
         seller.setSellerApprovalStatus(SellerApprovalStatus.APPROVED);
         seller.setMaND(12);
-        DonHang order = new DonHang();
+        Order_ order = new Order_();
         order.setTrangThai(0);
-        NongSan product = new NongSan();
+        Product product = new Product();
         product.setNongDan(seller);
-        ChiTietDonHang item = new ChiTietDonHang();
+        OrderItem item = new OrderItem();
         item.setNongSan(product);
         when(users.findById(12)).thenReturn(Optional.of(seller));
         when(orders.findById(20)).thenReturn(Optional.of(order));

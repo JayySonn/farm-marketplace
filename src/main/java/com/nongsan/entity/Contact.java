@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "lienhe")
-public class LienHe {
+public class Contact {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -17,7 +17,7 @@ public class LienHe {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "MaND", insertable = false, updatable = false)
-    private NguoiDung nguoiDung;
+    private AppUser nguoiDung;
 
     @Column(name = "HoTen", nullable = false, length = 100)
     private String hoTen;
@@ -46,8 +46,8 @@ public class LienHe {
     public void setMaLH(Integer maLH) { this.maLH = maLH; }
     public Integer getMaND() { return maND; }
     public void setMaND(Integer maND) { this.maND = maND; }
-    public NguoiDung getNguoiDung() { return nguoiDung; }
-    public void setNguoiDung(NguoiDung nguoiDung) { this.nguoiDung = nguoiDung; }
+    public AppUser getNguoiDung() { return nguoiDung; }
+    public void setNguoiDung(AppUser nguoiDung) { this.nguoiDung = nguoiDung; }
     public String getHoTen() { return hoTen; }
     public void setHoTen(String hoTen) { this.hoTen = hoTen; }
     public String getEmail() { return email; }

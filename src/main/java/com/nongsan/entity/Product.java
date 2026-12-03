@@ -5,7 +5,7 @@ import java.math.BigDecimal;
 
 @Entity
 @Table(name = "nongsan")
-public class NongSan {
+public class Product {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -14,11 +14,11 @@ public class NongSan {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "MaNongDan", nullable = false)
-    private NguoiDung nongDan;
+    private AppUser nongDan;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "MaDM", nullable = false)
-    private DanhMuc danhMuc;
+    private Category danhMuc;
 
     @Column(name = "TenNS", nullable = false, length = 150)
     private String tenNS;
@@ -50,10 +50,10 @@ public class NongSan {
     // --- Getters & Setters ---
     public Integer getMaNS() { return maNS; }
     public void setMaNS(Integer maNS) { this.maNS = maNS; }
-    public NguoiDung getNongDan() { return nongDan; }
-    public void setNongDan(NguoiDung nongDan) { this.nongDan = nongDan; }
-    public DanhMuc getDanhMuc() { return danhMuc; }
-    public void setDanhMuc(DanhMuc danhMuc) { this.danhMuc = danhMuc; }
+    public AppUser getNongDan() { return nongDan; }
+    public void setNongDan(AppUser nongDan) { this.nongDan = nongDan; }
+    public Category getDanhMuc() { return danhMuc; }
+    public void setDanhMuc(Category danhMuc) { this.danhMuc = danhMuc; }
     public String getTenNS() { return tenNS; }
     public void setTenNS(String tenNS) { this.tenNS = tenNS; }
     public BigDecimal getGiaBan() { return giaBan; }

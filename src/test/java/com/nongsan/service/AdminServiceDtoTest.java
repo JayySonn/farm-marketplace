@@ -3,14 +3,14 @@ package com.nongsan.service;
 import com.nongsan.dto.AdminProductDto;
 import com.nongsan.dto.AdminUserListDto;
 import com.nongsan.dto.AdminVoucherDto;
-import com.nongsan.entity.DanhMuc;
-import com.nongsan.entity.MaGiamGia;
-import com.nongsan.entity.NguoiDung;
-import com.nongsan.entity.NongSan;
+import com.nongsan.entity.Category;
+import com.nongsan.entity.Voucher;
+import com.nongsan.entity.AppUser;
+import com.nongsan.entity.Product;
 import com.nongsan.entity.SellerApprovalStatus;
-import com.nongsan.repository.NongSanRepository;
-import com.nongsan.repository.MaGiamGiaRepository;
-import com.nongsan.repository.NguoiDungRepository;
+import com.nongsan.repository.ProductRepository;
+import com.nongsan.repository.VoucherRepository;
+import com.nongsan.repository.AppUserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -24,13 +24,13 @@ class AdminServiceDtoTest {
 
     @Test
     void productListsFlattenSellerAndCategoryDetails() {
-        NongSanRepository products = mock(NongSanRepository.class);
-        DanhMuc category = new DanhMuc();
+        ProductRepository products = mock(ProductRepository.class);
+        Category category = new Category();
         category.setTenDM("Rau củ");
-        NguoiDung seller = new NguoiDung();
+        AppUser seller = new AppUser();
         seller.setHoTen("Nguyen Van A");
         seller.setTenVuon("Vuon Xanh");
-        NongSan product = new NongSan();
+        Product product = new Product();
         product.setMaNS(4);
         product.setTenNS("Cà chua");
         product.setDanhMuc(category);
@@ -50,8 +50,8 @@ class AdminServiceDtoTest {
 
     @Test
     void userListsProjectOnlyAdministrativeListFields() {
-        NguoiDungRepository users = mock(NguoiDungRepository.class);
-        NguoiDung user = new NguoiDung();
+        AppUserRepository users = mock(AppUserRepository.class);
+        AppUser user = new AppUser();
         user.setMaND(8);
         user.setHoTen("Nguyen Van B");
         user.setVaiTro(2);
@@ -70,8 +70,8 @@ class AdminServiceDtoTest {
 
     @Test
     void voucherProjectionIncludesMinimumOrderAmountShownInTheTemplate() {
-        MaGiamGiaRepository vouchers = mock(MaGiamGiaRepository.class);
-        MaGiamGia voucher = new MaGiamGia();
+        VoucherRepository vouchers = mock(VoucherRepository.class);
+        Voucher voucher = new Voucher();
         voucher.setMaCode("SAVE");
         voucher.setDonToiThieu(50000);
         when(vouchers.findAll()).thenReturn(List.of(voucher));

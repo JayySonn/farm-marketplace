@@ -26,19 +26,19 @@ import java.util.Optional;
 public class ProductService {
 
     @Autowired
-    private NongSanRepository nongSanRepository;
+    private ProductRepository nongSanRepository;
 
     @Autowired
-    private DanhMucRepository danhMucRepository;
+    private CategoryRepository danhMucRepository;
 
     @Autowired
     private FlashSaleRepository flashSaleRepository;
 
     @Autowired
-    private ChiTietFlashSaleRepository chiTietFlashSaleRepository;
+    private FlashSaleItemRepository chiTietFlashSaleRepository;
 
     @Autowired
-    private DanhGiaRepository danhGiaRepository;
+    private ReviewRepository danhGiaRepository;
 
     public Page<ProductCardDto> getFilteredProducts(String search, Integer maDM, BigDecimal minGia, BigDecimal maxGia, int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("maNS").descending());
@@ -88,7 +88,7 @@ public class ProductService {
     public List<ProductCardDto> getTopBestSellers(int limit) {
         Pageable pageable = PageRequest.of(0, limit);
         List<Integer> topIds = nongSanRepository.findTopBestSellerProductIds(pageable);
-        List<NongSan> result = new ArrayList<>();
+        List<Product> result = new ArrayList<>();
         if (!topIds.isEmpty()) {
             result = nongSanRepository.findAllByIdsWithNongDanAndDanhMuc(topIds);
         }
@@ -111,7 +111,7 @@ public class ProductService {
         return danhGiaRepository.countByMaNS(maNS);
     }
 
-    private ProductCardDto toProductCardDto(NongSan product) {
+    private ProductCardDto toProductCardDto(Product product) {
         return new ProductCardDto(
                 product.getMaNS(),
                 product.getTenNS(),
@@ -123,7 +123,7 @@ public class ProductService {
         );
     }
 
-    private ProductDetailDto toProductDetailDto(NongSan product) {
+    private ProductDetailDto toProductDetailDto(Product product) {
         return new ProductDetailDto(
                 product.getMaNS(),
                 product.getTenNS(),
@@ -138,7 +138,7 @@ public class ProductService {
         );
     }
 
-    private String getSellerName(NguoiDung seller) {
+    private String getSellerName(AppUser seller) {
         if (seller == null) {
             return null;
         }
@@ -155,7 +155,7 @@ public class ProductService {
         );
     }
 
-    private ReviewDto toReviewDto(DanhGia review) {
+    private ReviewDto toReviewDto(Review review) {
         return new ReviewDto(
                 review.getMaDG(),
                 review.getMaNS(),

@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 
 @Entity
 @Table(name = "tinhot")
-public class TinHot {
+public class HotNews {
 
     @Id
     @Column(name = "MaTin")

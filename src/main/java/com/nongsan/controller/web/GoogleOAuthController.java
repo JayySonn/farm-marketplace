@@ -2,8 +2,8 @@ package com.nongsan.controller.web;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.nongsan.entity.NguoiDung;
-import com.nongsan.repository.NguoiDungRepository;
+import com.nongsan.entity.AppUser;
+import com.nongsan.repository.AppUserRepository;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -32,7 +32,7 @@ public class GoogleOAuthController {
     private String redirectUri;
 
     @Autowired
-    private NguoiDungRepository nguoiDungRepository;
+    private AppUserRepository nguoiDungRepository;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -89,12 +89,12 @@ public class GoogleOAuthController {
             }
 
             // 3. Tìm hoặc tạo người dùng
-            Optional<NguoiDung> userOpt = nguoiDungRepository.findByEmail(email);
-            NguoiDung user;
+            Optional<AppUser> userOpt = nguoiDungRepository.findByEmail(email);
+            AppUser user;
             if (userOpt.isPresent()) {
                 user = userOpt.get();
             } else {
-                user = new NguoiDung();
+                user = new AppUser();
                 user.setEmail(email);
                 user.setHoTen(name);
                 user.setMatKhau(passwordEncoder.encode(UUID.randomUUID().toString()));

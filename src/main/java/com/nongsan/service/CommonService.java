@@ -3,12 +3,12 @@ package com.nongsan.service;
 import com.nongsan.dto.ContactRequestDto;
 import com.nongsan.dto.NewsDto;
 import com.nongsan.dto.ReviewDto;
-import com.nongsan.entity.DanhGia;
-import com.nongsan.entity.LienHe;
-import com.nongsan.entity.TinHot;
-import com.nongsan.repository.DanhGiaRepository;
-import com.nongsan.repository.LienHeRepository;
-import com.nongsan.repository.TinHotRepository;
+import com.nongsan.entity.Review;
+import com.nongsan.entity.Contact;
+import com.nongsan.entity.HotNews;
+import com.nongsan.repository.ReviewRepository;
+import com.nongsan.repository.ContactRepository;
+import com.nongsan.repository.HotNewsRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -19,21 +19,21 @@ import java.util.Optional;
 public class CommonService {
 
     @Autowired
-    private TinHotRepository tinHotRepository;
+    private HotNewsRepository tinHotRepository;
 
     @Autowired
-    private LienHeRepository lienHeRepository;
+    private ContactRepository lienHeRepository;
 
     @Autowired
-    private DanhGiaRepository danhGiaRepository;
+    private ReviewRepository danhGiaRepository;
 
     public NewsDto getHotNews() {
-        Optional<TinHot> tin = tinHotRepository.findById(1);
+        Optional<HotNews> tin = tinHotRepository.findById(1);
         return tin.map(value -> new NewsDto(value.getMaTin(), value.getNoiDung(), value.getTrangThai())).orElse(null);
     }
 
     public void saveContact(ContactRequestDto request) {
-        LienHe lienHe = new LienHe();
+        Contact lienHe = new Contact();
         lienHe.setHoTen(request.hoTen());
         lienHe.setEmail(request.email());
         lienHe.setChuDe(request.chuDe());

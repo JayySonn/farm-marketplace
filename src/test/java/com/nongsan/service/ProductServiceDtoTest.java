@@ -1,9 +1,9 @@
 package com.nongsan.service;
 
 import com.nongsan.dto.ProductDetailDto;
-import com.nongsan.entity.NguoiDung;
-import com.nongsan.entity.NongSan;
-import com.nongsan.repository.NongSanRepository;
+import com.nongsan.entity.AppUser;
+import com.nongsan.entity.Product;
+import com.nongsan.repository.ProductRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -22,11 +22,11 @@ class ProductServiceDtoTest {
 
     @Test
     void nameLookupProjectsTheSelectedProductDirectlyToDetailDto() {
-        NongSanRepository products = mock(NongSanRepository.class);
-        NguoiDung seller = new NguoiDung();
+        ProductRepository products = mock(ProductRepository.class);
+        AppUser seller = new AppUser();
         seller.setTenVuon("Vuon Xanh");
         seller.setDiaChi("Da Lat");
-        NongSan product = new NongSan();
+        Product product = new Product();
         product.setMaNS(6);
         product.setTenNS("Cà chua");
         product.setNongDan(seller);

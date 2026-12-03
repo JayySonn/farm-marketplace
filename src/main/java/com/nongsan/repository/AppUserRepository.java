@@ -1,6 +1,6 @@
 package com.nongsan.repository;
 
-import com.nongsan.entity.NguoiDung;
+import com.nongsan.entity.AppUser;
 import com.nongsan.entity.SellerApprovalStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -10,14 +10,14 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface NguoiDungRepository extends JpaRepository<NguoiDung, Integer> {
-    Optional<NguoiDung> findByEmail(String email);
-    Optional<NguoiDung> findBySoDienThoai(String soDienThoai);
-    Optional<NguoiDung> findByEmailOrSoDienThoai(String email, String soDienThoai);
+public interface AppUserRepository extends JpaRepository<AppUser, Integer> {
+    Optional<AppUser> findByEmail(String email);
+    Optional<AppUser> findBySoDienThoai(String soDienThoai);
+    Optional<AppUser> findByEmailOrSoDienThoai(String email, String soDienThoai);
     boolean existsByEmail(String email);
     boolean existsByEmailAndMaNDNot(String email, Integer maND);
     boolean existsBySoDienThoai(String soDienThoai);
-    List<NguoiDung> findByVaiTroAndSellerApprovalStatusAndDeletedFalseOrderByNgayTaoAsc(
+    List<AppUser> findByVaiTroAndSellerApprovalStatusAndDeletedFalseOrderByNgayTaoAsc(
             Integer vaiTro, SellerApprovalStatus sellerApprovalStatus);
     long countByVaiTroAndSellerApprovalStatusAndDeletedFalse(
             Integer vaiTro, SellerApprovalStatus sellerApprovalStatus);

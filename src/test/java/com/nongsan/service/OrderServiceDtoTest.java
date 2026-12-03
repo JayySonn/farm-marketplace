@@ -3,12 +3,12 @@ package com.nongsan.service;
 import com.nongsan.dto.CartItemDto;
 import com.nongsan.dto.OrderSummaryDto;
 import com.nongsan.dto.ProductSummaryDto;
-import com.nongsan.entity.ChiTietDonHang;
-import com.nongsan.entity.DonHang;
-import com.nongsan.entity.NongSan;
-import com.nongsan.repository.DonHangRepository;
+import com.nongsan.entity.OrderItem;
+import com.nongsan.entity.Order_;
+import com.nongsan.entity.Product;
+import com.nongsan.repository.OrderRepository;
 import com.nongsan.repository.FlashSaleRepository;
-import com.nongsan.repository.NongSanRepository;
+import com.nongsan.repository.ProductRepository;
 import jakarta.servlet.http.HttpSession;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,12 +30,12 @@ import static org.mockito.Mockito.when;
 class OrderServiceDtoTest {
 
     private OrderService orderService;
-    private NongSanRepository products;
+    private ProductRepository products;
 
     @BeforeEach
     void setUp() {
         orderService = new OrderService();
-        products = mock(NongSanRepository.class);
+        products = mock(ProductRepository.class);
         ReflectionTestUtils.setField(orderService, "nongSanRepository", products);
     }
 
@@ -49,7 +49,7 @@ class OrderServiceDtoTest {
         ReflectionTestUtils.setField(orderService, "flashSaleRepository", flashSales);
         when(flashSales.findActiveFlashSales(any(LocalDateTime.class))).thenReturn(List.of());
 
-        NongSan product = product();
+        Product product = product();
         when(products.findById(4)).thenReturn(Optional.of(product));
 
         CartItemDto item = orderService.getCartItems(session).get(0);
@@ -63,17 +63,17 @@ class OrderServiceDtoTest {
 
     @Test
     void orderHistoryMapsOrdersAndLinesToDtos() {
-        DonHangRepository orders = mock(DonHangRepository.class);
+        OrderRepository orders = mock(OrderRepository.class);
         ReflectionTestUtils.setField(orderService, "donHangRepository", orders);
-        NongSan product = product();
-        ChiTietDonHang line = new ChiTietDonHang();
+        Product product = product();
+        OrderItem line = new OrderItem();
         line.setMaDH(9);
         line.setMaNS(4);
         line.setSoLuong(2f);
         line.setDonGia(new BigDecimal("25.00"));
         line.setNongSan(product);
 
-        DonHang order = new DonHang();
+        Order_ order = new Order_();
         order.setMaDH(9);
         order.setMaNguoiMua(3);
         order.setNgayDat(LocalDateTime.of(2026, 1, 2, 3, 4));
@@ -92,8 +92,8 @@ class OrderServiceDtoTest {
         assertEquals("Tomato", summary.getDanhSachChiTiet().get(0).getNongSan().getTenNS());
     }
 
-    private NongSan product() {
-        NongSan product = new NongSan();
+    private Product product() {
+        Product product = new Product();
         product.setMaNS(4);
         product.setTenNS("Tomato");
         product.setAnhTrangChu("tomato.jpg");

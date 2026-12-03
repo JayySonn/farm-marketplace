@@ -1,8 +1,8 @@
 package com.nongsan.service;
 
 import com.nongsan.dto.UserProfileDto;
-import com.nongsan.entity.NguoiDung;
-import com.nongsan.repository.NguoiDungRepository;
+import com.nongsan.entity.AppUser;
+import com.nongsan.repository.AppUserRepository;
 import org.junit.jupiter.api.Test;
 
 import java.util.Optional;
@@ -19,8 +19,8 @@ class ProfileServiceTest {
 
     @Test
     void profileProjectionContainsOnlyTemplateFields() {
-        NguoiDungRepository repository = mock(NguoiDungRepository.class);
-        NguoiDung user = new NguoiDung();
+        AppUserRepository repository = mock(AppUserRepository.class);
+        AppUser user = new AppUser();
         user.setMaND(7);
         user.setHoTen("Nguyen Van A");
         user.setSoDienThoai("0900000000");
@@ -44,8 +44,8 @@ class ProfileServiceTest {
 
     @Test
     void unchangedOwnEmailIsNotReassignedDuringProfileUpdate() {
-        NguoiDungRepository repository = mock(NguoiDungRepository.class);
-        NguoiDung user = new NguoiDung();
+        AppUserRepository repository = mock(AppUserRepository.class);
+        AppUser user = new AppUser();
         user.setMaND(7);
         user.setEmail("current@example.com");
         when(repository.findById(7)).thenReturn(Optional.of(user));
@@ -63,8 +63,8 @@ class ProfileServiceTest {
 
     @Test
     void changedEmailOwnedByAnotherUserIsRejectedBeforeSaving() {
-        NguoiDungRepository repository = mock(NguoiDungRepository.class);
-        NguoiDung user = new NguoiDung();
+        AppUserRepository repository = mock(AppUserRepository.class);
+        AppUser user = new AppUser();
         user.setMaND(7);
         user.setEmail("current@example.com");
         when(repository.findById(7)).thenReturn(Optional.of(user));

@@ -1,14 +1,14 @@
 package com.nongsan.repository;
 
-import com.nongsan.entity.ThongBao;
+import com.nongsan.entity.Notification;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
 @Repository
-public interface ThongBaoRepository extends JpaRepository<ThongBao, Integer> {
-    List<ThongBao> findByMaNDOrderByNgayTaoDesc(Integer maND);
+public interface NotificationRepository extends JpaRepository<Notification, Integer> {
+    List<Notification> findByMaNDOrderByNgayTaoDesc(Integer maND);
     long countByMaNDAndTrangThaiDoc(Integer maND, Integer trangThaiDoc);
-    List<ThongBao> findAllByOrderByNgayTaoDesc();
+    List<Notification> findAllByOrderByNgayTaoDesc();
 }

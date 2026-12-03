@@ -7,3 +7,5 @@ uploads/
 *.log
 
 .github/prompts/ui-ux-pro-max/scripts/__pycache__/
+
+.playwright-mcp/

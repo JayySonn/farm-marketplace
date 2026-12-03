@@ -1,8 +1,8 @@
 package com.nongsan.service;
 
 import com.nongsan.dto.UserProfileDto;
-import com.nongsan.entity.NguoiDung;
-import com.nongsan.repository.NguoiDungRepository;
+import com.nongsan.entity.AppUser;
+import com.nongsan.repository.AppUserRepository;
 import com.nongsan.util.ImageUploadValidator;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -21,7 +21,7 @@ import java.util.Objects;
 public class ProfileService {
 
     @Autowired
-    private NguoiDungRepository nguoiDungRepository;
+    private AppUserRepository nguoiDungRepository;
 
     @Value("${app.upload-dir:/app/storage/uploads}")
     private String uploadDir;
@@ -45,7 +45,7 @@ public class ProfileService {
     public void updateUserProfile(Integer userId, String hoTen, String sdt, String email,
                                   String diaChi, String tenVuon, String cccd, String nganHang,
                                   String soTaiKhoan, MultipartFile anhMat) {
-        NguoiDung user = nguoiDungRepository.findById(userId)
+        AppUser user = nguoiDungRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("Người dùng không tồn tại!"));
 
         if (hoTen != null) user.setHoTen(hoTen.trim());

@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "yeucauruttien")
-public class YeuCauRutTien {
+public class WithdrawalRequest {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -17,7 +17,7 @@ public class YeuCauRutTien {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "MaND", insertable = false, updatable = false)
-    private NguoiDung nguoiDung;
+    private AppUser nguoiDung;
 
     @Column(name = "SoTien", nullable = false)
     private Integer soTien;
@@ -40,8 +40,8 @@ public class YeuCauRutTien {
     public Integer getMaND() { return maND; }
     public void setMaND(Integer maND) { this.maND = maND; }
 
-    public NguoiDung getNguoiDung() { return nguoiDung; }
-    public void setNguoiDung(NguoiDung nguoiDung) { this.nguoiDung = nguoiDung; }
+    public AppUser getNguoiDung() { return nguoiDung; }
+    public void setNguoiDung(AppUser nguoiDung) { this.nguoiDung = nguoiDung; }
 
     public Integer getSoTien() { return soTien; }
     public void setSoTien(Integer soTien) { this.soTien = soTien; }

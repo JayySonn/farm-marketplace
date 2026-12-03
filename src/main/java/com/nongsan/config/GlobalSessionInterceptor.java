@@ -1,8 +1,8 @@
 package com.nongsan.config;
 
-import com.nongsan.repository.NguoiDungRepository;
-import com.nongsan.repository.DonHangRepository;
-import com.nongsan.repository.ThongBaoRepository;
+import com.nongsan.repository.AppUserRepository;
+import com.nongsan.repository.OrderRepository;
+import com.nongsan.repository.NotificationRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -17,13 +17,13 @@ import java.util.Map;
 public class GlobalSessionInterceptor implements HandlerInterceptor {
 
     @Autowired(required = false)
-    private ThongBaoRepository thongBaoRepository;
+    private NotificationRepository thongBaoRepository;
 
     @Autowired(required = false)
-    private DonHangRepository donHangRepository;
+    private OrderRepository donHangRepository;
 
     @Autowired(required = false)
-    private NguoiDungRepository nguoiDungRepository;
+    private AppUserRepository nguoiDungRepository;
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {

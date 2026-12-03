@@ -3,9 +3,9 @@ package com.nongsan.service;
 import com.nongsan.dto.AuthenticatedUserDto;
 import com.nongsan.dto.LoginDto;
 import com.nongsan.dto.RegisterDto;
-import com.nongsan.entity.NguoiDung;
+import com.nongsan.entity.AppUser;
 import com.nongsan.entity.SellerApprovalStatus;
-import com.nongsan.repository.NguoiDungRepository;
+import com.nongsan.repository.AppUserRepository;
 import com.nongsan.util.ImageUploadValidator;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -26,7 +26,7 @@ import java.util.Optional;
 public class AuthService {
 
     @Autowired
-    private NguoiDungRepository nguoiDungRepository;
+    private AppUserRepository nguoiDungRepository;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -45,12 +45,12 @@ public class AuthService {
         }
 
         String tk = taiKhoan.trim();
-        Optional<NguoiDung> userOpt = nguoiDungRepository.findByEmailOrSoDienThoai(tk, tk);
+        Optional<AppUser> userOpt = nguoiDungRepository.findByEmailOrSoDienThoai(tk, tk);
         if (userOpt.isEmpty()) {
             throw new IllegalArgumentException("Tài khoản không tồn tại trên hệ thống!");
         }
 
-        NguoiDung user = userOpt.get();
+        AppUser user = userOpt.get();
         if (user.isDeleted()) {
             throw new IllegalArgumentException("Tài khoản đã bị xóa và không thể đăng nhập.");
         }
@@ -79,12 +79,12 @@ public class AuthService {
             throw new IllegalArgumentException("Vui lòng nhập đầy đủ thông tin!");
         }
 
-        Optional<NguoiDung> userOpt = nguoiDungRepository.findByEmail(email.trim());
+        Optional<AppUser> userOpt = nguoiDungRepository.findByEmail(email.trim());
         if (userOpt.isEmpty() || userOpt.get().getVaiTro() != 1) {
             throw new IllegalArgumentException("Tài khoản không có quyền Quản trị!");
         }
 
-        NguoiDung admin = userOpt.get();
+        AppUser admin = userOpt.get();
         if (admin.isDeleted()) {
             throw new IllegalArgumentException("Tài khoản đã bị xóa.");
         }
@@ -98,7 +98,7 @@ public class AuthService {
         return toAuthenticatedUserDto(admin);
     }
 
-    private AuthenticatedUserDto toAuthenticatedUserDto(NguoiDung user) {
+    private AuthenticatedUserDto toAuthenticatedUserDto(AppUser user) {
         return new AuthenticatedUserDto(
                 user.getMaND(),
                 user.getHoTen(),
@@ -152,7 +152,7 @@ public class AuthService {
             throw new IllegalArgumentException("Số điện thoại này đã được đăng ký trên hệ thống!");
         }
 
-        NguoiDung user = new NguoiDung();
+        AppUser user = new AppUser();
         user.setHoTen(dto.getHoTen().trim());
         user.setEmail(email);
         user.setSoDienThoai(sdt);

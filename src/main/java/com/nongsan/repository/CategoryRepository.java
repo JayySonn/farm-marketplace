@@ -1,9 +1,9 @@
 package com.nongsan.repository;
 
-import com.nongsan.entity.DanhMuc;
+import com.nongsan.entity.Category;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public interface DanhMucRepository extends JpaRepository<DanhMuc, Integer> {
+public interface CategoryRepository extends JpaRepository<Category, Integer> {
 }

@@ -1,7 +1,7 @@
 package com.nongsan.service;
 
-import com.nongsan.entity.DonHang;
-import com.nongsan.repository.DonHangRepository;
+import com.nongsan.entity.Order_;
+import com.nongsan.repository.OrderRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -27,12 +27,12 @@ class PaymentServiceSecurityTest {
 
     private static final String HASH_SECRET = "test-hash-secret";
     private PaymentService paymentService;
-    private DonHangRepository orders;
+    private OrderRepository orders;
 
     @BeforeEach
     void setUp() {
         paymentService = new PaymentService();
-        orders = mock(DonHangRepository.class);
+        orders = mock(OrderRepository.class);
         ReflectionTestUtils.setField(paymentService, "donHangRepository", orders);
         ReflectionTestUtils.setField(paymentService, "vnpTmnCode", "test-merchant");
         ReflectionTestUtils.setField(paymentService, "vnpHashSecret", HASH_SECRET);
@@ -42,7 +42,7 @@ class PaymentServiceSecurityTest {
 
     @Test
     void paymentUrlUsesStoredOrderAmountAndRequiresOwnership() {
-        DonHang order = order();
+        Order_ order = order();
         when(orders.findById(12)).thenReturn(Optional.of(order));
 
         String paymentUrl = paymentService.createVnpayPaymentUrl(12, 7, "127.0.0.1").url();
@@ -54,15 +54,15 @@ class PaymentServiceSecurityTest {
 
     @Test
     void callbackRejectsSignedAmountThatDoesNotMatchOrderTotal() throws Exception {
-        DonHang order = order();
+        Order_ order = order();
         when(orders.findById(12)).thenReturn(Optional.of(order));
 
         assertFalse(paymentService.processVnpayReturn(signedCallback("12344999")));
         assertTrue(paymentService.processVnpayReturn(signedCallback("12345000")));
     }
 
-    private DonHang order() {
-        DonHang order = new DonHang();
+    private Order_ order() {
+        Order_ order = new Order_();
         order.setMaDH(12);
         order.setMaNguoiMua(7);
         order.setTongTien(new BigDecimal("123450.00"));

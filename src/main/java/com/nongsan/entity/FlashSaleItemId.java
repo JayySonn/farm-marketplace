@@ -3,13 +3,13 @@ package com.nongsan.entity;
 import java.io.Serializable;
 import java.util.Objects;
 
-public class ChiTietFlashSaleId implements Serializable {
+public class FlashSaleItemId implements Serializable {
     private Integer maFS;
     private Integer maNS;
 
-    public ChiTietFlashSaleId() {}
+    public FlashSaleItemId() {}
 
-    public ChiTietFlashSaleId(Integer maFS, Integer maNS) {
+    public FlashSaleItemId(Integer maFS, Integer maNS) {
         this.maFS = maFS;
         this.maNS = maNS;
     }
@@ -23,7 +23,7 @@ public class ChiTietFlashSaleId implements Serializable {
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
-        if (!(o instanceof ChiTietFlashSaleId that)) return false;
+        if (!(o instanceof FlashSaleItemId that)) return false;
         return Objects.equals(maFS, that.maFS) && Objects.equals(maNS, that.maNS);
     }
 

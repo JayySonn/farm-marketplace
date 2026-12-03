@@ -1,8 +1,8 @@
 package com.nongsan.config;
 
-import com.nongsan.entity.NguoiDung;
+import com.nongsan.entity.AppUser;
 import com.nongsan.entity.SellerApprovalStatus;
-import com.nongsan.repository.NguoiDungRepository;
+import com.nongsan.repository.AppUserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -18,12 +18,12 @@ import static org.mockito.Mockito.when;
 
 class SellerApprovalInterceptorTest {
 
-    private NguoiDungRepository repository;
+    private AppUserRepository repository;
     private SellerApprovalInterceptor interceptor;
 
     @BeforeEach
     void setUp() {
-        repository = mock(NguoiDungRepository.class);
+        repository = mock(AppUserRepository.class);
         interceptor = new SellerApprovalInterceptor(repository);
     }
 
@@ -75,8 +75,8 @@ class SellerApprovalInterceptorTest {
         return request;
     }
 
-    private NguoiDung seller(SellerApprovalStatus status) {
-        NguoiDung seller = new NguoiDung();
+    private AppUser seller(SellerApprovalStatus status) {
+        AppUser seller = new AppUser();
         seller.setVaiTro(2);
         seller.setSellerApprovalStatus(status);
         return seller;

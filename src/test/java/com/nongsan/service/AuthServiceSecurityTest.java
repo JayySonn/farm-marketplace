@@ -2,9 +2,9 @@ package com.nongsan.service;
 
 import com.nongsan.dto.RegisterDto;
 import com.nongsan.dto.LoginDto;
-import com.nongsan.entity.NguoiDung;
+import com.nongsan.entity.AppUser;
 import com.nongsan.entity.SellerApprovalStatus;
-import com.nongsan.repository.NguoiDungRepository;
+import com.nongsan.repository.AppUserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -21,15 +21,15 @@ import static org.mockito.Mockito.when;
 class AuthServiceSecurityTest {
 
     private AuthService authService;
-    private NguoiDungRepository repository;
+    private AppUserRepository repository;
 
     @BeforeEach
     void setUp() {
         authService = new AuthService();
-        repository = mock(NguoiDungRepository.class);
+        repository = mock(AppUserRepository.class);
         PasswordEncoder encoder = mock(PasswordEncoder.class);
         when(encoder.encode(any())).thenReturn("encoded-password");
-        when(repository.save(any(NguoiDung.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(repository.save(any(AppUser.class))).thenAnswer(invocation -> invocation.getArgument(0));
         ReflectionTestUtils.setField(authService, "nguoiDungRepository", repository);
         ReflectionTestUtils.setField(authService, "passwordEncoder", encoder);
         ReflectionTestUtils.setField(authService, "uploadDir", "target/test-uploads");
@@ -68,7 +68,7 @@ class AuthServiceSecurityTest {
 
     @Test
     void deletedAccountCannotLogIn() {
-        NguoiDung deletedUser = new NguoiDung();
+        AppUser deletedUser = new AppUser();
         deletedUser.setDeleted(true);
         when(repository.findByEmailOrSoDienThoai("deleted@example.com", "deleted@example.com"))
                 .thenReturn(Optional.of(deletedUser));
@@ -79,7 +79,7 @@ class AuthServiceSecurityTest {
 
     @Test
     void disabledAdminCannotLogIn() {
-        NguoiDung disabledAdmin = new NguoiDung();
+        AppUser disabledAdmin = new AppUser();
         disabledAdmin.setVaiTro(1);
         disabledAdmin.setTrangThai(0);
         when(repository.findByEmail("admin@example.com")).thenReturn(Optional.of(disabledAdmin));

@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "magiamgia")
-public class MaGiamGia {
+public class Voucher {
 
     @Id
     @Column(name = "MaCode", length = 20)

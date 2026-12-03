@@ -35,40 +35,40 @@ import java.util.stream.Collectors;
 public class AdminService {
 
     @Autowired
-    private NongSanRepository nongSanRepository;
+    private ProductRepository nongSanRepository;
 
     @Autowired
-    private DanhMucRepository danhMucRepository;
+    private CategoryRepository danhMucRepository;
 
     @Autowired
-    private DonHangRepository donHangRepository;
+    private OrderRepository donHangRepository;
 
     @Autowired
-    private ChiTietDonHangRepository chiTietDonHangRepository;
+    private OrderItemRepository chiTietDonHangRepository;
 
     @Autowired
-    private NguoiDungRepository nguoiDungRepository;
+    private AppUserRepository nguoiDungRepository;
 
     @Autowired
-    private YeuCauRutTienRepository yeuCauRutTienRepository;
+    private WithdrawalRequestRepository yeuCauRutTienRepository;
 
     @Autowired
-    private LienHeRepository lienHeRepository;
+    private ContactRepository lienHeRepository;
 
     @Autowired
     private FlashSaleRepository flashSaleRepository;
 
     @Autowired
-    private ChiTietFlashSaleRepository chiTietFlashSaleRepository;
+    private FlashSaleItemRepository chiTietFlashSaleRepository;
 
     @Autowired
-    private MaGiamGiaRepository maGiamGiaRepository;
+    private VoucherRepository maGiamGiaRepository;
 
     @Autowired
-    private ThongBaoRepository thongBaoRepository;
+    private NotificationRepository thongBaoRepository;
 
     @Autowired
-    private TinHotRepository tinHotRepository;
+    private HotNewsRepository tinHotRepository;
 
     // --- BADGE COUNTS & STATS ---
     public long getCountRutTien() {
@@ -89,9 +89,9 @@ public class AdminService {
         long totalProducts = nongSanRepository.count();
         long totalOrders = donHangRepository.count();
 
-        List<DonHang> completedOrders = donHangRepository.findByTrangThaiOrderByNgayDatDesc(3);
+        List<Order_> completedOrders = donHangRepository.findByTrangThaiOrderByNgayDatDesc(3);
         BigDecimal totalRevenue = BigDecimal.ZERO;
-        for (DonHang dh : completedOrders) {
+        for (Order_ dh : completedOrders) {
             if (dh.getTongTien() != null) {
                 totalRevenue = totalRevenue.add(dh.getTongTien());
             }
@@ -150,7 +150,7 @@ public class AdminService {
     @Transactional
     public void saveCategory(String tenDM, BigDecimal hoaHong) {
         if (tenDM == null || tenDM.trim().isEmpty()) return;
-        DanhMuc dm = new DanhMuc();
+        Category dm = new Category();
         dm.setTenDM(tenDM.trim());
         dm.setHoaHong(hoaHong != null ? hoaHong : BigDecimal.valueOf(3.0));
         danhMucRepository.save(dm);
@@ -216,7 +216,7 @@ public class AdminService {
 
     @Transactional
     public void addProductToFlashSale(Integer maFS, Integer maNS, Integer giaFS, Integer soLuong) {
-        ChiTietFlashSale ct = new ChiTietFlashSale();
+        FlashSaleItem ct = new FlashSaleItem();
         ct.setMaFS(maFS);
         ct.setMaNS(maNS);
         ct.setGiaFlashSale(giaFS);
@@ -227,7 +227,7 @@ public class AdminService {
 
     @Transactional
     public void removeProductFromFlashSale(Integer maFS, Integer maNS) {
-        ChiTietFlashSaleId id = new ChiTietFlashSaleId(maFS, maNS);
+        FlashSaleItemId id = new FlashSaleItemId(maFS, maNS);
         chiTietFlashSaleRepository.deleteById(id);
     }
 
@@ -248,7 +248,7 @@ public class AdminService {
     @Transactional
     public void saveVoucher(String code, Integer phanTram, Integer tienTrucTiep, BigDecimal donToiThieu, Integer soLuong, LocalDateTime ngayHetHan) {
         if (code == null || code.trim().isEmpty()) return;
-        MaGiamGia m = new MaGiamGia();
+        Voucher m = new Voucher();
         m.setMaCode(code.trim().toUpperCase());
         m.setPhanTramGiam(phanTram != null ? phanTram : 0);
         m.setTienGiamTrucTiep(tienTrucTiep != null ? tienTrucTiep : 0);
@@ -339,7 +339,7 @@ public class AdminService {
     }
 
     private void updateSellerApprovalStatus(Integer userId, SellerApprovalStatus status) {
-        NguoiDung seller = nguoiDungRepository.findById(userId)
+        AppUser seller = nguoiDungRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy tài khoản Chủ Vườn."));
         if (!Integer.valueOf(2).equals(seller.getVaiTro())) {
             throw new IllegalArgumentException("Chỉ có thể duyệt tài khoản Chủ Vườn.");
@@ -355,7 +355,7 @@ public class AdminService {
         nguoiDungRepository.save(seller);
 
         if (status == SellerApprovalStatus.APPROVED) {
-            ThongBao notification = new ThongBao();
+            Notification notification = new Notification();
             notification.setMaND(seller.getMaND());
             notification.setTieuDe("Tài khoản Chủ Vườn đã được duyệt");
             notification.setNoiDung("Tài khoản của bạn đã được Admin duyệt. Bạn có thể bắt đầu đăng bán nông sản.");
@@ -379,7 +379,7 @@ public class AdminService {
 
     @Transactional
     public void softDeleteUser(Integer userId) {
-        NguoiDung user = nguoiDungRepository.findById(userId)
+        AppUser user = nguoiDungRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy tài khoản."));
         if (Integer.valueOf(1).equals(user.getVaiTro())) {
             throw new IllegalArgumentException("Không thể xóa tài khoản Admin.");
@@ -410,20 +410,20 @@ public class AdminService {
 
     // --- ĐỐI SOÁT TÀI CHÍNH ---
     public Map<String, Object> getFinancialReport() {
-        List<DonHang> completedOrders = donHangRepository.findCompletedWithNguoiMuaOrderByNgayDatDesc();
+        List<Order_> completedOrders = donHangRepository.findCompletedWithNguoiMuaOrderByNgayDatDesc();
         BigDecimal totalGross = BigDecimal.ZERO;
         BigDecimal totalCommission = BigDecimal.ZERO;
         BigDecimal totalSellerPayout = BigDecimal.ZERO;
 
-        for (DonHang dh : completedOrders) {
+        for (Order_ dh : completedOrders) {
             BigDecimal orderTotal = dh.getTongTien() != null ? dh.getTongTien() : BigDecimal.ZERO;
             totalGross = totalGross.add(orderTotal);
 
             // Calculate commission from order items
-            List<ChiTietDonHang> items =
+            List<OrderItem> items =
                     chiTietDonHangRepository.findByMaDHWithNongSanAndDanhMuc(dh.getMaDH());
-            for (ChiTietDonHang item : items) {
-                NongSan ns = item.getNongSan();
+            for (OrderItem item : items) {
+                Product ns = item.getNongSan();
                 double rate = 3.0;
                 if (ns != null && ns.getDanhMuc() != null && ns.getDanhMuc().getHoaHong() != null) {
                     rate = ns.getDanhMuc().getHoaHong().doubleValue();
@@ -554,9 +554,9 @@ public class AdminService {
 
     @Transactional
     public void broadcastNotification(String tieuDe, String noiDung, String loaiTB, String lienKet) {
-        List<NguoiDung> users = nguoiDungRepository.findAll();
-        for (NguoiDung u : users) {
-            ThongBao tb = new ThongBao();
+        List<AppUser> users = nguoiDungRepository.findAll();
+        for (AppUser u : users) {
+            Notification tb = new Notification();
             tb.setMaND(u.getMaND());
             tb.setTieuDe(tieuDe);
             tb.setNoiDung(noiDung);
@@ -569,13 +569,13 @@ public class AdminService {
 
     // --- TIN HOT ---
     public NewsDto getHotNews() {
-        TinHot hotNews = findOrCreateHotNews();
+        HotNews hotNews = findOrCreateHotNews();
         return new NewsDto(hotNews.getMaTin(), hotNews.getNoiDung(), hotNews.getTrangThai());
     }
 
-    private TinHot findOrCreateHotNews() {
+    private HotNews findOrCreateHotNews() {
         return tinHotRepository.findById(1).orElseGet(() -> {
-            TinHot t = new TinHot();
+            HotNews t = new HotNews();
             t.setMaTin(1);
             t.setNoiDung("🔥 Chào mừng bạn đến với Nông Sản Việt - Nông sản sạch từ nhà vườn!");
             t.setTrangThai(1);
@@ -585,14 +585,14 @@ public class AdminService {
 
     @Transactional
     public void updateHotNews(String noiDung, Integer trangThai) {
-        TinHot t = findOrCreateHotNews();
+        HotNews t = findOrCreateHotNews();
         t.setNoiDung(noiDung);
         t.setTrangThai(trangThai != null ? trangThai : 1);
         tinHotRepository.save(t);
     }
 
-    private AdminProductDto toAdminProductDto(NongSan product) {
-        NguoiDung seller = product.getNongDan();
+    private AdminProductDto toAdminProductDto(Product product) {
+        AppUser seller = product.getNongDan();
         return new AdminProductDto(
                 product.getMaNS(),
                 product.getTenNS(),
@@ -608,7 +608,7 @@ public class AdminService {
         );
     }
 
-    private AdminOrderDto toAdminOrderDto(DonHang order) {
+    private AdminOrderDto toAdminOrderDto(Order_ order) {
         return new AdminOrderDto(
                 order.getMaDH(),
                 order.getMaNguoiMua(),
@@ -622,7 +622,7 @@ public class AdminService {
         );
     }
 
-    private AdminUserListDto toAdminUserListDto(NguoiDung user) {
+    private AdminUserListDto toAdminUserListDto(AppUser user) {
         return new AdminUserListDto(
                 user.getMaND(),
                 user.getHoTen(),

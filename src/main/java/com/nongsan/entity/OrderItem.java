@@ -5,8 +5,8 @@ import java.math.BigDecimal;
 
 @Entity
 @Table(name = "chitietdonhang")
-@IdClass(ChiTietDonHangId.class)
-public class ChiTietDonHang {
+@IdClass(OrderItemId.class)
+public class OrderItem {
 
     @Id
     @Column(name = "MaDH")
@@ -18,7 +18,7 @@ public class ChiTietDonHang {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "MaNS", insertable = false, updatable = false)
-    private NongSan nongSan;
+    private Product nongSan;
 
     @Column(name = "SoLuong", nullable = false)
     private Float soLuong;
@@ -44,6 +44,6 @@ public class ChiTietDonHang {
     public void setTienSanBu(Integer tienSanBu) { this.tienSanBu = tienSanBu; }
     public boolean isWalletCredited() { return walletCredited; }
     public void setWalletCredited(boolean walletCredited) { this.walletCredited = walletCredited; }
-    public NongSan getNongSan() { return nongSan; }
-    public void setNongSan(NongSan nongSan) { this.nongSan = nongSan; }
+    public Product getNongSan() { return nongSan; }
+    public void setNongSan(Product nongSan) { this.nongSan = nongSan; }
 }

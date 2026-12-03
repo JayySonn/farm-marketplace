@@ -1,8 +1,8 @@
 package com.nongsan.service;
 
 import com.nongsan.dto.VoucherResponseDto;
-import com.nongsan.entity.MaGiamGia;
-import com.nongsan.repository.MaGiamGiaRepository;
+import com.nongsan.entity.Voucher;
+import com.nongsan.repository.VoucherRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -15,7 +15,7 @@ import java.util.Optional;
 public class VoucherService {
 
     @Autowired
-    private MaGiamGiaRepository maGiamGiaRepository;
+    private VoucherRepository maGiamGiaRepository;
 
     private final Locale vnLocale = new Locale("vi", "VN");
     private final NumberFormat currencyFormat = NumberFormat.getNumberInstance(new Locale("vi", "VN"));
@@ -26,13 +26,13 @@ public class VoucherService {
         }
 
         String maCode = code.trim().toUpperCase();
-        Optional<MaGiamGia> voucherOpt = maGiamGiaRepository.findByMaCode(maCode);
+        Optional<Voucher> voucherOpt = maGiamGiaRepository.findByMaCode(maCode);
 
         if (voucherOpt.isEmpty()) {
             return new VoucherResponseDto(false, 0, "Mã không hợp lệ, đã hết hạn hoặc hết lượt dùng.");
         }
 
-        MaGiamGia v = voucherOpt.get();
+        Voucher v = voucherOpt.get();
 
         // Kiểm tra hiệu lực
         boolean isActive = v.getTrangThai() != null && v.getTrangThai() == 1;

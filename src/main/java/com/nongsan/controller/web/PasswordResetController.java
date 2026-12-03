@@ -1,7 +1,7 @@
 package com.nongsan.controller.web;
 
-import com.nongsan.entity.NguoiDung;
-import com.nongsan.repository.NguoiDungRepository;
+import com.nongsan.entity.AppUser;
+import com.nongsan.repository.AppUserRepository;
 import com.nongsan.service.EmailService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,7 +20,7 @@ import java.util.UUID;
 public class PasswordResetController {
 
     @Autowired
-    private NguoiDungRepository nguoiDungRepository;
+    private AppUserRepository nguoiDungRepository;
 
     @Autowired
     private EmailService emailService;
@@ -45,9 +45,9 @@ public class PasswordResetController {
             return "auth/forgot-password";
         }
 
-        Optional<NguoiDung> userOpt = nguoiDungRepository.findByEmail(email.trim());
+        Optional<AppUser> userOpt = nguoiDungRepository.findByEmail(email.trim());
         if (userOpt.isPresent() && !userOpt.get().isDeleted()) {
-            NguoiDung user = userOpt.get();
+            AppUser user = userOpt.get();
             String token = UUID.randomUUID().toString().replace("-", "")
                     + UUID.randomUUID().toString().replace("-", "");
             user.setTokenKhoiPhuc(token);
@@ -76,7 +76,7 @@ public class PasswordResetController {
             return "auth/reset-password";
         }
 
-        Optional<NguoiDung> userOpt = nguoiDungRepository.findByEmail(email.trim());
+        Optional<AppUser> userOpt = nguoiDungRepository.findByEmail(email.trim());
         if (userOpt.isEmpty() || userOpt.get().isDeleted() || !token.equals(userOpt.get().getTokenKhoiPhuc())
                 || userOpt.get().getHanToken() == null
                 || userOpt.get().getHanToken().isBefore(LocalDateTime.now())) {
@@ -106,7 +106,7 @@ public class PasswordResetController {
             return "auth/reset-password";
         }
 
-        Optional<NguoiDung> userOpt = nguoiDungRepository.findByEmail(email.trim());
+        Optional<AppUser> userOpt = nguoiDungRepository.findByEmail(email.trim());
         if (userOpt.isEmpty() || userOpt.get().isDeleted() || !token.equals(userOpt.get().getTokenKhoiPhuc())
                 || userOpt.get().getHanToken() == null
                 || userOpt.get().getHanToken().isBefore(LocalDateTime.now())) {
@@ -114,7 +114,7 @@ public class PasswordResetController {
             return "auth/reset-password";
         }
 
-        NguoiDung user = userOpt.get();
+        AppUser user = userOpt.get();
         user.setMatKhau(passwordEncoder.encode(newPassword));
         user.setTokenKhoiPhuc(null);
         user.setHanToken(null);

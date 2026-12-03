@@ -32,22 +32,22 @@ import java.util.Set;
 public class SellerService {
 
     @Autowired
-    private NongSanRepository nongSanRepository;
+    private ProductRepository nongSanRepository;
 
     @Autowired
-    private DanhMucRepository danhMucRepository;
+    private CategoryRepository danhMucRepository;
 
     @Autowired
-    private DonHangRepository donHangRepository;
+    private OrderRepository donHangRepository;
 
     @Autowired
-    private NguoiDungRepository nguoiDungRepository;
+    private AppUserRepository nguoiDungRepository;
 
     @Autowired
-    private YeuCauRutTienRepository yeuCauRutTienRepository;
+    private WithdrawalRequestRepository yeuCauRutTienRepository;
 
     @Autowired
-    private ChiTietDonHangRepository chiTietDonHangRepository;
+    private OrderItemRepository chiTietDonHangRepository;
 
     @Value("${app.upload-dir:/app/storage/uploads}")
     private String uploadDir;
@@ -59,8 +59,8 @@ public class SellerService {
                 .orElse(false);
     }
 
-    private NguoiDung requireApprovedSeller(Integer sellerId) {
-        NguoiDung seller = nguoiDungRepository.findById(sellerId)
+    private AppUser requireApprovedSeller(Integer sellerId) {
+        AppUser seller = nguoiDungRepository.findById(sellerId)
                 .orElseThrow(() -> new IllegalArgumentException("Nhà vườn không tồn tại!"));
         if (seller.isDeleted()) {
             throw new IllegalStateException("Tài khoản đã bị xóa và không thể sử dụng chức năng bán hàng.");
@@ -104,15 +104,15 @@ public class SellerService {
     public void addProduct(Integer sellerId, String tenNS, Integer maDM, BigDecimal giaBan,
                            String donViTinh, Float soLuongTon, String tieuChuan, String moTa,
                            MultipartFile hinhAnh) {
-        NguoiDung seller = requireApprovedSeller(sellerId);
+        AppUser seller = requireApprovedSeller(sellerId);
         if (tenNS == null || tenNS.trim().isEmpty() || maDM == null || giaBan == null) {
             throw new IllegalArgumentException("Vui lòng điền đủ các thông tin bắt buộc!");
         }
 
-        DanhMuc dm = danhMucRepository.findById(maDM)
+        Category dm = danhMucRepository.findById(maDM)
                 .orElseThrow(() -> new IllegalArgumentException("Danh mục không tồn tại!"));
 
-        NongSan ns = new NongSan();
+        Product ns = new Product();
         ns.setNongDan(seller);
         ns.setDanhMuc(dm);
         ns.setTenNS(tenNS.trim());
@@ -147,10 +147,10 @@ public class SellerService {
     public void updateProduct(Integer sellerId, Integer productId, String tenNS, BigDecimal giaBan,
                               Float soLuongTon, String tieuChuan) {
         requireApprovedSeller(sellerId);
-        Optional<NongSan> nsOpt = nongSanRepository.findById(productId);
+        Optional<Product> nsOpt = nongSanRepository.findById(productId);
         if (nsOpt.isEmpty()) throw new IllegalArgumentException("Sản phẩm không tồn tại!");
 
-        NongSan ns = nsOpt.get();
+        Product ns = nsOpt.get();
         if (!ns.getNongDan().getMaND().equals(sellerId)) {
             throw new IllegalArgumentException("Bạn không có quyền sửa sản phẩm này!");
         }
@@ -166,10 +166,10 @@ public class SellerService {
     @Transactional
     public void deleteProduct(Integer sellerId, Integer productId) {
         requireApprovedSeller(sellerId);
-        Optional<NongSan> nsOpt = nongSanRepository.findById(productId);
+        Optional<Product> nsOpt = nongSanRepository.findById(productId);
         if (nsOpt.isEmpty()) return;
 
-        NongSan ns = nsOpt.get();
+        Product ns = nsOpt.get();
         if (!ns.getNongDan().getMaND().equals(sellerId)) {
             throw new IllegalArgumentException("Bạn không có quyền xóa sản phẩm này!");
         }
@@ -206,13 +206,13 @@ public class SellerService {
     @Transactional
     public void updateOrderStatus(Integer orderId, Integer newStatus, Integer sellerId) {
         requireApprovedSeller(sellerId);
-        Optional<DonHang> dhOpt = donHangRepository.findById(orderId);
+        Optional<Order_> dhOpt = donHangRepository.findById(orderId);
         if (dhOpt.isEmpty()) {
             throw new IllegalArgumentException("Đơn hàng không tồn tại!");
         }
-        DonHang dh = dhOpt.get();
+        Order_ dh = dhOpt.get();
 
-        List<ChiTietDonHang> items = chiTietDonHangRepository.findByMaDH(orderId);
+        List<OrderItem> items = chiTietDonHangRepository.findByMaDH(orderId);
         boolean belongsToSeller = items.stream().anyMatch(ct -> ct.getNongSan() != null
                 && ct.getNongSan().getNongDan() != null
                 && ct.getNongSan().getNongDan().getMaND().equals(sellerId));
@@ -242,9 +242,9 @@ public class SellerService {
         }
     }
 
-    private void restoreStockOnOrderCancel(List<ChiTietDonHang> items, Integer sellerId) {
-        for (ChiTietDonHang ct : items) {
-            NongSan ns = ct.getNongSan();
+    private void restoreStockOnOrderCancel(List<OrderItem> items, Integer sellerId) {
+        for (OrderItem ct : items) {
+            Product ns = ct.getNongSan();
             if (ns == null || ns.getNongDan() == null || !ns.getNongDan().getMaND().equals(sellerId)) {
                 continue;
             }
@@ -285,7 +285,7 @@ public class SellerService {
 
     @Transactional
     public void requestWithdrawal(Integer sellerId, Integer amount) {
-        NguoiDung seller = requireApprovedSeller(sellerId);
+        AppUser seller = requireApprovedSeller(sellerId);
         if (amount == null || amount < 50000) {
             throw new IllegalArgumentException("Số tiền rút tối thiểu là 50.000đ!");
         }
@@ -305,7 +305,7 @@ public class SellerService {
         nguoiDungRepository.save(seller);
 
         // Tạo yêu cầu
-        YeuCauRutTien yc = new YeuCauRutTien();
+        WithdrawalRequest yc = new WithdrawalRequest();
         yc.setMaND(sellerId);
         yc.setSoTien(amount);
         yc.setTrangThai(0); // Chờ duyệt

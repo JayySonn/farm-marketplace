@@ -1,10 +1,10 @@
 package com.nongsan.service;
 
-import com.nongsan.entity.NguoiDung;
+import com.nongsan.entity.AppUser;
 import com.nongsan.entity.SellerApprovalStatus;
-import com.nongsan.entity.ThongBao;
-import com.nongsan.repository.NguoiDungRepository;
-import com.nongsan.repository.ThongBaoRepository;
+import com.nongsan.entity.Notification;
+import com.nongsan.repository.AppUserRepository;
+import com.nongsan.repository.NotificationRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -20,33 +20,33 @@ import static org.mockito.Mockito.when;
 class AdminServiceSellerApprovalTest {
 
     private AdminService adminService;
-    private NguoiDungRepository userRepository;
-    private ThongBaoRepository notificationRepository;
+    private AppUserRepository userRepository;
+    private NotificationRepository notificationRepository;
 
     @BeforeEach
     void setUp() {
         adminService = new AdminService();
-        userRepository = mock(NguoiDungRepository.class);
-        notificationRepository = mock(ThongBaoRepository.class);
+        userRepository = mock(AppUserRepository.class);
+        notificationRepository = mock(NotificationRepository.class);
         ReflectionTestUtils.setField(adminService, "nguoiDungRepository", userRepository);
         ReflectionTestUtils.setField(adminService, "thongBaoRepository", notificationRepository);
     }
 
     @Test
     void approvingPendingSellerEnablesAccountAndSendsNotification() {
-        NguoiDung seller = pendingSeller();
+        AppUser seller = pendingSeller();
         when(userRepository.findById(12)).thenReturn(Optional.of(seller));
 
         adminService.approveSellerAccount(12);
 
         assertEquals(SellerApprovalStatus.APPROVED, seller.getSellerApprovalStatus());
         verify(userRepository).save(seller);
-        verify(notificationRepository).save(any(ThongBao.class));
+        verify(notificationRepository).save(any(Notification.class));
     }
 
     @Test
     void rejectingPendingSellerDoesNotGrantSellingAccess() {
-        NguoiDung seller = pendingSeller();
+        AppUser seller = pendingSeller();
         when(userRepository.findById(12)).thenReturn(Optional.of(seller));
 
         adminService.rejectSellerAccount(12);
@@ -57,7 +57,7 @@ class AdminServiceSellerApprovalTest {
 
     @Test
     void assigningSellerRoleRequiresApproval() {
-        NguoiDung user = new NguoiDung();
+        AppUser user = new AppUser();
         user.setVaiTro(3);
         user.setSellerApprovalStatus(SellerApprovalStatus.APPROVED);
         when(userRepository.findById(12)).thenReturn(Optional.of(user));
@@ -68,8 +68,8 @@ class AdminServiceSellerApprovalTest {
         verify(userRepository).save(user);
     }
 
-    private NguoiDung pendingSeller() {
-        NguoiDung seller = new NguoiDung();
+    private AppUser pendingSeller() {
+        AppUser seller = new AppUser();
         seller.setMaND(12);
         seller.setVaiTro(2);
         seller.setSellerApprovalStatus(SellerApprovalStatus.PENDING);

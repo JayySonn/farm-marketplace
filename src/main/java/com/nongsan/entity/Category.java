@@ -5,7 +5,7 @@ import java.math.BigDecimal;
 
 @Entity
 @Table(name = "danhmuc")
-public class DanhMuc {
+public class Category {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

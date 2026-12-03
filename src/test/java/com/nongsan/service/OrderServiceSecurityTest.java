@@ -1,15 +1,15 @@
 package com.nongsan.service;
 
-import com.nongsan.entity.ChiTietDonHang;
-import com.nongsan.entity.ChiTietDonHangId;
-import com.nongsan.entity.DanhMuc;
-import com.nongsan.entity.DanhGia;
-import com.nongsan.entity.DonHang;
-import com.nongsan.entity.NguoiDung;
-import com.nongsan.entity.NongSan;
-import com.nongsan.repository.ChiTietDonHangRepository;
-import com.nongsan.repository.DonHangRepository;
-import com.nongsan.repository.NguoiDungRepository;
+import com.nongsan.entity.OrderItem;
+import com.nongsan.entity.OrderItemId;
+import com.nongsan.entity.Category;
+import com.nongsan.entity.Review;
+import com.nongsan.entity.Order_;
+import com.nongsan.entity.AppUser;
+import com.nongsan.entity.Product;
+import com.nongsan.repository.OrderItemRepository;
+import com.nongsan.repository.OrderRepository;
+import com.nongsan.repository.AppUserRepository;
 import jakarta.servlet.http.HttpSession;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -59,14 +59,14 @@ class OrderServiceSecurityTest {
 
     @Test
     void onlyConfirmsShippedOrdersAndCreditsSellerOnce() {
-        DonHangRepository orders = mock(DonHangRepository.class);
-        ChiTietDonHangRepository orderItems = mock(ChiTietDonHangRepository.class);
-        NguoiDungRepository users = mock(NguoiDungRepository.class);
+        OrderRepository orders = mock(OrderRepository.class);
+        OrderItemRepository orderItems = mock(OrderItemRepository.class);
+        AppUserRepository users = mock(AppUserRepository.class);
         ReflectionTestUtils.setField(orderService, "donHangRepository", orders);
         ReflectionTestUtils.setField(orderService, "chiTietDonHangRepository", orderItems);
         ReflectionTestUtils.setField(orderService, "nguoiDungRepository", users);
 
-        DonHang order = new DonHang();
+        Order_ order = new Order_();
         order.setMaDH(20);
         order.setMaNguoiMua(8);
         order.setTrangThai(2);
@@ -74,14 +74,14 @@ class OrderServiceSecurityTest {
         order.setTrangThaiThanhToan(0);
         when(orders.findById(20)).thenReturn(Optional.of(order));
 
-        NguoiDung seller = new NguoiDung();
+        AppUser seller = new AppUser();
         seller.setSoDuVi(BigDecimal.ZERO);
-        NongSan product = new NongSan();
+        Product product = new Product();
         product.setNongDan(seller);
-        DanhMuc category = new DanhMuc();
+        Category category = new Category();
         category.setHoaHong(new BigDecimal("3.00"));
         product.setDanhMuc(category);
-        ChiTietDonHang item = new ChiTietDonHang();
+        OrderItem item = new OrderItem();
         item.setMaDH(20);
         item.setMaNS(30);
         item.setSoLuong(2f);
@@ -101,9 +101,9 @@ class OrderServiceSecurityTest {
 
     @Test
     void cannotConfirmAnOrderThatHasNotBeenShipped() {
-        DonHangRepository orders = mock(DonHangRepository.class);
+        OrderRepository orders = mock(OrderRepository.class);
         ReflectionTestUtils.setField(orderService, "donHangRepository", orders);
-        DonHang order = new DonHang();
+        Order_ order = new Order_();
         order.setMaNguoiMua(8);
         order.setTrangThai(1);
         when(orders.findById(20)).thenReturn(Optional.of(order));
@@ -113,19 +113,19 @@ class OrderServiceSecurityTest {
 
     @Test
     void reviewRequiresOwnedCompletedOrderAndPurchasedProduct() {
-        DonHangRepository orders = mock(DonHangRepository.class);
-        ChiTietDonHangRepository orderItems = mock(ChiTietDonHangRepository.class);
-        com.nongsan.repository.DanhGiaRepository reviews =
-                mock(com.nongsan.repository.DanhGiaRepository.class);
+        OrderRepository orders = mock(OrderRepository.class);
+        OrderItemRepository orderItems = mock(OrderItemRepository.class);
+        com.nongsan.repository.ReviewRepository reviews =
+                mock(com.nongsan.repository.ReviewRepository.class);
         ReflectionTestUtils.setField(orderService, "donHangRepository", orders);
         ReflectionTestUtils.setField(orderService, "chiTietDonHangRepository", orderItems);
         ReflectionTestUtils.setField(orderService, "danhGiaRepository", reviews);
 
-        DonHang order = new DonHang();
+        Order_ order = new Order_();
         order.setMaNguoiMua(8);
         order.setTrangThai(3);
         when(orders.findById(20)).thenReturn(Optional.of(order));
-        when(orderItems.existsById(new ChiTietDonHangId(20, 99))).thenReturn(false);
+        when(orderItems.existsById(new OrderItemId(20, 99))).thenReturn(false);
 
         assertThrows(IllegalArgumentException.class,
                 () -> orderService.submitReview(8, 20, 99, 5, "Not purchased"));
@@ -135,44 +135,44 @@ class OrderServiceSecurityTest {
 
     @Test
     void savesReviewOnlyForPurchasedProductInCompletedOrder() {
-        DonHangRepository orders = mock(DonHangRepository.class);
-        ChiTietDonHangRepository orderItems = mock(ChiTietDonHangRepository.class);
-        com.nongsan.repository.DanhGiaRepository reviews =
-                mock(com.nongsan.repository.DanhGiaRepository.class);
+        OrderRepository orders = mock(OrderRepository.class);
+        OrderItemRepository orderItems = mock(OrderItemRepository.class);
+        com.nongsan.repository.ReviewRepository reviews =
+                mock(com.nongsan.repository.ReviewRepository.class);
         ReflectionTestUtils.setField(orderService, "donHangRepository", orders);
         ReflectionTestUtils.setField(orderService, "chiTietDonHangRepository", orderItems);
         ReflectionTestUtils.setField(orderService, "danhGiaRepository", reviews);
 
-        DonHang order = new DonHang();
+        Order_ order = new Order_();
         order.setMaNguoiMua(8);
         order.setTrangThai(3);
         when(orders.findById(20)).thenReturn(Optional.of(order));
-        when(orderItems.existsById(new ChiTietDonHangId(20, 30))).thenReturn(true);
+        when(orderItems.existsById(new OrderItemId(20, 30))).thenReturn(true);
         when(reviews.findFirstByMaNguoiMuaAndMaNSAndMaDHOrderByMaDGDesc(8, 30, 20))
                 .thenReturn(Optional.empty());
 
         orderService.submitReview(8, 20, 30, 5, "Good");
 
-        verify(reviews).save(org.mockito.ArgumentMatchers.any(DanhGia.class));
+        verify(reviews).save(org.mockito.ArgumentMatchers.any(Review.class));
     }
 
     @Test
     void updatesExistingReviewForSameBuyerProductAndOrder() {
-        DonHangRepository orders = mock(DonHangRepository.class);
-        ChiTietDonHangRepository orderItems = mock(ChiTietDonHangRepository.class);
-        com.nongsan.repository.DanhGiaRepository reviews =
-                mock(com.nongsan.repository.DanhGiaRepository.class);
+        OrderRepository orders = mock(OrderRepository.class);
+        OrderItemRepository orderItems = mock(OrderItemRepository.class);
+        com.nongsan.repository.ReviewRepository reviews =
+                mock(com.nongsan.repository.ReviewRepository.class);
         ReflectionTestUtils.setField(orderService, "donHangRepository", orders);
         ReflectionTestUtils.setField(orderService, "chiTietDonHangRepository", orderItems);
         ReflectionTestUtils.setField(orderService, "danhGiaRepository", reviews);
 
-        DonHang order = new DonHang();
+        Order_ order = new Order_();
         order.setMaNguoiMua(8);
         order.setTrangThai(3);
         when(orders.findById(20)).thenReturn(Optional.of(order));
-        when(orderItems.existsById(new ChiTietDonHangId(20, 30))).thenReturn(true);
+        when(orderItems.existsById(new OrderItemId(20, 30))).thenReturn(true);
 
-        DanhGia existing = new DanhGia();
+        Review existing = new Review();
         existing.setMaDG(42);
         existing.setMaDH(20);
         existing.setMaNS(30);

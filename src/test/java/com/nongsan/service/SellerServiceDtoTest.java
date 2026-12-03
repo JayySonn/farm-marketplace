@@ -4,17 +4,17 @@ import com.nongsan.dto.SellerOrderDto;
 import com.nongsan.dto.SellerProductDto;
 import com.nongsan.dto.SellerProfileDto;
 import com.nongsan.dto.WithdrawalRequestDto;
-import com.nongsan.entity.ChiTietDonHang;
-import com.nongsan.entity.DanhMuc;
-import com.nongsan.entity.DonHang;
-import com.nongsan.entity.NguoiDung;
-import com.nongsan.entity.NongSan;
+import com.nongsan.entity.OrderItem;
+import com.nongsan.entity.Category;
+import com.nongsan.entity.Order_;
+import com.nongsan.entity.AppUser;
+import com.nongsan.entity.Product;
 import com.nongsan.entity.SellerApprovalStatus;
-import com.nongsan.entity.YeuCauRutTien;
-import com.nongsan.repository.DonHangRepository;
-import com.nongsan.repository.NguoiDungRepository;
-import com.nongsan.repository.NongSanRepository;
-import com.nongsan.repository.YeuCauRutTienRepository;
+import com.nongsan.entity.WithdrawalRequest;
+import com.nongsan.repository.OrderRepository;
+import com.nongsan.repository.AppUserRepository;
+import com.nongsan.repository.ProductRepository;
+import com.nongsan.repository.WithdrawalRequestRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -30,12 +30,12 @@ class SellerServiceDtoTest {
 
     @Test
     void sellerViewQueriesReturnTheFieldsUsedByTheirPages() {
-        NguoiDungRepository users = mock(NguoiDungRepository.class);
-        NongSanRepository products = mock(NongSanRepository.class);
-        DonHangRepository orders = mock(DonHangRepository.class);
-        YeuCauRutTienRepository withdrawals = mock(YeuCauRutTienRepository.class);
+        AppUserRepository users = mock(AppUserRepository.class);
+        ProductRepository products = mock(ProductRepository.class);
+        OrderRepository orders = mock(OrderRepository.class);
+        WithdrawalRequestRepository withdrawals = mock(WithdrawalRequestRepository.class);
 
-        NguoiDung seller = new NguoiDung();
+        AppUser seller = new AppUser();
         seller.setMaND(12);
         seller.setVaiTro(2);
         seller.setSellerApprovalStatus(SellerApprovalStatus.APPROVED);
@@ -43,9 +43,9 @@ class SellerServiceDtoTest {
         seller.setSoDuVi(new BigDecimal("125000"));
         when(users.findById(12)).thenReturn(Optional.of(seller));
 
-        DanhMuc category = new DanhMuc();
+        Category category = new Category();
         category.setTenDM("Rau củ");
-        NongSan product = new NongSan();
+        Product product = new Product();
         product.setMaNS(3);
         product.setTenNS("Cà chua");
         product.setDanhMuc(category);
@@ -53,17 +53,17 @@ class SellerServiceDtoTest {
         product.setSoLuongTon(9f);
         when(products.findByNongDanMaNDWithNongDanAndDanhMuc(12)).thenReturn(List.of(product));
 
-        ChiTietDonHang line = new ChiTietDonHang();
+        OrderItem line = new OrderItem();
         line.setMaNS(3);
         line.setSoLuong(2f);
         line.setDonGia(BigDecimal.valueOf(10000));
         line.setNongSan(product);
-        DonHang order = new DonHang();
+        Order_ order = new Order_();
         order.setMaDH(21);
         order.setChiTietDonHangs(List.of(line));
         when(orders.findSellerOrders(12, null)).thenReturn(List.of(order));
 
-        YeuCauRutTien withdrawal = new YeuCauRutTien();
+        WithdrawalRequest withdrawal = new WithdrawalRequest();
         withdrawal.setMaYC(5);
         withdrawal.setSoTien(50000);
         when(withdrawals.findByMaNDOrderByNgayYeuCauDesc(12)).thenReturn(List.of(withdrawal));
