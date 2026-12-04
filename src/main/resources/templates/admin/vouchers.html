@@ -19,7 +19,7 @@
                         <i data-lucide="ticket" class="me-2 text-success"></i> Mã Giảm Giá & Trợ Giá (Vouchers)
                     </h3>
                     <button type="button" class="btn btn-success rounded-pill px-4 fw-bold shadow" data-bs-toggle="modal" data-bs-target="#createVoucherModal">
-                        <i data-lucide="plus" style="width: 16px;"></i> Tạo mã voucher mới
+                        <i data-lucide="plus" aria-hidden="true"></i> Tạo mã voucher mới
                     </button>
                 </div>
 
@@ -55,8 +55,8 @@
                                 <form th:action="@{/admin/vouchers/delete}" method="post" class="d-inline"
                                       onsubmit="return confirm('Bạn có chắc muốn xóa mã giảm giá này?')">
                                     <input type="hidden" name="code" th:value="${v.maCode}">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-circle" style="width: 32px; height: 32px; padding: 0;">
-                                        <i data-lucide="trash-2" style="width: 14px;"></i>
+                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-circle admin-icon-button" aria-label="Xóa voucher">
+                                        <i data-lucide="trash-2" aria-hidden="true"></i>
                                     </button>
                                 </form>
                             </td>
@@ -72,7 +72,7 @@
 <!-- Modal Tạo Voucher -->
 <div class="modal fade" id="createVoucherModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content rounded-4 border-0" style="background: rgba(15, 35, 25, 0.95); backdrop-filter: blur(20px); color: #fff;">
+        <div class="modal-content theme-surface rounded-4 border-0">
             <div class="modal-header border-secondary">
                 <h5 class="modal-title fw-bold text-white">Tạo Mã Giảm Giá Mới</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>

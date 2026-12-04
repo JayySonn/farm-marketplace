@@ -8,7 +8,7 @@
 
 <div class="container main-page-container pt-5 mt-4 mb-5 flex-grow-1">
     <div class="d-flex align-items-center justify-content-between mb-4">
-        <h2 class="fw-bold text-white mb-0">
+        <h2 class="fw-bold text-theme-primary mb-0">
             <i data-lucide="wallet" class="me-2 text-success"></i> Ví Doanh Thu & Rút Tiền
         </h2>
         <a th:href="@{/seller/ho-so}" class="btn btn-outline-light rounded-pill px-4">
@@ -27,7 +27,7 @@
                 <div class="d-flex justify-content-between align-items-start mb-3">
                     <div>
                         <span class="text-light opacity-75 small">Số dư ví khả dụng</span>
-                        <h2 class="fw-bold text-success mt-1 mb-0"
+                        <h2 class="fw-bold text-theme-accent mt-1 mb-0"
                             th:text="${#numbers.formatDecimal(seller.soDuVi != null ? seller.soDuVi : 0, 0, 'COMMA', 0, 'POINT')} + 'đ'">0đ</h2>
                     </div>
                     <div class="bg-success bg-opacity-25 p-3 rounded-circle text-success">

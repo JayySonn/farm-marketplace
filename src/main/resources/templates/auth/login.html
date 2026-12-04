@@ -13,29 +13,29 @@
             justify-content: center;
         }
         .glass-login-panel {
-            background: rgba(15, 35, 25, 0.65);
+            background: var(--surface-solid-bg);
             backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px);
-            border: 1px solid rgba(255, 255, 255, 0.2);
+            border: 1px solid var(--border-color);
             border-radius: 2rem;
             padding: 3rem;
-            box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+            box-shadow: var(--card-shadow);
             width: 100%;
             max-width: 420px;
         }
         
         .glass-input {
-            background: rgba(255, 255, 255, 0.1) !important;
-            border: 1px solid rgba(255, 255, 255, 0.2) !important;
-            color: #ffffff !important;
+            background: var(--control-bg) !important;
+            border: 1px solid var(--border-color) !important;
+            color: var(--text-primary) !important;
             transition: all 0.3s;
             padding-left: 2.8rem !important; 
         }
         .glass-input:focus {
-            background: rgba(255, 255, 255, 0.2) !important;
-            border-color: #10b981 !important;
+            background: var(--control-focus-bg) !important;
+            border-color: var(--focus-ring) !important;
             box-shadow: 0 0 15px rgba(16, 185, 129, 0.3) !important;
         }
-        .glass-input::placeholder { color: rgba(255, 255, 255, 0.6); }
+        .glass-input::placeholder { color: var(--text-secondary); opacity: 1; }
 
         .glass-input-pw { padding-right: 2.5rem !important; }
 
@@ -43,33 +43,33 @@
         .input-icon {
             position: absolute; left: 15px; top: 50%;
             transform: translateY(-50%);
-            color: rgba(255, 255, 255, 0.6); pointer-events: none;
+            color: var(--text-secondary); pointer-events: none;
         }
 
         .toggle-password { 
             position: absolute; right: 15px; top: 50%; 
             transform: translateY(-50%); 
-            color: rgba(255, 255, 255, 0.6); 
+            color: var(--text-secondary);
             cursor: pointer; z-index: 10; 
             display: flex; align-items: center; justify-content: center; 
             transition: color 0.3s; 
         }
-        .toggle-password:hover { color: #10b981; }
+        .toggle-password:hover { color: var(--text-accent); }
     </style>
 
     <div class="container login-container animate-fade-up">
-        <div class="glass-login-panel">
+        <div class="glass-login-panel theme-surface">
             <div class="text-center mb-4">
                 <img th:src="@{/logo.png}" alt="Nông Sản Việt" class="custom-brand-logo animated-logo-wrapper mb-3" style="height: 75px;">
-                <h3 class="fw-bold text-white mb-1" style="text-shadow: 0 2px 10px rgba(0,0,0,0.5);">Đăng Nhập</h3>
+                <h3 class="fw-bold mb-1">Đăng Nhập</h3>
                 <p class="text-light small">Chào mừng bạn trở lại Nông Sản Việt</p>
             </div>
 
-            <div th:if="${error != null}" class="alert alert-danger bg-danger bg-opacity-25 text-white border-0 rounded-4 text-center small mb-3">
+            <div th:if="${error != null}" class="alert alert-danger bg-danger bg-opacity-25 border-0 rounded-4 text-center small mb-3">
                 <i data-lucide="alert-triangle" class="d-inline" style="width: 16px;"></i> <span th:text="${error}">Lỗi đăng nhập</span>
             </div>
 
-            <div th:if="${success != null}" class="alert alert-success bg-success bg-opacity-25 text-white border-0 rounded-4 text-center small mb-3">
+            <div th:if="${success != null}" class="alert alert-success bg-success bg-opacity-25 border-0 rounded-4 text-center small mb-3">
                 <i data-lucide="check-circle" class="d-inline" style="width: 16px;"></i> <span th:text="${success}">Thành công</span>
             </div>
 
@@ -96,17 +96,17 @@
                     <a th:href="@{/quen-mat-khau}" class="text-success text-decoration-none small fw-medium">Quên mật khẩu?</a>
                 </div>
 
-                <button type="submit" class="btn btn-success w-100 py-3 rounded-pill fw-bold fs-5 shadow-lg mb-3" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); border: none;">
+                <button type="submit" class="btn btn-success w-100 py-3 rounded-pill fw-bold fs-5 shadow-lg mb-3" style="background: linear-gradient(135deg, var(--color-primary), var(--color-primary-hover)); color: var(--text-on-primary); border: none;">
                     Đăng Nhập
                 </button>
             </form>
 
             <div class="text-center my-3 position-relative">
                 <hr class="border-light border-opacity-25">
-                <span class="bg-transparent text-light opacity-75 small px-3 position-absolute top-50 start-50 translate-middle" style="background: rgba(15, 35, 25, 0.65) !important;">Hoặc đăng nhập nhanh bằng</span>
+                <span class="bg-transparent text-light opacity-75 small px-3 position-absolute top-50 start-50 translate-middle" style="background: var(--surface-solid-bg) !important;">Hoặc đăng nhập nhanh bằng</span>
             </div>
 
-            <a th:href="@{/oauth2/authorization/google}" class="btn w-100 rounded-pill py-2 fw-bold d-flex align-items-center justify-content-center gap-2 mb-4" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: white; transition: all 0.3s;">
+            <a th:href="@{/oauth2/authorization/google}" class="btn w-100 rounded-pill py-2 fw-bold d-flex align-items-center justify-content-center gap-2 mb-4" style="background: var(--surface-muted); border: 1px solid var(--border-color); color: var(--text-primary); transition: all 0.3s;">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="18px" height="18px">
                     <path fill="#FFC107" d="M43.611,20.083H42V20H24v8h11.303c-1.649,4.657-6.08,8-11.303,8c-6.627,0-12-5.373-12-12c0-6.627,5.373-12,12-12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C12.955,4,4,12.955,4,24c0,11.045,8.955,20,20,20c11.045,0,20-8.955,20-20C44,22.659,43.862,21.35,43.611,20.083z"/>
                     <path fill="#FF3D00" d="M6.306,14.691l6.571,4.819C14.655,15.108,18.961,12,24,12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C16.318,4,9.656,8.337,6.306,14.691z"/>
@@ -118,7 +118,7 @@
 
             <div class="text-center">
                 <span class="text-light small">Chưa có tài khoản?</span> 
-                <a th:href="@{/dang-ky}" class="text-white fw-bold text-decoration-none border-bottom border-white pb-1 ms-1">Đăng ký ngay</a>
+                <a th:href="@{/dang-ky}" class="text-success fw-bold text-decoration-none border-bottom border-success pb-1 ms-1">Đăng ký ngay</a>
             </div>
         </div>
     </div>

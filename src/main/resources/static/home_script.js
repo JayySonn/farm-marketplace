@@ -55,26 +55,29 @@ document.addEventListener("DOMContentLoaded", function () {
   // 3. Đếm ngược Flash Sale
   const mainTimer = document.getElementById("mainFlashSaleTimer");
   if (mainTimer) {
-    const endTime = parseInt(mainTimer.getAttribute("data-endtime"));
-    setInterval(() => {
-      const now = new Date().getTime();
-      const distance = endTime - now;
-      if (distance < 0) {
-        mainTimer.innerHTML = "ĐÃ KẾT THÚC";
-        return;
-      }
-      const hours = Math.floor(
-        (distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)
-      );
-      const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
-      const seconds = Math.floor((distance % (1000 * 60)) / 1000);
-      mainTimer.innerHTML =
-        (hours < 10 ? "0" + hours : hours) +
-        ":" +
-        (minutes < 10 ? "0" + minutes : minutes) +
-        ":" +
-        (seconds < 10 ? "0" + seconds : seconds);
-    }, 1000);
+    const endTime = Number(mainTimer.getAttribute("data-endtime"));
+    if (Number.isFinite(endTime)) {
+      const updateTimer = () => {
+        const distance = endTime - Date.now();
+        if (distance <= 0) {
+          mainTimer.textContent = "ĐÃ KẾT THÚC";
+          clearInterval(timerInterval);
+          return;
+        }
+
+        const hours = Math.floor(distance / (1000 * 60 * 60));
+        const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+        const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+        mainTimer.textContent =
+          String(hours).padStart(2, "0") +
+          ":" +
+          String(minutes).padStart(2, "0") +
+          ":" +
+          String(seconds).padStart(2, "0");
+      };
+      const timerInterval = setInterval(updateTimer, 1000);
+      updateTimer();
+    }
   }
 
   // 4. Hiệu ứng thời tiết

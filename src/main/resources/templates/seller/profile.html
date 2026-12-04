@@ -24,7 +24,7 @@
                     Tài khoản đang chờ admin duyệt. Các chức năng bán hàng sẽ mở sau khi tài khoản được duyệt.
                 </div>
                 <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h5 class="text-success fw-bold mb-0">
+                    <h5 class="text-theme-accent fw-bold mb-0">
                         <i data-lucide="sprout" class="me-1"></i> Thông Tin Nhà Vườn
                     </h5>
                     <a th:href="@{/cap-nhat-ho-so}" class="btn btn-outline-success btn-sm rounded-pill px-3">
@@ -61,7 +61,7 @@
                         <div class="small text-light opacity-75">Đơn hàng đã nhận</div>
                     </div>
                     <div class="col-sm-4 text-center">
-                        <div class="fs-4 fw-bold text-success" th:text="${#numbers.formatDecimal(seller.soDuVi != null ? seller.soDuVi : 0, 0, 'COMMA', 0, 'POINT')} + 'đ'">0đ</div>
+                        <div class="fs-4 fw-bold text-theme-accent" th:text="${#numbers.formatDecimal(seller.soDuVi != null ? seller.soDuVi : 0, 0, 'COMMA', 0, 'POINT')} + 'đ'">0đ</div>
                         <div class="small text-light opacity-75">Số dư ví khả dụng</div>
                     </div>
                 </div>

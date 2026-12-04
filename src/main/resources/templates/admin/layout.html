@@ -25,17 +25,47 @@
             <span class="admin-account-role">Quản Trị Viên</span>
             <span class="admin-account-name" th:text="${sessionUserName != null ? sessionUserName : 'Quản Trị Viên'}">Quản Trị Viên</span>
         </span>
+        <button type="button" id="adminThemeToggle" class="admin-theme-toggle" aria-label="Bật giao diện tối"
+                title="Bật giao diện tối" aria-pressed="false">
+            <i data-lucide="moon" class="admin-theme-icon-dark" aria-hidden="true"></i>
+            <i data-lucide="sun" class="admin-theme-icon-light" aria-hidden="true"></i>
+        </button>
         <a th:href="@{/logout}" class="admin-logout" title="Đăng xuất" aria-label="Đăng xuất">
             <i data-lucide="log-out" aria-hidden="true"></i>
             <span>Đăng xuất</span>
         </a>
     </div>
+    <script>
+        (() => {
+            const toggle = document.getElementById('adminThemeToggle');
+            if (!toggle) return;
+
+            const syncThemeControl = () => {
+                const isDark = document.body.classList.contains('dark-mode');
+                toggle.setAttribute('aria-pressed', String(isDark));
+                const label = isDark ? 'Bật giao diện sáng' : 'Bật giao diện tối';
+                toggle.setAttribute('aria-label', label);
+                toggle.setAttribute('title', label);
+            };
+
+            if (localStorage.getItem('darkMode') === 'enabled') {
+                document.body.classList.add('dark-mode');
+            }
+            syncThemeControl();
+            toggle.addEventListener('click', () => {
+                const isDark = document.body.classList.toggle('dark-mode');
+                localStorage.setItem('darkMode', isDark ? 'enabled' : 'disabled');
+                syncThemeControl();
+            });
+        })();
+    </script>
 </header>
 
-<div th:fragment="admin-sidebar" class="card admin-sidebar rounded-4 p-3 shadow-lg">
-    <div class="d-flex align-items-center gap-3 p-3 border-bottom border-secondary mb-3">
+<th:block th:fragment="admin-sidebar">
+<aside class="admin-sidebar" aria-label="Điều hướng quản trị">
+    <div class="admin-sidebar-brand d-flex align-items-center gap-3 p-3 mb-3">
         <div class="bg-success text-white p-2 rounded-3">
-            <i data-lucide="shield" style="width: 24px; height: 24px;"></i>
+            <i data-lucide="shield" aria-hidden="true"></i>
         </div>
         <div>
             <div class="fw-bold text-white fs-6">Ban Quản Trị</div>
@@ -48,17 +78,19 @@
             <h6 class="admin-nav-heading">Tổng quan</h6>
             <div class="nav flex-column gap-1">
                 <a th:href="@{/admin/overview}" class="nav-link py-2 px-3 rounded-3 text-light d-flex align-items-center justify-content-between"
-                   th:classappend="${activeTab == 'overview'} ? 'bg-success text-white fw-bold'">
+                   th:classappend="${activeTab == 'overview'} ? 'is-active'">
                     <span class="d-flex align-items-center gap-2">
-                        <i data-lucide="layout-dashboard" style="width: 18px;"></i> Tổng quan
+                        <i data-lucide="layout-dashboard" aria-hidden="true"></i>
+                        <span class="admin-nav-label">Tổng quan</span>
                     </span>
                 </a>
                 <a th:href="@{/admin/approve}" class="nav-link py-2 px-3 rounded-3 text-light d-flex align-items-center justify-content-between"
-                   th:classappend="${activeTab == 'approve'} ? 'bg-success text-white fw-bold'">
+                   th:classappend="${activeTab == 'approve'} ? 'is-active'">
                     <span class="d-flex align-items-center gap-2">
-                        <i data-lucide="check-square" style="width: 18px;"></i> Duyệt nông sản
+                        <i data-lucide="check-square" aria-hidden="true"></i>
+                        <span class="admin-nav-label">Duyệt nông sản</span>
                     </span>
-                    <span th:if="${countDuyetBai > 0}" class="badge bg-danger rounded-pill" th:text="${countDuyetBai}">1</span>
+                    <span th:if="${countDuyetBai > 0}" class="badge bg-warning text-dark rounded-pill" th:text="${countDuyetBai}">1</span>
                 </a>
             </div>
         </section>
@@ -67,27 +99,31 @@
             <h6 class="admin-nav-heading">Sản phẩm &amp; Giá</h6>
             <div class="nav flex-column gap-1">
                 <a th:href="@{/admin/categories}" class="nav-link py-2 px-3 rounded-3 text-light d-flex align-items-center justify-content-between"
-                   th:classappend="${activeTab == 'categories'} ? 'bg-success text-white fw-bold'">
+                   th:classappend="${activeTab == 'categories'} ? 'is-active'">
                     <span class="d-flex align-items-center gap-2">
-                        <i data-lucide="tags" style="width: 18px;"></i> Danh mục &amp; Hoa hồng
+                        <i data-lucide="tags" aria-hidden="true"></i>
+                        <span class="admin-nav-label">Danh mục &amp; Hoa hồng</span>
                     </span>
                 </a>
                 <a th:href="@{/admin/flashsale}" class="nav-link py-2 px-3 rounded-3 text-light d-flex align-items-center justify-content-between"
-                   th:classappend="${activeTab == 'flashsale'} ? 'bg-success text-white fw-bold'">
+                   th:classappend="${activeTab == 'flashsale'} ? 'is-active'">
                     <span class="d-flex align-items-center gap-2">
-                        <i data-lucide="zap" style="width: 18px;"></i> Chiến dịch Flash Sale
+                        <i data-lucide="zap" aria-hidden="true"></i>
+                        <span class="admin-nav-label">Chiến dịch Flash Sale</span>
                     </span>
                 </a>
                 <a th:href="@{/admin/vouchers}" class="nav-link py-2 px-3 rounded-3 text-light d-flex align-items-center justify-content-between"
-                   th:classappend="${activeTab == 'vouchers'} ? 'bg-success text-white fw-bold'">
+                   th:classappend="${activeTab == 'vouchers'} ? 'is-active'">
                     <span class="d-flex align-items-center gap-2">
-                        <i data-lucide="ticket" style="width: 18px;"></i> Mã giảm giá
+                        <i data-lucide="ticket" aria-hidden="true"></i>
+                        <span class="admin-nav-label">Mã giảm giá</span>
                     </span>
                 </a>
                 <a th:href="@{/admin/products}" class="nav-link py-2 px-3 rounded-3 text-light d-flex align-items-center justify-content-between"
-                   th:classappend="${activeTab == 'products'} ? 'bg-success text-white fw-bold'">
+                   th:classappend="${activeTab == 'products'} ? 'is-active'">
                     <span class="d-flex align-items-center gap-2">
-                        <i data-lucide="package" style="width: 18px;"></i> Tất cả sản phẩm
+                        <i data-lucide="package" aria-hidden="true"></i>
+                        <span class="admin-nav-label">Tất cả sản phẩm</span>
                     </span>
                 </a>
             </div>
@@ -97,9 +133,10 @@
             <h6 class="admin-nav-heading">Đơn hàng</h6>
             <div class="nav flex-column gap-1">
                 <a th:href="@{/admin/orders}" class="nav-link py-2 px-3 rounded-3 text-light d-flex align-items-center justify-content-between"
-                   th:classappend="${activeTab == 'orders'} ? 'bg-success text-white fw-bold'">
+                   th:classappend="${activeTab == 'orders'} ? 'is-active'">
                     <span class="d-flex align-items-center gap-2">
-                        <i data-lucide="shopping-bag" style="width: 18px;"></i> Tất cả đơn hàng
+                        <i data-lucide="shopping-bag" aria-hidden="true"></i>
+                        <span class="admin-nav-label">Tất cả đơn hàng</span>
                     </span>
                 </a>
             </div>
@@ -109,22 +146,25 @@
             <h6 class="admin-nav-heading">Tài chính</h6>
             <div class="nav flex-column gap-1">
                 <a th:href="@{/admin/doi-soat}" class="nav-link py-2 px-3 rounded-3 text-light d-flex align-items-center justify-content-between"
-                   th:classappend="${activeTab == 'doi_soat'} ? 'bg-success text-white fw-bold'">
+                   th:classappend="${activeTab == 'doi_soat'} ? 'is-active'">
                     <span class="d-flex align-items-center gap-2">
-                        <i data-lucide="file-spreadsheet" style="width: 18px;"></i> Đối soát tài chính
+                        <i data-lucide="file-spreadsheet" aria-hidden="true"></i>
+                        <span class="admin-nav-label">Đối soát tài chính</span>
                     </span>
                 </a>
                 <a th:href="@{/admin/rut-tien}" class="nav-link py-2 px-3 rounded-3 text-light d-flex align-items-center justify-content-between"
-                   th:classappend="${activeTab == 'rut_tien'} ? 'bg-success text-white fw-bold'">
+                   th:classappend="${activeTab == 'rut_tien'} ? 'is-active'">
                     <span class="d-flex align-items-center gap-2">
-                        <i data-lucide="wallet" style="width: 18px;"></i> Duyệt rút tiền
+                        <i data-lucide="wallet" aria-hidden="true"></i>
+                        <span class="admin-nav-label">Duyệt rút tiền</span>
                     </span>
-                    <span th:if="${countRutTien > 0}" class="badge bg-danger rounded-pill" th:text="${countRutTien}">1</span>
+                    <span th:if="${countRutTien > 0}" class="badge bg-warning text-dark rounded-pill" th:text="${countRutTien}">1</span>
                 </a>
                 <a th:href="@{/admin/settings}" class="nav-link py-2 px-3 rounded-3 text-light d-flex align-items-center justify-content-between"
-                   th:classappend="${activeTab == 'settings'} ? 'bg-success text-white fw-bold'">
+                   th:classappend="${activeTab == 'settings'} ? 'is-active'">
                     <span class="d-flex align-items-center gap-2">
-                        <i data-lucide="settings" style="width: 18px;"></i> Cấu hình hoa hồng
+                        <i data-lucide="settings" aria-hidden="true"></i>
+                        <span class="admin-nav-label">Cấu hình hoa hồng</span>
                     </span>
                 </a>
             </div>
@@ -134,47 +174,76 @@
             <h6 class="admin-nav-heading">Hệ thống</h6>
             <div class="nav flex-column gap-1">
                 <a th:href="@{/admin/users}" class="nav-link py-2 px-3 rounded-3 text-light d-flex align-items-center justify-content-between"
-                   th:classappend="${activeTab == 'users'} ? 'bg-success text-white fw-bold'">
+                   th:classappend="${activeTab == 'users'} ? 'is-active'">
                     <span class="d-flex align-items-center gap-2">
-                        <i data-lucide="users" style="width: 18px;"></i> Quản lý thành viên
+                        <i data-lucide="users" aria-hidden="true"></i>
+                        <span class="admin-nav-label">Quản lý thành viên</span>
                     </span>
                 </a>
                 <a th:href="@{/admin/seller-approvals}" class="nav-link py-2 px-3 rounded-3 text-light d-flex align-items-center justify-content-between"
-                   th:classappend="${activeTab == 'seller_approvals'} ? 'bg-success text-white fw-bold'">
+                   th:classappend="${activeTab == 'seller_approvals'} ? 'is-active'">
                     <span class="d-flex align-items-center gap-2">
-                        <i data-lucide="user-check" style="width: 18px;"></i> Duyệt tài khoản Chủ Vườn
+                        <i data-lucide="user-check" aria-hidden="true"></i>
+                        <span class="admin-nav-label">Duyệt Chủ Vườn</span>
                     </span>
-                    <span th:if="${countPendingSellerApprovals > 0}" class="badge bg-danger rounded-pill" th:text="${countPendingSellerApprovals}">1</span>
+                    <span th:if="${countPendingSellerApprovals > 0}" class="badge bg-warning text-dark rounded-pill" th:text="${countPendingSellerApprovals}">1</span>
                 </a>
                 <a th:href="@{/admin/ho-tro}" class="nav-link py-2 px-3 rounded-3 text-light d-flex align-items-center justify-content-between"
-                   th:classappend="${activeTab == 'ho_tro'} ? 'bg-success text-white fw-bold'">
+                   th:classappend="${activeTab == 'ho_tro'} ? 'is-active'">
                     <span class="d-flex align-items-center gap-2">
-                        <i data-lucide="life-buoy" style="width: 18px;"></i> Hỗ trợ liên hệ
+                        <i data-lucide="life-buoy" aria-hidden="true"></i>
+                        <span class="admin-nav-label">Hỗ trợ liên hệ</span>
                     </span>
-                    <span th:if="${countHoTro > 0}" class="badge bg-danger rounded-pill" th:text="${countHoTro}">1</span>
+                    <span th:if="${countHoTro > 0}" class="badge bg-info text-dark rounded-pill" th:text="${countHoTro}">1</span>
                 </a>
                 <a th:href="@{/admin/thong-bao}" class="nav-link py-2 px-3 rounded-3 text-light d-flex align-items-center justify-content-between"
-                   th:classappend="${activeTab == 'thong_bao'} ? 'bg-success text-white fw-bold'">
+                   th:classappend="${activeTab == 'thong_bao'} ? 'is-active'">
                     <span class="d-flex align-items-center gap-2">
-                        <i data-lucide="bell" style="width: 18px;"></i> Gửi thông báo
+                        <i data-lucide="bell" aria-hidden="true"></i>
+                        <span class="admin-nav-label">Gửi thông báo</span>
                     </span>
                 </a>
                 <a th:href="@{/admin/tin-hot}" class="nav-link py-2 px-3 rounded-3 text-light d-flex align-items-center justify-content-between"
-                   th:classappend="${activeTab == 'tin_hot'} ? 'bg-success text-white fw-bold'">
+                   th:classappend="${activeTab == 'tin_hot'} ? 'is-active'">
                     <span class="d-flex align-items-center gap-2">
-                        <i data-lucide="flame" style="width: 18px;"></i> Tin tức Hot
+                        <i data-lucide="flame" aria-hidden="true"></i>
+                        <span class="admin-nav-label">Tin tức Hot</span>
                     </span>
                 </a>
             </div>
         </section>
     </nav>
 
-    <div class="pt-3 mt-3 border-top border-secondary text-center">
+    <div class="admin-sidebar-footer pt-3 mt-3 text-center">
         <a th:href="@{/}" class="btn btn-outline-light btn-sm rounded-pill px-3 me-2">
-            <i data-lucide="globe" style="width: 14px;"></i> Xem trang chủ
+            <i data-lucide="globe" aria-hidden="true"></i> Xem trang chủ
         </a>
     </div>
-</div>
+</aside>
+<script>
+    (() => {
+        const sidebar = document.querySelector('.admin-sidebar');
+        if (!sidebar) return;
+
+        const saveScrollPosition = () => {
+            sessionStorage.setItem('adminSidebarScrollTop', String(sidebar.scrollTop));
+        };
+        const savedScrollTop = sessionStorage.getItem('adminSidebarScrollTop');
+        const activeItem = sidebar.querySelector('.nav-link.is-active');
+
+        if (savedScrollTop !== null) {
+            sidebar.scrollTop = Number(savedScrollTop);
+        } else {
+            activeItem?.scrollIntoView({block: 'nearest'});
+        }
+
+        sidebar.addEventListener('click', event => {
+            if (event.target.closest('a')) saveScrollPosition();
+        });
+        window.addEventListener('beforeunload', saveScrollPosition);
+    })();
+</script>
+</th:block>
 
 </body>
 </html>

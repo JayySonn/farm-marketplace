@@ -50,8 +50,8 @@
                         <tr th:each="u : ${users}">
                             <td>
                                 <div class="d-flex align-items-center gap-3">
-                                    <img th:src="@{/logo.png}" alt="avt"
-                                         class="rounded-circle object-fit-cover shadow-sm" style="width: 44px; height: 44px; border: 1px solid #22c55e;">
+                                    <img th:src="@{/logo.png}" alt="Ảnh đại diện"
+                                         class="admin-user-avatar rounded-circle object-fit-cover shadow-sm">
                                     <div>
                                         <div class="fw-bold text-white fs-6" th:text="${u.hoTen}">Tên người dùng</div>
                                         <div class="small text-light opacity-50" th:text="'Mã tài khoản #' + ${u.maND}">Mã tài khoản</div>
@@ -61,8 +61,8 @@
                             <td>
                                 <form th:action="@{/admin/users/change-role}" method="post" class="d-inline">
                                     <input type="hidden" name="id" th:value="${u.maND}">
-                                    <select name="vaiTro" class="form-select form-select-sm bg-dark text-white border-secondary rounded-pill"
-                                            style="width: 130px;" onchange="this.form.submit()" th:disabled="${u.deleted}">
+                                    <select name="vaiTro" class="form-select form-select-sm bg-dark text-white border-secondary rounded-pill admin-role-select"
+                                            onchange="this.form.submit()" th:disabled="${u.deleted}">
                                         <option value="1" th:selected="${u.vaiTro == 1}">Admin</option>
                                         <option value="2" th:selected="${u.vaiTro == 2}">Chủ Vườn</option>
                                         <option value="3" th:selected="${u.vaiTro == 3}">Khách Hàng</option>
@@ -180,7 +180,7 @@
                     <div id="privateProfileImageContainer" hidden>
                         <div class="fw-bold mb-2">Ảnh xác minh</div>
                         <img id="privateProfileImage" alt="Ảnh xác minh tài khoản Chủ Vườn"
-                             class="img-fluid rounded-3 border" style="max-height: 360px;">
+                             class="img-fluid rounded-3 border admin-identity-photo">
                     </div>
                     <p id="privateProfileImageMissing" class="text-muted small" hidden>Chưa có ảnh xác minh.</p>
                 </div>

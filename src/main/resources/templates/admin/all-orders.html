@@ -59,8 +59,8 @@
                             <td class="text-end">
                                 <form th:action="@{/admin/orders/update-status}" method="post" class="d-inline-flex gap-1 align-items-center">
                                     <input type="hidden" name="maDH" th:value="${dh.maDH}">
-                                    <select name="trangThai" class="form-select form-select-sm bg-dark text-white border-secondary rounded-pill"
-                                            style="width: 130px;" onchange="this.form.submit()">
+                                    <select name="trangThai" class="form-select form-select-sm bg-dark text-white border-secondary rounded-pill admin-status-select"
+                                            onchange="this.form.submit()">
                                         <option value="0" th:selected="${dh.trangThai == 0}">Chờ duyệt</option>
                                         <option value="1" th:selected="${dh.trangThai == 1}">Chuẩn bị</option>
                                         <option value="2" th:selected="${dh.trangThai == 2}">Đang giao</option>

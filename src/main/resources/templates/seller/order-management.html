@@ -8,7 +8,7 @@
 
 <div class="container main-page-container pt-5 mt-4 mb-5 flex-grow-1">
     <div class="d-flex align-items-center justify-content-between mb-4">
-        <h2 class="fw-bold text-white mb-0">
+        <h2 class="fw-bold text-theme-primary mb-0">
             <i data-lucide="clipboard-list" class="me-2 text-success"></i> Đơn Hàng Cần Xử Lý
         </h2>
         <a th:href="@{/seller/ho-so}" class="btn btn-outline-light rounded-pill px-4">
@@ -21,7 +21,7 @@
     <div th:if="${errorMsg}" class="alert alert-danger rounded-4 border-0 mb-4" th:text="${errorMsg}"></div>
 
     <!-- Bộ lọc trạng thái -->
-    <ul class="nav nav-pills nav-pills-custom gap-2 mb-4 bg-dark bg-opacity-50 p-2 rounded-pill d-inline-flex flex-wrap">
+    <ul class="nav nav-pills nav-pills-custom gap-2 mb-4 p-2 rounded-pill d-inline-flex flex-wrap">
         <li class="nav-item">
             <a class="nav-link" th:classappend="${selectedStatus == null} ? 'active'" th:href="@{/quan-ly-don-hang}">Tất cả</a>
         </li>

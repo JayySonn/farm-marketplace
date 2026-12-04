@@ -13,4 +13,8 @@ public final class FlashSaleTime {
     public static LocalDateTime now() {
         return LocalDateTime.now(ZONE_ID);
     }
+
+    public static long toEpochMilli(LocalDateTime localDateTime) {
+        return localDateTime.atZone(ZONE_ID).toInstant().toEpochMilli();
+    }
 }

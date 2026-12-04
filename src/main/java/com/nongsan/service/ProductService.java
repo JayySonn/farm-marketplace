@@ -67,7 +67,7 @@ public class ProductService {
     }
 
     public Optional<FlashSaleDto> getActiveFlashSale() {
-        List<FlashSale> active = flashSaleRepository.findActiveFlashSales(FlashSaleTime.now());
+        List<FlashSale> active = flashSaleRepository.findActiveFlashSalesWithItems(FlashSaleTime.now());
         return active.isEmpty() ? Optional.empty() : Optional.of(toFlashSaleDto(active.get(0)));
     }
 
@@ -79,7 +79,7 @@ public class ProductService {
                         item.getDaBan(),
                         item.getNongSan().getMaNS(),
                         item.getNongSan().getTenNS(),
-                        item.getNongSan().getHinhAnh(),
+                        item.getNongSan().getAnhTrangChu(),
                         item.getNongSan().getGiaBan()
                 ))
                 .toList();

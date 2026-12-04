@@ -1,7 +1,10 @@
 package com.nongsan.controller.admin;
 
+import com.nongsan.dto.AdminFlashSaleProductDto;
 import com.nongsan.dto.AdminPinVerificationResponse;
+import com.nongsan.dto.AdminProductDto;
 import com.nongsan.dto.AdminUserPrivateProfileDto;
+import com.nongsan.dto.FlashSaleProductAddDto;
 import com.nongsan.service.AdminService;
 import com.nongsan.service.AdminProfilePinService;
 import jakarta.servlet.http.HttpSession;
@@ -16,9 +19,12 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Controller
 public class AdminController {
@@ -161,13 +167,20 @@ public class AdminController {
     ) {
         addCommonAdminAttributes(model, "flashsale");
         model.addAttribute("flashSales", adminService.getAllFlashSales());
-        model.addAttribute("allProducts", adminService.getAllProducts());
+        List<AdminProductDto> availableProducts = adminService.getAllProducts();
 
         if (viewFS != null) {
+            List<AdminFlashSaleProductDto> fsProducts = adminService.getFlashSaleProducts(viewFS);
+            Set<Integer> existingProductIds = new HashSet<>();
+            fsProducts.forEach(product -> existingProductIds.add(product.maNS()));
+            availableProducts = availableProducts.stream()
+                    .filter(product -> !existingProductIds.contains(product.maNS()))
+                    .toList();
             model.addAttribute("selectedFsId", viewFS);
-            model.addAttribute("fsProducts", adminService.getFlashSaleProducts(viewFS));
+            model.addAttribute("fsProducts", fsProducts);
         }
 
+        model.addAttribute("allProducts", availableProducts);
         return "admin/flashsale";
     }
 
@@ -198,14 +211,50 @@ public class AdminController {
     @PostMapping("/admin/flashsale/add-product")
     public String addProductToFlashSale(
             @RequestParam("maFS") Integer maFS,
-            @RequestParam("maNS") Integer maNS,
-            @RequestParam("giaFS") Integer giaFS,
-            @RequestParam(value = "soLuongSale", defaultValue = "10") Integer soLuongSale,
+            @RequestParam(value = "maNS", required = false) List<Integer> maNSList,
+            @RequestParam(value = "giaFS", required = false) List<Integer> giaFSList,
+            @RequestParam(value = "soLuongSale", required = false) List<Integer> soLuongSaleList,
             RedirectAttributes redirectAttributes
     ) {
-        adminService.addProductToFlashSale(maFS, maNS, giaFS, soLuongSale);
-        redirectAttributes.addFlashAttribute("successMsg", "Đã thêm sản phẩm vào Flash Sale!");
+        List<FlashSaleProductAddDto> requests = new ArrayList<>();
+        if (maNSList != null) {
+            for (int index = 0; index < maNSList.size(); index++) {
+                requests.add(new FlashSaleProductAddDto(
+                        maNSList.get(index),
+                        valueAt(giaFSList, index),
+                        valueAt(soLuongSaleList, index)
+                ));
+            }
+        }
+
+        int addedCount;
+        try {
+            addedCount = adminService.addProductsToFlashSale(maFS, requests);
+        } catch (IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute("errorMsg", e.getMessage());
+            return "redirect:/admin/flashsale";
+        }
+
+        if (addedCount == 0) {
+            redirectAttributes.addFlashAttribute(
+                    "errorMsg",
+                    requests.isEmpty()
+                            ? "Vui lòng chọn ít nhất một sản phẩm."
+                            : "Không có sản phẩm hợp lệ nào được thêm. Vui lòng kiểm tra giá, số lượng và sản phẩm trùng."
+            );
+        } else {
+            int skippedCount = requests.size() - addedCount;
+            String message = "Đã thêm " + addedCount + " sản phẩm vào Flash Sale.";
+            if (skippedCount > 0) {
+                message += " Đã bỏ qua " + skippedCount + " sản phẩm không hợp lệ hoặc đã có trong chiến dịch.";
+            }
+            redirectAttributes.addFlashAttribute("successMsg", message);
+        }
         return "redirect:/admin/flashsale?view_fs=" + maFS;
+    }
+
+    private Integer valueAt(List<Integer> values, int index) {
+        return values != null && index < values.size() ? values.get(index) : null;
     }
 
     @PostMapping("/admin/flashsale/remove-product")

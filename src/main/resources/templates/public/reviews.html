@@ -7,33 +7,33 @@
 
     <style>
         .review-card {
-            background: rgba(12, 30, 20, 0.85) !important;
+            background: var(--surface-solid-bg) !important;
             backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-            border: 1px solid rgba(255, 255, 255, 0.18) !important;
+            border: 1px solid var(--border-color) !important;
             border-radius: 2rem;
             padding: 2.5rem;
             transition: all 0.4s;
             height: 100%;
             display: flex;
             flex-direction: column;
-            box-shadow: 0 15px 35px rgba(0,0,0,0.4);
+            box-shadow: var(--card-shadow);
         }
-        .review-card:hover { transform: translateY(-8px); border-color: rgba(16, 185, 129, 0.5) !important; box-shadow: 0 20px 45px rgba(0,0,0,0.6); }
-        .star-rating { color: #fbbf24; letter-spacing: 2px; font-size: 1.2rem; }
-        .product-tag { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); padding: 0.5rem 1rem; border-radius: 50px; font-size: 0.85rem; color: #fff; display: inline-flex; align-items: center; gap: 8px; margin-bottom: 1.5rem; }
-        .review-text { color: rgba(255,255,255,0.95) !important; font-size: 1.05rem; line-height: 1.7; font-style: italic; flex-grow: 1; text-shadow: 0 1px 3px rgba(0,0,0,0.5); }
+        .review-card:hover { transform: translateY(-4px); border-color: var(--text-accent) !important; box-shadow: var(--card-shadow); }
+        .star-rating { color: var(--text-star); letter-spacing: 2px; font-size: 1.2rem; }
+        .product-tag { background: var(--surface-muted); border: 1px solid var(--border-color); padding: 0.5rem 1rem; border-radius: 50px; font-size: 0.85rem; color: var(--text-primary); display: inline-flex; align-items: center; gap: 8px; margin-bottom: 1.5rem; }
+        .review-text { color: var(--text-primary) !important; font-size: 1.05rem; line-height: 1.7; font-style: italic; flex-grow: 1; }
     </style>
 
     <div class="container main-page-container pt-5 mt-3 animate-fade-up">
-        <div class="text-center mb-5 border-bottom border-light border-opacity-25 pb-5">
-            <h1 class="fw-bold text-white mb-3" style="font-size: 3rem; text-shadow: 0 4px 15px rgba(0,0,0,0.8);">Đánh Giá Từ Khách Hàng</h1>
-            <p class="text-white fs-5 opacity-90" style="text-shadow: 0 2px 8px rgba(0,0,0,0.8);">Trải nghiệm thực tế từ những khách hàng đã mua nông sản trực tiếp từ vườn.</p>
+        <div class="text-center mb-5 border-bottom theme-border pb-5">
+            <h1 class="fw-bold text-theme-primary mb-3" style="font-size: 3rem;">Đánh Giá Từ Khách Hàng</h1>
+            <p class="text-theme-secondary fs-5">Trải nghiệm thực tế từ những khách hàng đã mua nông sản trực tiếp từ vườn.</p>
         </div>
 
         <div th:if="${reviews != null and !reviews.isEmpty()}" class="row g-4">
             <th:block th:each="dg : ${reviews}">
                 <div class="col-md-4">
-                    <div class="review-card">
+                    <div class="review-card theme-surface">
                         <!-- Sao đánh giá -->
                         <div class="star-rating mb-3" th:text="${'★'.repeat(dg.soSao != null ? dg.soSao : 5)}">
                             ★★★★★
@@ -51,7 +51,7 @@
                         </div>
                         
                         <!-- Khách hàng -->
-                        <div class="d-flex align-items-center mt-auto pt-3 border-top border-light border-opacity-25">
+                        <div class="d-flex align-items-center mt-auto pt-3 border-top theme-border">
                             <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center fw-bold fs-5 me-3 shadow" style="width: 45px; height: 45px;" th:text="${dg.buyerName != null and !dg.buyerName.isEmpty() ? dg.buyerName.substring(0, 1).toUpperCase() : 'U'}">
                                 N
                             </div>
@@ -65,9 +65,9 @@
             </th:block>
         </div>
         <div th:unless="${reviews != null and !reviews.isEmpty()}" class="p-5 text-center">
-            <i data-lucide="message-square-off" class="opacity-50 mb-3 text-white" style="width: 48px; height: 48px;"></i>
-            <h4 class="text-white">Chưa có đánh giá nào</h4>
-            <p class="text-white opacity-75">Hãy là người đầu tiên trải nghiệm và chia sẻ cảm nhận về nông sản Việt!</p>
+            <i data-lucide="message-square-off" class="opacity-50 mb-3 text-theme-secondary" style="width: 48px; height: 48px;"></i>
+            <h4 class="text-theme-primary">Chưa có đánh giá nào</h4>
+            <p class="text-theme-secondary">Hãy là người đầu tiên trải nghiệm và chia sẻ cảm nhận về nông sản Việt!</p>
         </div>
     </div>
 

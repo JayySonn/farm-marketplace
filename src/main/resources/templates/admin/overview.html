@@ -32,7 +32,7 @@
                             <div class="d-flex justify-content-between align-items-center mb-2">
                                 <span class="text-light opacity-75 small">Tổng doanh thu</span>
                                 <div class="p-2 rounded-circle bg-success bg-opacity-25 text-success">
-                                    <i data-lucide="dollar-sign" style="width: 20px; height: 20px;"></i>
+                                    <i data-lucide="dollar-sign" class="admin-stat-icon" aria-hidden="true"></i>
                                 </div>
                             </div>
                             <h3 class="fw-bold text-success mb-0"
@@ -45,7 +45,7 @@
                             <div class="d-flex justify-content-between align-items-center mb-2">
                                 <span class="text-light opacity-75 small">Tổng đơn hàng</span>
                                 <div class="p-2 rounded-circle bg-info bg-opacity-25 text-info">
-                                    <i data-lucide="shopping-cart" style="width: 20px; height: 20px;"></i>
+                                    <i data-lucide="shopping-cart" class="admin-stat-icon" aria-hidden="true"></i>
                                 </div>
                             </div>
                             <h3 class="fw-bold text-info mb-0" th:text="${stats.totalOrders}">0</h3>
@@ -57,7 +57,7 @@
                             <div class="d-flex justify-content-between align-items-center mb-2">
                                 <span class="text-light opacity-75 small">Tổng nông sản</span>
                                 <div class="p-2 rounded-circle bg-warning bg-opacity-25 text-warning">
-                                    <i data-lucide="package" style="width: 20px; height: 20px;"></i>
+                                    <i data-lucide="package" class="admin-stat-icon" aria-hidden="true"></i>
                                 </div>
                             </div>
                             <h3 class="fw-bold text-warning mb-0" th:text="${stats.totalProducts}">0</h3>
@@ -69,7 +69,7 @@
                             <div class="d-flex justify-content-between align-items-center mb-2">
                                 <span class="text-light opacity-75 small">Người dùng hệ thống</span>
                                 <div class="p-2 rounded-circle bg-primary bg-opacity-25 text-primary">
-                                    <i data-lucide="users" style="width: 20px; height: 20px;"></i>
+                                    <i data-lucide="users" class="admin-stat-icon" aria-hidden="true"></i>
                                 </div>
                             </div>
                             <h3 class="fw-bold text-primary mb-0" th:text="${stats.totalUsers}">0</h3>
@@ -83,8 +83,8 @@
                     <div class="col-md-4">
                         <a th:href="@{/admin/approve}" class="card stat-card text-decoration-none text-light hover-scale h-100">
                             <div class="d-flex align-items-center gap-3">
-                                <div class="p-3 rounded-circle bg-danger bg-opacity-25 text-danger">
-                                    <i data-lucide="check-square" style="width: 28px; height: 28px;"></i>
+                                <div class="p-3 rounded-circle bg-warning bg-opacity-25 text-warning">
+                                    <i data-lucide="check-square" class="admin-action-icon" aria-hidden="true"></i>
                                 </div>
                                 <div>
                                     <h4 class="fw-bold text-white mb-0" th:text="${stats.countDuyetBai}">0</h4>
@@ -97,7 +97,7 @@
                         <a th:href="@{/admin/rut-tien}" class="card stat-card text-decoration-none text-light hover-scale h-100">
                             <div class="d-flex align-items-center gap-3">
                                 <div class="p-3 rounded-circle bg-warning bg-opacity-25 text-warning">
-                                    <i data-lucide="wallet" style="width: 28px; height: 28px;"></i>
+                                    <i data-lucide="wallet" class="admin-action-icon" aria-hidden="true"></i>
                                 </div>
                                 <div>
                                     <h4 class="fw-bold text-white mb-0" th:text="${stats.countRutTien}">0</h4>
@@ -110,7 +110,7 @@
                         <a th:href="@{/admin/ho-tro}" class="card stat-card text-decoration-none text-light hover-scale h-100">
                             <div class="d-flex align-items-center gap-3">
                                 <div class="p-3 rounded-circle bg-info bg-opacity-25 text-info">
-                                    <i data-lucide="life-buoy" style="width: 28px; height: 28px;"></i>
+                                    <i data-lucide="life-buoy" class="admin-action-icon" aria-hidden="true"></i>
                                 </div>
                                 <div>
                                     <h4 class="fw-bold text-white mb-0" th:text="${stats.countHoTro}">0</h4>

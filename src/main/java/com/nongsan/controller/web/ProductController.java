@@ -56,6 +56,6 @@ public class ProductController {
         model.addAttribute("averageRating", averageRating);
         model.addAttribute("reviewCount", reviewCount);
 
-        return "product/chi-tiet";
+        return "product/product-detail";
     }
 }

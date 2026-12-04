@@ -62,7 +62,7 @@ web_ql_nongsan/
 │       ├── layouts/                       ← header.html, footer.html (Thymeleaf fragments)
 │       ├── public/                        ← index.html, gioi-thieu.html, lien-he.html, danh-gia.html
 │       ├── auth/                          ← login.html, dang-ky.html, admin-login.html
-│       ├── product/                       ← chi-tiet.html
+│       ├── product/                       ← product-detail.html
 │       ├── order/                         ← (Phase 2)
 │       ├── seller/                        ← (Phase 2)
 │       └── admin/                         ← (Phase 3)

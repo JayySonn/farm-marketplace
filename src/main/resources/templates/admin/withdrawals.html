@@ -63,13 +63,13 @@
                                         <input type="hidden" name="id" th:value="${w.maYC}">
                                         <button type="submit" class="btn btn-success btn-sm rounded-pill px-3 fw-bold"
                                                 onclick="return confirm('Bạn xác nhận đã chuyển khoản ngân hàng thành công cho chủ vườn?')">
-                                            <i data-lucide="check" style="width: 14px;"></i> Duyệt
+                                            <i data-lucide="check" aria-hidden="true"></i> Duyệt
                                         </button>
                                     </form>
                                     <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3"
                                             th:data-id="${w.maYC}"
                                             onclick="openRejectModalFromBtn(this)">
-                                        <i data-lucide="x" style="width: 14px;"></i> Từ chối
+                                        <i data-lucide="x" aria-hidden="true"></i> Từ chối
                                     </button>
                                 </div>
                                 <div th:if="${w.trangThai != 0}" class="small text-light opacity-50" th:text="${w.ghiChu != null ? w.ghiChu : '-'}">
@@ -88,7 +88,7 @@
 <!-- Modal Từ Chối Rút Tiền -->
 <div class="modal fade" id="rejectModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content rounded-4 border-0" style="background: rgba(15, 35, 25, 0.95); backdrop-filter: blur(20px); color: #fff;">
+        <div class="modal-content theme-surface rounded-4 border-0">
             <div class="modal-header border-secondary">
                 <h5 class="modal-title fw-bold text-white">Lý Do Từ Chối Yêu Cầu Rút Tiền</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>

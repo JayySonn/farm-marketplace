@@ -47,7 +47,7 @@
                             <td>
                                 <span class="badge bg-dark border border-secondary" th:text="${lh.chuDe}">Chủ đề</span>
                             </td>
-                            <td style="max-width: 300px;">
+                            <td class="admin-table-copy">
                                 <div class="small text-light text-truncate" th:text="${lh.noiDung}">Nội dung</div>
                             </td>
                             <td class="small text-light opacity-75" th:text="${lh.ngayGui != null ? #temporals.format(lh.ngayGui, 'dd/MM/yyyy HH:mm') : '-'}">01/01/2026</td>
@@ -59,7 +59,7 @@
                                 <form th:if="${lh.trangThai == 0}" th:action="@{/admin/ho-tro/resolve}" method="post" class="d-inline">
                                     <input type="hidden" name="id" th:value="${lh.maLH}">
                                     <button type="submit" class="btn btn-sm btn-success rounded-pill px-3">
-                                        <i data-lucide="check" style="width: 14px;"></i> Đã hỗ trợ
+                                        <i data-lucide="check" aria-hidden="true"></i> Đã hỗ trợ
                                     </button>
                                 </form>
                                 <span th:if="${lh.trangThai != 0}" class="small text-light opacity-50">Hoàn tất</span>

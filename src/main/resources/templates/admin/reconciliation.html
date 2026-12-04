@@ -14,7 +14,7 @@
 
         <div class="col-lg-9 col-xl-10">
             <div class="card admin-main-card rounded-4 p-4 p-md-5 shadow-lg">
-                <div class="d-flex justify-content-between align-items-center mb-4 border-bottom border-secondary pb-3">
+                <div class="d-flex justify-content-between align-items-center gap-3 mb-4 border-bottom border-secondary pb-3">
                     <h3 class="fw-bold text-white mb-0">
                         <i data-lucide="file-spreadsheet" class="me-2 text-success"></i> Đối Soát Tài Chính & Hoa Hồng Sàn
                     </h3>
@@ -53,9 +53,9 @@
                             <th>Mã đơn</th>
                             <th>Người mua</th>
                             <th>Thời gian hoàn tất</th>
-                            <th>Tổng thanh toán</th>
-                            <th>Phương thức</th>
-                            <th>Trạng thái ví</th>
+                            <th class="text-end">Tổng thanh toán</th>
+                            <th class="text-center">Phương thức</th>
+                            <th class="text-center">Trạng thái ví</th>
                         </tr>
                         </thead>
                         <tbody>
@@ -63,9 +63,9 @@
                             <td class="fw-bold" th:text="'#' + ${dh.maDH}">#1</td>
                             <td th:text="${dh.buyerName != null ? dh.buyerName : 'Khách #' + dh.maNguoiMua}">Tên</td>
                             <td class="small text-light opacity-75" th:text="${dh.ngayDat != null ? #temporals.format(dh.ngayDat, 'dd/MM/yyyy HH:mm') : '-'}">01/01/2026</td>
-                            <td class="fw-bold text-success" th:text="${#numbers.formatDecimal(dh.tongTien, 0, 'COMMA', 0, 'POINT')} + 'đ'">0đ</td>
-                            <td><span class="badge bg-dark border border-secondary" th:text="${dh.phuongThucThanhToan}">COD</span></td>
-                            <td><span class="badge bg-success">Đã đối soát & cộng ví</span></td>
+                            <td class="fw-bold text-success text-end" th:text="${#numbers.formatDecimal(dh.tongTien, 0, 'COMMA', 0, 'POINT')} + 'đ'">0đ</td>
+                            <td class="text-center"><span class="badge bg-dark border border-secondary" th:text="${dh.phuongThucThanhToan}">COD</span></td>
+                            <td class="text-center"><span class="badge bg-success">Đã đối soát & cộng ví</span></td>
                         </tr>
                         </tbody>
                     </table>

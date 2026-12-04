@@ -40,7 +40,7 @@
                         <tbody>
                         <tr th:each="p : ${products}">
                             <td>
-                                <img th:src="${p.anhTrangChu}" alt="img" class="rounded-3 object-fit-cover shadow-sm" style="width: 50px; height: 50px;">
+                                <img th:src="${p.anhTrangChu}" alt="Ảnh nông sản" class="admin-product-thumbnail rounded-3 shadow-sm">
                             </td>
                             <td>
                                 <a th:href="@{'/chi-tiet/' + ${p.maNS}}" class="text-white fw-bold text-decoration-none" th:text="${p.tenNS}">Tên SP</a>
@@ -65,8 +65,8 @@
                                 <form th:action="@{/admin/products/delete}" method="post" class="d-inline"
                                       onsubmit="return confirm('Bạn có chắc muốn xóa sản phẩm này khỏi hệ thống?')">
                                     <input type="hidden" name="id" th:value="${p.maNS}">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-circle" style="width: 32px; height: 32px; padding: 0;">
-                                        <i data-lucide="trash-2" style="width: 14px;"></i>
+                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-circle admin-icon-button" aria-label="Xóa sản phẩm">
+                                        <i data-lucide="trash-2" aria-hidden="true"></i>
                                     </button>
                                 </form>
                             </td>

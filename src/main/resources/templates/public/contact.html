@@ -7,32 +7,32 @@
 
     <style>
         .contact-glass-card {
-            background: rgba(15, 35, 25, 0.7);
+            background: var(--surface-solid-bg);
             backdrop-filter: blur(20px);
-            border: 1px solid rgba(255, 255, 255, 0.15);
+            border: 1px solid var(--border-color);
             border-radius: 2rem;
             padding: 3rem;
-            box-shadow: 0 25px 50px rgba(0,0,0,0.4);
+            box-shadow: var(--card-shadow);
         }
         .contact-input {
-            background: rgba(255, 255, 255, 0.1) !important;
-            border: 1px solid rgba(255, 255, 255, 0.2) !important;
-            color: #ffffff !important;
+            background: var(--control-bg) !important;
+            border: 1px solid var(--border-color) !important;
+            color: var(--text-primary) !important;
             padding: 0.8rem 1.2rem;
             border-radius: 1rem;
         }
         .contact-input:focus {
-            background: rgba(255, 255, 255, 0.15) !important;
-            border-color: #10b981 !important;
+            background: var(--control-focus-bg) !important;
+            border-color: var(--focus-ring) !important;
             box-shadow: 0 0 15px rgba(16, 185, 129, 0.3) !important;
         }
-        .contact-input::placeholder { color: rgba(255, 255, 255, 0.5); }
+        .contact-input::placeholder { color: var(--text-secondary); opacity: 1; }
     </style>
 
     <div class="container main-page-container pt-5 mt-3 animate-fade-up">
         <div class="row justify-content-center">
             <div class="col-lg-8">
-                <div class="contact-glass-card">
+                <div class="contact-glass-card theme-surface">
                     <div class="text-center mb-4">
                         <div class="bg-success bg-opacity-25 rounded-circle d-inline-flex p-3 mb-3 border border-success border-opacity-50">
                             <i data-lucide="mail" class="text-success" style="width: 32px; height: 32px;"></i>
@@ -65,7 +65,7 @@
                             <textarea name="noiDung" rows="5" class="form-control contact-input" placeholder="Hãy viết rõ yêu cầu của bạn tại đây..." required></textarea>
                         </div>
 
-                        <button type="submit" name="gui_lien_he" class="btn btn-success w-100 py-3 rounded-pill fw-bold fs-5 shadow" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); border: none;">
+                        <button type="submit" name="gui_lien_he" class="btn btn-success w-100 py-3 rounded-pill fw-bold fs-5 shadow" style="background: linear-gradient(135deg, var(--color-primary), var(--color-primary-hover)); color: var(--text-on-primary); border: none;">
                             <i data-lucide="send" style="width: 18px;" class="me-1"></i> Gửi Yêu Cầu
                         </button>
                     </form>

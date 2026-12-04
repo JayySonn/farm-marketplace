@@ -7,38 +7,38 @@
 
     <style>
         .register-container { min-height: 80vh; display: flex; align-items: center; justify-content: center; padding: 3rem 0; }
-        .glass-register-panel { background: rgba(15, 35, 25, 0.65); backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 2rem; padding: 3rem; box-shadow: 0 25px 50px rgba(0,0,0,0.5); width: 100%; max-width: 550px; transition: all 0.5s ease; }
-        .glass-input { background: rgba(255, 255, 255, 0.1) !important; border: 1px solid rgba(255, 255, 255, 0.2) !important; color: #ffffff !important; transition: all 0.3s; padding-left: 2.8rem !important; }
-        .glass-input:focus { background: rgba(255, 255, 255, 0.2) !important; border-color: #10b981 !important; box-shadow: 0 0 15px rgba(16, 185, 129, 0.3) !important; }
-        .glass-input::placeholder { color: rgba(255, 255, 255, 0.6); }
+        .glass-register-panel { background: var(--surface-solid-bg); backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px); border: 1px solid var(--border-color); border-radius: 2rem; padding: 3rem; box-shadow: var(--card-shadow); width: 100%; max-width: 550px; transition: all 0.3s ease; }
+        .glass-input { background: var(--control-bg) !important; border: 1px solid var(--border-color) !important; color: var(--text-primary) !important; transition: all 0.3s; padding-left: 2.8rem !important; }
+        .glass-input:focus { background: var(--control-focus-bg) !important; border-color: var(--focus-ring) !important; box-shadow: 0 0 0 0.2rem rgba(16, 185, 129, 0.2) !important; }
+        .glass-input::placeholder { color: var(--text-secondary); opacity: 1; }
         .glass-input-pw { padding-right: 2.5rem !important; }
         
         .input-icon-wrapper { position: relative; }
-        .input-icon { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: rgba(255, 255, 255, 0.6); pointer-events: none; }
+        .input-icon { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: var(--text-secondary); pointer-events: none; }
         
-        .toggle-password { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); color: rgba(255, 255, 255, 0.6); cursor: pointer; z-index: 10; display: flex; align-items: center; justify-content: center; transition: color 0.3s; }
-        .toggle-password:hover { color: #10b981; }
+        .toggle-password { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); color: var(--text-secondary); cursor: pointer; z-index: 10; display: flex; align-items: center; justify-content: center; transition: color 0.3s; }
+        .toggle-password:hover { color: var(--text-accent); }
 
-        .btn-outline-glass { color: rgba(255, 255, 255, 0.7); border: 1px solid rgba(255, 255, 255, 0.3); transition: all 0.3s ease; }
-        .btn-check:checked + .btn-outline-glass { background: rgba(16, 185, 129, 0.8); color: white; border-color: #10b981; box-shadow: 0 0 15px rgba(16, 185, 129, 0.4); }
+        .btn-outline-glass { color: var(--text-secondary); border: 1px solid var(--border-color); transition: all 0.3s ease; }
+        .btn-check:checked + .btn-outline-glass { background: var(--color-primary); color: var(--text-on-primary); border-color: var(--color-primary); box-shadow: 0 0 0 0.2rem rgba(16, 185, 129, 0.15); }
 
         #chuVuonFields { display: none; overflow: hidden; }
         .glass-input-sm { padding-left: 1rem !important; font-size: 0.9rem; }
-        .cv-label { color: #34d399; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.3rem; text-transform: uppercase; letter-spacing: 0.5px; }
+        .cv-label { color: var(--text-accent); font-size: 0.8rem; font-weight: 600; margin-bottom: 0.3rem; text-transform: uppercase; letter-spacing: 0.5px; }
     </style>
 
     <div class="container register-container animate-fade-up">
-        <div class="glass-register-panel" id="mainPanel">
+        <div class="glass-register-panel theme-surface" id="mainPanel">
             <div class="text-center mb-4">
                 <img th:src="@{/logo.png}" alt="Nông Sản Việt" class="custom-brand-logo animated-logo-wrapper mb-3" style="height: 75px;">
-                <h3 class="fw-bold text-white mb-1" style="text-shadow: 0 2px 10px rgba(0,0,0,0.5);">Tạo Tài Khoản</h3>
+                <h3 class="fw-bold mb-1">Tạo Tài Khoản</h3>
                 <p class="text-light small">Tham gia cùng Nông Sản Việt ngay hôm nay</p>
             </div>
 
-            <div th:if="${error != null}" class="alert alert-danger bg-danger bg-opacity-25 text-white border-0 rounded-4 text-center small mb-3">
+            <div th:if="${error != null}" class="alert alert-danger bg-danger bg-opacity-25 border-0 rounded-4 text-center small mb-3">
                 <span th:text="${error}">Lỗi đăng ký</span>
             </div>
-            <div th:if="${success != null}" class="alert alert-success bg-success bg-opacity-25 text-white border-0 rounded-4 text-center small mb-3">
+            <div th:if="${success != null}" class="alert alert-success bg-success bg-opacity-25 border-0 rounded-4 text-center small mb-3">
                 <span th:text="${success}">Đăng ký thành công!</span>
             </div>
 
@@ -119,14 +119,14 @@
                     </div>
                 </div>
 
-                <button type="submit" class="btn btn-success w-100 py-3 rounded-pill fw-bold fs-5 shadow-lg mt-4" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); border: none;">
+                <button type="submit" class="btn btn-success w-100 py-3 rounded-pill fw-bold fs-5 shadow-lg mt-4" style="background: linear-gradient(135deg, var(--color-primary), var(--color-primary-hover)); color: var(--text-on-primary); border: none;">
                     Đăng Ký Ngay
                 </button>
             </form>
 
             <div class="text-center mt-4">
                 <span class="text-light small">Đã có tài khoản?</span> 
-                <a th:href="@{/login}" class="text-white fw-bold text-decoration-none border-bottom border-white pb-1 ms-1">Đăng nhập ngay</a>
+                <a th:href="@{/login}" class="text-success fw-bold text-decoration-none border-bottom border-success pb-1 ms-1">Đăng nhập ngay</a>
             </div>
         </div>
     </div>

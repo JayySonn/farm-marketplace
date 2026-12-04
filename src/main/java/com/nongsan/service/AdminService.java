@@ -11,6 +11,7 @@ import com.nongsan.dto.AdminUserListDto;
 import com.nongsan.dto.AdminVoucherDto;
 import com.nongsan.dto.AdminWithdrawalDto;
 import com.nongsan.dto.FlashSaleDto;
+import com.nongsan.dto.FlashSaleProductAddDto;
 import com.nongsan.dto.NewsDto;
 import com.nongsan.repository.*;
 import com.nongsan.dto.AdminUserPrivateProfileDto;
@@ -215,14 +216,60 @@ public class AdminService {
     }
 
     @Transactional
-    public void addProductToFlashSale(Integer maFS, Integer maNS, Integer giaFS, Integer soLuong) {
-        FlashSaleItem ct = new FlashSaleItem();
-        ct.setMaFS(maFS);
-        ct.setMaNS(maNS);
-        ct.setGiaFlashSale(giaFS);
-        ct.setSoLuongKhuyenMai(soLuong != null ? soLuong : 10);
-        ct.setDaBan(0);
-        chiTietFlashSaleRepository.save(ct);
+    public int addProductsToFlashSale(Integer maFS, List<FlashSaleProductAddDto> requests) {
+        flashSaleRepository.findById(maFS)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy chiến dịch Flash Sale."));
+
+        if (requests == null || requests.isEmpty()) {
+            return 0;
+        }
+
+        Set<Integer> existingProductIds = chiTietFlashSaleRepository.findByMaFS(maFS).stream()
+                .map(FlashSaleItem::getMaNS)
+                .collect(Collectors.toSet());
+        List<Integer> requestedProductIds = requests.stream()
+                .filter(Objects::nonNull)
+                .map(FlashSaleProductAddDto::maNS)
+                .filter(Objects::nonNull)
+                .filter(id -> id > 0)
+                .distinct()
+                .toList();
+        Map<Integer, Product> productsById = nongSanRepository.findAllById(requestedProductIds).stream()
+                .collect(Collectors.toMap(Product::getMaNS, Function.identity()));
+
+        List<FlashSaleItem> itemsToSave = new ArrayList<>();
+        for (FlashSaleProductAddDto request : requests) {
+            if (request == null
+                    || request.maNS() == null
+                    || request.giaFS() == null
+                    || request.soLuongSale() == null
+                    || request.giaFS() <= 0
+                    || request.soLuongSale() <= 0
+                    || existingProductIds.contains(request.maNS())) {
+                continue;
+            }
+
+            Product product = productsById.get(request.maNS());
+            if (product == null
+                    || product.getGiaBan() == null
+                    || BigDecimal.valueOf(request.giaFS()).compareTo(product.getGiaBan()) >= 0) {
+                continue;
+            }
+
+            FlashSaleItem item = new FlashSaleItem();
+            item.setMaFS(maFS);
+            item.setMaNS(request.maNS());
+            item.setGiaFlashSale(request.giaFS());
+            item.setSoLuongKhuyenMai(request.soLuongSale());
+            item.setDaBan(0);
+            itemsToSave.add(item);
+            existingProductIds.add(request.maNS());
+        }
+
+        if (!itemsToSave.isEmpty()) {
+            chiTietFlashSaleRepository.saveAll(itemsToSave);
+        }
+        return itemsToSave.size();
     }
 
     @Transactional

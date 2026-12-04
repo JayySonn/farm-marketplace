@@ -23,7 +23,7 @@
                 <div th:if="${successMsg}" class="alert alert-success rounded-4 border-0 mb-4" th:text="${successMsg}"></div>
 
                 <div th:if="${#lists.isEmpty(pendingProducts)}" class="text-center py-5">
-                    <i data-lucide="check-circle-2" class="text-success mb-3" style="width: 64px; height: 64px;"></i>
+                    <i data-lucide="check-circle-2" class="text-success mb-3 admin-empty-icon" aria-hidden="true"></i>
                     <h4 class="text-white fw-bold">Không có nông sản nào đang chờ duyệt!</h4>
                     <p class="text-light opacity-75">Tất cả sản phẩm của nhà vườn đã được xử lý.</p>
                 </div>
@@ -32,18 +32,18 @@
                     <table class="table table-custom align-middle">
                         <thead>
                         <tr>
-                            <th style="width: 10%;">Ảnh</th>
-                            <th style="width: 25%;">Tên nông sản</th>
-                            <th style="width: 20%;">Chủ vườn</th>
-                            <th style="width: 15%;">Giá & ĐVT</th>
-                            <th style="width: 15%;">Tiêu chuẩn</th>
-                            <th style="width: 15%;" class="text-end">Hành động</th>
+                            <th>Ảnh</th>
+                            <th>Tên nông sản</th>
+                            <th>Chủ vườn</th>
+                            <th>Giá &amp; ĐVT</th>
+                            <th>Tiêu chuẩn</th>
+                            <th class="text-end">Hành động</th>
                         </tr>
                         </thead>
                         <tbody>
                         <tr th:each="p : ${pendingProducts}">
                             <td>
-                                <img th:src="${p.anhTrangChu}" alt="img" class="rounded-3 object-fit-cover shadow-sm" style="width: 60px; height: 60px;">
+                                <img th:src="${p.anhTrangChu}" alt="Ảnh nông sản" class="admin-product-thumbnail rounded-3 shadow-sm">
                             </td>
                             <td>
                                 <div class="fw-bold text-white fs-6" th:text="${p.tenNS}">Tên SP</div>
@@ -66,14 +66,14 @@
                                         <input type="hidden" name="id" th:value="${p.maNS}">
                                         <input type="hidden" name="action" value="approve">
                                         <button type="submit" class="btn btn-success btn-sm rounded-pill px-3 fw-bold">
-                                            <i data-lucide="check" style="width: 14px;"></i> Duyệt
+                                            <i data-lucide="check" aria-hidden="true"></i> Duyệt
                                         </button>
                                     </form>
                                     <form th:action="@{/admin/approve/action}" method="post">
                                         <input type="hidden" name="id" th:value="${p.maNS}">
                                         <input type="hidden" name="action" value="reject">
                                         <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3">
-                                            <i data-lucide="x" style="width: 14px;"></i> Từ chối
+                                            <i data-lucide="x" aria-hidden="true"></i> Từ chối
                                         </button>
                                     </form>
                                 </div>

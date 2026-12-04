@@ -73,7 +73,7 @@
                             <td class="fw-bold" th:text="'#' + ${tb.maTB}">#1</td>
                             <td class="fw-bold text-white" th:text="${tb.tieuDe}">Tiêu đề</td>
                             <td><span class="badge bg-info text-dark" th:text="${tb.loaiTB}">info</span></td>
-                            <td class="small text-light opacity-75" style="max-width: 300px;" th:text="${tb.noiDung}">Nội dung</td>
+                            <td class="small text-light opacity-75 admin-table-copy" th:text="${tb.noiDung}">Nội dung</td>
                             <td class="small text-light opacity-75" th:text="${tb.ngayTao != null ? #temporals.format(tb.ngayTao, 'dd/MM/yyyy HH:mm') : '-'}">01/01/2026</td>
                         </tr>
                         </tbody>

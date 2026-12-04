@@ -7,6 +7,7 @@ import com.nongsan.dto.ProductCardDto;
 import com.nongsan.dto.CategoryDto;
 import com.nongsan.service.CommonService;
 import com.nongsan.service.ProductService;
+import com.nongsan.util.FlashSaleTime;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Controller;
@@ -56,6 +57,10 @@ public class HomeController {
         List<FlashSaleItemDto> flashSaleItems = List.of();
         if (activeFlashSale.isPresent()) {
             flashSaleItems = productService.getFlashSaleItems(activeFlashSale.get().maFS());
+            model.addAttribute(
+                    "flashSaleEndTimeMillis",
+                    FlashSaleTime.toEpochMilli(activeFlashSale.get().thoiGianKetThuc())
+            );
         }
 
         model.addAttribute("products", productPage);

@@ -31,7 +31,7 @@ public class ProfileController {
         }
 
         model.addAttribute("user", user);
-        return "user/cap-nhat-ho-so";
+        return "user/edit-profile";
     }
 
     @PostMapping("/cap-nhat-ho-so")

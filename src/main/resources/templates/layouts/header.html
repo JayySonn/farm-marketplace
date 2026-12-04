@@ -13,7 +13,7 @@
     <!-- FontAwesome 6 -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&family=Noto+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
     <!-- Bootstrap 5 Bundle JS -->
@@ -51,29 +51,29 @@
         .animated-logo-wrapper { animation: subtlePulse 3s infinite ease-in-out; display: inline-block; cursor: pointer; }
 
         .nav-pill-center {
-            background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); color: rgba(255, 255, 255, 0.95);
+            background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); color: var(--text-on-dark);
             font-weight: 500; text-decoration: none; display: flex; align-items: center; gap: 0.5rem;
             padding: 0.5rem 1.2rem; border-radius: 50px; transition: all 0.3s ease; font-size: 0.95rem;
             backdrop-filter: blur(4px); white-space: nowrap; 
         }
-        .nav-pill-center:hover { color: #ffffff; background: rgba(255, 255, 255, 0.25); border-color: rgba(255, 255, 255, 0.4); transform: translateY(-2px); box-shadow: 0 4px 10px rgba(0,0,0,0.15); }
+        .nav-pill-center:hover { color: var(--text-on-dark); background: rgba(255, 255, 255, 0.25); border-color: rgba(255, 255, 255, 0.4); transform: translateY(-2px); box-shadow: 0 4px 10px rgba(0,0,0,0.15); }
 
         .action-pill {
-            background: rgba(255, 255, 255, 0.95); color: #064e3b; font-weight: 600; text-decoration: none;
+            background: var(--surface-solid-bg); color: var(--text-accent); font-weight: 600; text-decoration: none;
             display: flex; align-items: center; gap: 0.5rem; padding: 0.55rem 1.2rem; border-radius: 50px;
             transition: all 0.2s ease; font-size: 0.95rem; box-shadow: 0 4px 10px rgba(0,0,0,0.15); white-space: nowrap;
         }
-        .action-pill:hover { transform: translateY(-2px); background: #ffffff; color: #047857; box-shadow: 0 6px 15px rgba(0,0,0,0.25); }
+        .action-pill:hover { transform: translateY(-2px); background: var(--surface-solid-bg); color: var(--text-accent); box-shadow: 0 6px 15px rgba(0,0,0,0.25); }
 
-        .btn-success-modern { background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; border: none; padding: 0.55rem 1.2rem; border-radius: 50px; font-weight: 600; display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.95rem; white-space: nowrap; text-decoration: none; }
-        .btn-success-modern:hover { transform: translateY(-2px); background: linear-gradient(135deg, #059669 0%, #047857 100%); color: white; }
+        .btn-success-modern { background: var(--color-primary); color: var(--text-on-primary); border: none; padding: 0.55rem 1.2rem; border-radius: 50px; font-weight: 600; display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.95rem; white-space: nowrap; text-decoration: none; }
+        .btn-success-modern:hover { transform: translateY(-2px); background: var(--color-primary-hover); color: var(--text-on-primary); }
         
         .user-pill {
             background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); backdrop-filter: blur(4px); border-radius: 50px;
             display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 1rem 0.3rem 0.3rem; white-space: nowrap;
         }
-        .user-pill .icon-box { width: 32px; height: 32px; background: #10b981; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-        .user-pill .user-name { font-size: 0.95rem; font-weight: 600; color: #ffffff; max-width: 140px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .user-pill .icon-box { width: 32px; height: 32px; background: var(--color-primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .user-pill .user-name { font-size: 0.95rem; font-weight: 600; color: var(--text-on-dark); max-width: 140px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         
         @keyframes pulseAlert { 0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.8); } 70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); } 100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
         .pulse-dot { animation: pulseAlert 1.5s infinite; }
@@ -85,6 +85,27 @@
         .noti-item { border-bottom: 1px solid rgba(255,255,255,0.05); padding: 14px 16px; display: block; text-decoration: none; transition: background 0.2s;}
         .noti-item:hover { background: rgba(255,255,255,0.08); }
         .noti-item.border-transparent { border-left-color: transparent !important; }
+
+        @media (min-width: 992px) and (max-width: 1599.98px) {
+            .glass-nav > .container-fluid {
+                flex-wrap: wrap !important;
+                row-gap: 0.5rem;
+            }
+
+            .glass-nav > .container-fluid > div:first-child {
+                flex: 0 0 auto !important;
+            }
+
+            .glass-nav > .container-fluid > div:nth-child(2) {
+                order: 3;
+                flex: 1 1 100% !important;
+            }
+
+            .glass-nav > .container-fluid > div:nth-child(3) {
+                flex: 1 1 auto !important;
+                min-width: 0;
+            }
+        }
     </style>
 </head>
 <body>
@@ -125,12 +146,12 @@
 
                     <!-- Kênh Chủ Vườn (VaiTro == 2) -->
                     <div th:if="${(session != null and session.user_role == 2) or sessionUserRole == 2}" class="dropdown">
-                        <button class="btn btn-success rounded-pill px-3 px-md-4 py-2 fw-semibold dropdown-toggle shadow-sm d-flex align-items-center gap-2 position-relative" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="background: rgba(16, 185, 129, 0.2); border: 1px solid rgba(16, 185, 129, 0.5); backdrop-filter: blur(10px);">
+                        <button class="btn btn-success rounded-pill px-3 px-md-4 py-2 fw-semibold dropdown-toggle shadow-sm d-flex align-items-center gap-2 position-relative" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="background: var(--color-primary); color: var(--text-on-primary); border: 1px solid var(--color-primary);">
                             <i data-lucide="store" style="width: 18px; height: 18px;"></i>
                             <span class="d-none d-sm-inline">Kênh Chủ Vườn</span>
-                            <span th:if="${soDonMoi != null and soDonMoi > 0}" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger shadow-sm" style="font-size: 0.75rem; padding: 0.35em 0.6em; border: 2px solid #0f2319;" th:text="${soDonMoi > 99 ? '99+' : soDonMoi}">0</span>
+                            <span th:if="${soDonMoi != null and soDonMoi > 0}" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger shadow-sm" style="font-size: 0.75rem; padding: 0.35em 0.6em; border: 2px solid var(--surface-solid-bg);" th:text="${soDonMoi > 99 ? '99+' : soDonMoi}">0</span>
                         </button>
-                        <ul class="dropdown-menu dropdown-menu-dark border border-success border-opacity-25 shadow-lg mt-2" style="background: rgba(15, 35, 25, 0.98); backdrop-filter: blur(20px); border-radius: 1rem; min-width: 220px;">
+                        <ul class="dropdown-menu dropdown-menu-dark theme-dropdown shadow-lg mt-2" style="border-radius: 1rem; min-width: 220px;">
                             <li><a class="dropdown-item py-2 text-light d-flex align-items-center" th:href="@{/them-nongsan}"><i data-lucide="plus-circle" style="width: 16px; height: 16px;" class="me-2 text-success"></i> Đăng Bán Nông Sản</a></li>
                             <li><a class="dropdown-item py-2 text-light d-flex align-items-center" th:href="@{/quan-ly-san-pham}"><i data-lucide="box" style="width: 16px; height: 16px;" class="me-2 text-info"></i> Sản Phẩm Của Tôi</a></li>
                             <li><hr class="dropdown-divider border-success border-opacity-25"></li>
@@ -156,12 +177,12 @@
                     <!-- Chuông thông báo -->
                     <div class="dropdown mx-1">
                         <div class="position-relative cursor-pointer d-flex align-items-center justify-content-center p-2 rounded-circle" data-bs-toggle="dropdown" aria-expanded="false" style="background: rgba(255,255,255,0.1); transition: background 0.2s; cursor: pointer;">
-                            <i data-lucide="bell" style="width: 20px; height: 20px; color: white;"></i>
-                            <span th:if="${unreadNotifications != null and unreadNotifications > 0}" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger shadow-sm pulse-dot" style="font-size: 0.65rem; border: 2px solid #0f2319;" th:text="${unreadNotifications > 9 ? '9+' : unreadNotifications}">1</span>
+                            <i data-lucide="bell" style="width: 20px; height: 20px; color: var(--text-on-dark);"></i>
+                            <span th:if="${unreadNotifications != null and unreadNotifications > 0}" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger shadow-sm pulse-dot" style="font-size: 0.65rem; border: 2px solid var(--surface-solid-bg);" th:text="${unreadNotifications > 9 ? '9+' : unreadNotifications}">1</span>
                         </div>
                         
-                        <div class="dropdown-menu dropdown-menu-dark dropdown-menu-end notification-dropdown shadow-lg mt-2 border border-light border-opacity-25" style="background: rgba(15, 35, 25, 0.98); backdrop-filter: blur(25px); border-radius: 1rem;">
-                            <div class="p-3 border-bottom border-light border-opacity-10 d-flex justify-content-between align-items-center sticky-top" style="background: rgba(15, 35, 25, 0.98);">
+                        <div class="dropdown-menu dropdown-menu-dark theme-dropdown dropdown-menu-end notification-dropdown shadow-lg mt-2" style="border-radius: 1rem;">
+                            <div class="notification-heading p-3 border-bottom d-flex justify-content-between align-items-center sticky-top">
                                 <h6 class="mb-0 fw-bold text-white">Thông Báo Của Bạn</h6>
                                 <span th:if="${unreadNotifications != null and unreadNotifications > 0}" class="badge bg-success bg-opacity-25 text-success rounded-pill" th:text="${unreadNotifications + ' mới'}">0 mới</span>
                             </div>
@@ -177,11 +198,11 @@
                     <!-- User Pill Dropdown (Luôn hiển thị cho cả 3 vai trò) -->
                     <div class="dropdown d-flex align-items-center">
                         <button class="user-pill shadow-sm dropdown-toggle position-relative border-0" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="cursor: pointer; background: rgba(255, 255, 255, 0.1);">
-                            <div class="icon-box shadow-sm"><i data-lucide="user" class="text-white" style="width: 16px; height: 16px;"></i></div>
+                            <div class="icon-box shadow-sm"><i data-lucide="user" class="text-on-primary" style="width: 16px; height: 16px;"></i></div>
                             <span class="user-name pe-2" th:title="${(session != null and session.user_name != null) ? session.user_name : sessionUserName}" th:text="${(session != null and session.user_name != null) ? session.user_name : (sessionUserName != null ? sessionUserName : 'Tài khoản')}">Người dùng</span>
                         </button>
                         
-                        <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end border border-light border-opacity-25 shadow-lg mt-2" style="background: rgba(15, 35, 25, 0.98); backdrop-filter: blur(20px); border-radius: 1rem; min-width: 210px;">
+                        <ul class="dropdown-menu dropdown-menu-dark theme-dropdown dropdown-menu-end shadow-lg mt-2" style="border-radius: 1rem; min-width: 210px;">
                             <!-- Role 1: Admin -->
                             <li th:if="${(session != null and session.user_role == 1) or sessionUserRole == 1}">
                                 <a class="dropdown-item py-2 text-light d-flex align-items-center" th:href="@{/admin/dashboard}">
