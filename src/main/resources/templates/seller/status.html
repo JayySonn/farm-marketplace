@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layouts/header :: html_head('Trạng thái tài khoản Chủ Vườn')}">
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+<div th:replace="~{layouts/header :: navbar}"></div>
+
+<main class="container main-page-container pt-5 mt-4 mb-5 flex-grow-1">
+    <div class="card seller-card rounded-4 p-4 p-md-5 shadow-lg mx-auto" style="max-width: 760px;">
+        <div class="text-center">
+            <i data-lucide="clipboard-check" class="text-success mb-3" style="width: 56px; height: 56px;"></i>
+            <h2 class="fw-bold text-white mb-2">Trạng thái tài khoản Chủ Vườn</h2>
+            <p class="text-light mb-4" th:text="${seller.hoTen}">Tên Chủ Vườn</p>
+
+            <div th:if="${approvalStatus == 'PENDING'}" class="alert alert-warning rounded-4 border-0" role="status">
+                <strong th:text="${approvalMessage}">Tài khoản đang chờ admin duyệt</strong>.
+                Bạn chưa thể đăng bán nông sản, quản lý đơn hàng hoặc rút tiền trong thời gian này.
+            </div>
+            <div th:if="${approvalStatus == 'APPROVED'}" class="alert alert-success rounded-4 border-0" role="status"
+                 th:text="${approvalMessage}">Tài khoản đã được Admin duyệt.</div>
+            <div th:if="${approvalStatus == 'REJECTED'}" class="alert alert-danger rounded-4 border-0" role="status"
+                 th:text="${approvalMessage}">Tài khoản Chủ Vườn đã bị từ chối.</div>
+
+            <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
+                <a th:href="@{/seller/ho-so}" class="btn btn-outline-light rounded-pill px-4">Hồ sơ Nhà Vườn</a>
+                <a th:href="@{/cap-nhat-ho-so}" class="btn btn-outline-success rounded-pill px-4">Cập nhật hồ sơ</a>
+                <a th:if="${approvalStatus == 'APPROVED'}" th:href="@{/quan-ly-san-pham}"
+                   class="btn btn-success rounded-pill px-4">Quản lý sản phẩm</a>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{layouts/footer :: footer}"></div>
+<script>
+    if (typeof lucide !== 'undefined') { lucide.createIcons(); }
+</script>
+</body>
+</html>

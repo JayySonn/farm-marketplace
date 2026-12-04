@@ -32,7 +32,8 @@ CREATE TABLE `chitietdonhang` (
   `MaNS` int(11) NOT NULL,
   `SoLuong` float NOT NULL,
   `DonGia` decimal(15,2) NOT NULL,
-  `TienSànBù` int(11) DEFAULT 0
+  `TienSànBù` int(11) DEFAULT 0,
+  `WalletCredited` tinyint(1) NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
@@ -254,7 +255,9 @@ CREATE TABLE `nguoidung` (
   `MatKhau` varchar(255) NOT NULL,
   `DiaChi` varchar(255) DEFAULT NULL,
   `VaiTro` tinyint(4) NOT NULL DEFAULT 3,
+  `TrangThaiDuyetSeller` varchar(20) NOT NULL DEFAULT 'APPROVED',
   `TrangThai` tinyint(4) NOT NULL DEFAULT 1,
+  `IsDeleted` tinyint(1) NOT NULL DEFAULT 0,
   `NgayTao` timestamp NOT NULL DEFAULT current_timestamp(),
   `TenVuon` varchar(255) DEFAULT NULL,
   `CCCD` varchar(20) DEFAULT NULL,
@@ -270,10 +273,10 @@ CREATE TABLE `nguoidung` (
 -- Đang đổ dữ liệu cho bảng `nguoidung`
 --
 
-INSERT INTO `nguoidung` (`MaND`, `HoTen`, `SoDienThoai`, `Email`, `MatKhau`, `DiaChi`, `VaiTro`, `TrangThai`, `NgayTao`, `TenVuon`, `CCCD`, `AnhMat`, `TokenKhoiPhuc`, `HanToken`, `NganHang`, `SoTaiKhoan`, `SoDuVi`) VALUES
-(1, 'Quản Trị Viên', '', 'nongsanviet@gmail.com', '$2y$10$z5muwmfhtqA7VAEmw.t1Z.rhNN.rTnAMK5uqEfOFuKT2YU6MU8qey', NULL, 1, 1, '2026-09-28 03:39:54', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00),
-(3, 'Nguyễn Ngọc Sơn', '0336363276', 'joji19982@gmail.com', '$2y$10$4WT7wDICgaNzQ9RfVwkoquWl12dhXWPRhaxw6oKtH/JJlrW5ZDrqm', 'Châu Thành, Đồng Tháp', 2, 1, '2026-09-28 03:58:50', 'Nông Trại Trái Cây Sơn', '087023101019', 'uploads/users/cv_1790594026.png', NULL, NULL, 'VietCombank', '3123456789', 0.00),
-(4, 'Nguyễn Ngọc Sơn', '0795847019', NULL, '$2y$10$rsy7JqKuE1AkLg4KzP.3DuIQR/pQESKM1BudVQ8dYdGs5ecIBRn8O', 'Ấp 11 xã Mỹ Thành ,Cai Lậy,Đồng Tháp', 3, 1, '2026-09-28 06:41:15', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00);
+INSERT INTO `nguoidung` (`MaND`, `HoTen`, `SoDienThoai`, `Email`, `MatKhau`, `DiaChi`, `VaiTro`, `TrangThaiDuyetSeller`, `TrangThai`, `NgayTao`, `TenVuon`, `CCCD`, `AnhMat`, `TokenKhoiPhuc`, `HanToken`, `NganHang`, `SoTaiKhoan`, `SoDuVi`) VALUES
+(1, 'Quản Trị Viên', '', 'nongsanviet@gmail.com', '$2y$10$z5muwmfhtqA7VAEmw.t1Z.rhNN.rTnAMK5uqEfOFuKT2YU6MU8qey', NULL, 1, 'APPROVED', 1, '2026-09-28 03:39:54', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00),
+(3, 'Nguyễn Ngọc Sơn', '0336363276', 'joji19982@gmail.com', '$2y$10$4WT7wDICgaNzQ9RfVwkoquWl12dhXWPRhaxw6oKtH/JJlrW5ZDrqm', 'Châu Thành, Đồng Tháp', 2, 'APPROVED', 1, '2026-09-28 03:58:50', 'Nông Trại Trái Cây Sơn', '087023101019', 'uploads/users/cv_1790594026.png', NULL, NULL, 'VietCombank', '3123456789', 0.00),
+(4, 'Nguyễn Ngọc Sơn', '0795847019', NULL, '$2y$10$rsy7JqKuE1AkLg4KzP.3DuIQR/pQESKM1BudVQ8dYdGs5ecIBRn8O', 'Ấp 11 xã Mỹ Thành ,Cai Lậy,Đồng Tháp', 3, 'APPROVED', 1, '2026-09-28 06:41:15', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00);
 
 -- --------------------------------------------------------
 

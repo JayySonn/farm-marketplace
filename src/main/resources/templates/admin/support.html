@@ -1,0 +1,82 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layouts/header :: html_head('Hỗ trợ liên hệ - Admin')}">
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+<div th:replace="~{admin/layout :: admin-header}"></div>
+
+<div class="container-fluid px-lg-5 main-page-container pt-5 mt-4 mb-5 flex-grow-1">
+    <div class="row g-4">
+        <div class="col-lg-3 col-xl-2">
+            <div th:replace="~{admin/layout :: admin-sidebar}"></div>
+        </div>
+
+        <div class="col-lg-9 col-xl-10">
+            <div class="card admin-main-card rounded-4 p-4 p-md-5 shadow-lg">
+                <div class="d-flex justify-content-between align-items-center mb-4 border-bottom border-secondary pb-3">
+                    <h3 class="fw-bold text-white mb-0">
+                        <i data-lucide="life-buoy" class="me-2 text-info"></i> Tin Nhắn & Yêu Cầu Hỗ Trợ
+                    </h3>
+                </div>
+
+                <div th:if="${successMsg}" class="alert alert-success rounded-4 border-0 mb-4" th:text="${successMsg}"></div>
+
+                <div th:if="${#lists.isEmpty(contacts)}" class="text-center py-5 text-light opacity-75">
+                    Không có tin nhắn liên hệ nào.
+                </div>
+
+                <div th:if="${not #lists.isEmpty(contacts)}" class="table-responsive">
+                    <table class="table table-custom align-middle">
+                        <thead>
+                        <tr>
+                            <th>Họ tên & Email</th>
+                            <th>Chủ đề</th>
+                            <th>Nội dung</th>
+                            <th>Thời gian gửi</th>
+                            <th>Trạng thái</th>
+                            <th class="text-end">Xử lý</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="lh : ${contacts}">
+                            <td>
+                                <div class="fw-bold text-white" th:text="${lh.hoTen}">Tên</div>
+                                <div class="small text-light opacity-75" th:text="${lh.email}">email</div>
+                            </td>
+                            <td>
+                                <span class="badge bg-dark border border-secondary" th:text="${lh.chuDe}">Chủ đề</span>
+                            </td>
+                            <td class="admin-table-copy">
+                                <div class="small text-light text-truncate" th:text="${lh.noiDung}">Nội dung</div>
+                            </td>
+                            <td class="small text-light opacity-75" th:text="${lh.ngayGui != null ? #temporals.format(lh.ngayGui, 'dd/MM/yyyy HH:mm') : '-'}">01/01/2026</td>
+                            <td>
+                                <span th:if="${lh.trangThai == 0}" class="badge bg-warning text-dark">Chờ xử lý</span>
+                                <span th:if="${lh.trangThai == 1}" class="badge bg-success">Đã giải quyết</span>
+                            </td>
+                            <td class="text-end">
+                                <form th:if="${lh.trangThai == 0}" th:action="@{/admin/ho-tro/resolve}" method="post" class="d-inline">
+                                    <input type="hidden" name="id" th:value="${lh.maLH}">
+                                    <button type="submit" class="btn btn-sm btn-success rounded-pill px-3">
+                                        <i data-lucide="check" aria-hidden="true"></i> Đã hỗ trợ
+                                    </button>
+                                </form>
+                                <span th:if="${lh.trangThai != 0}" class="small text-light opacity-50">Hoàn tất</span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{layouts/footer :: footer}"></div>
+
+<script>
+    if (typeof lucide !== 'undefined') { lucide.createIcons(); }
+</script>
+</body>
+</html>

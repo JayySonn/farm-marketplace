@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layouts/header :: html_head('Quản lý thành viên - Admin')}">
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+<div th:replace="~{admin/layout :: admin-header}"></div>
+
+<div class="container-fluid px-lg-5 main-page-container pt-5 mt-4 mb-5 flex-grow-1">
+    <div class="row g-4">
+        <div class="col-lg-3 col-xl-2">
+            <div th:replace="~{admin/layout :: admin-sidebar}"></div>
+        </div>
+
+        <div class="col-lg-9 col-xl-10">
+            <div class="card admin-main-card rounded-4 p-4 p-md-5 shadow-lg">
+                <div class="d-flex justify-content-between align-items-center mb-4 border-bottom border-secondary pb-3">
+                    <h3 class="fw-bold text-white mb-0">
+                        <i data-lucide="users" class="me-2 text-success"></i>
+                        <span th:text="${approvalQueue} ? 'Duyệt tài khoản Chủ Vườn' : 'Quản Lý Tài Khoản Thành Viên'">Quản Lý Tài Khoản Thành Viên</span>
+                    </h3>
+                    <a th:if="${approvalQueue}" th:href="@{/admin/users}" class="btn btn-outline-light btn-sm rounded-pill">Tất cả tài khoản</a>
+                </div>
+
+                <div th:if="${successMsg}" class="alert alert-success rounded-4 border-0 mb-4" th:text="${successMsg}"></div>
+                <div th:if="${errorMsg}" class="alert alert-danger rounded-4 border-0 mb-4" th:text="${errorMsg}"></div>
+
+                <div class="table-responsive">
+                    <table class="table table-custom align-middle">
+                        <thead>
+                        <tr>
+                            <th>Thành viên</th>
+                            <th>Vai trò</th>
+                            <th>Sản phẩm</th>
+                            <th>Đơn giao</th>
+                            <th>Hoa hồng</th>
+                            <th>Duyệt Chủ Vườn</th>
+                            <th>Số dư ví</th>
+                            <th>Trạng thái</th>
+                            <th class="text-end">Thao tác</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(users)}">
+                            <td colspan="9" class="text-center text-light opacity-75 py-4"
+                                th:text="${approvalQueue} ? 'Hiện không có tài khoản Chủ Vườn chờ duyệt.' : 'Chưa có tài khoản thành viên.'">
+                                Chưa có tài khoản.
+                            </td>
+                        </tr>
+                        <tr th:each="u : ${users}">
+                            <td>
+                                <div class="d-flex align-items-center gap-3">
+                                    <img th:src="@{/logo.png}" alt="Ảnh đại diện"
+                                         class="admin-user-avatar rounded-circle object-fit-cover shadow-sm">
+                                    <div>
+                                        <div class="fw-bold text-white fs-6" th:text="${u.hoTen}">Tên người dùng</div>
+                                        <div class="small text-light opacity-50" th:text="'Mã tài khoản #' + ${u.maND}">Mã tài khoản</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <form th:action="@{/admin/users/change-role}" method="post" class="d-inline">
+                                    <input type="hidden" name="id" th:value="${u.maND}">
+                                    <select name="vaiTro" class="form-select form-select-sm bg-dark text-white border-secondary rounded-pill admin-role-select"
+                                            onchange="this.form.submit()" th:disabled="${u.deleted}">
+                                        <option value="1" th:selected="${u.vaiTro == 1}">Admin</option>
+                                        <option value="2" th:selected="${u.vaiTro == 2}">Chủ Vườn</option>
+                                        <option value="3" th:selected="${u.vaiTro == 3}">Khách Hàng</option>
+                                    </select>
+                                </form>
+                            </td>
+                            <td th:if="${u.vaiTro == 2}" th:text="${sellerStatistics[u.maND].productCount}">0</td>
+                            <td th:unless="${u.vaiTro == 2}" class="text-light opacity-50">—</td>
+                            <td th:if="${u.vaiTro == 2}" th:text="${sellerStatistics[u.maND].completedOrderCount}">0</td>
+                            <td th:unless="${u.vaiTro == 2}" class="text-light opacity-50">—</td>
+                            <td th:if="${u.vaiTro == 2}" class="text-success"
+                                th:text="${#numbers.formatDecimal(sellerStatistics[u.maND].commissionTotal, 0, 'COMMA', 0, 'POINT')} + 'đ'">0đ</td>
+                            <td th:unless="${u.vaiTro == 2}" class="text-light opacity-50">—</td>
+                            <td>
+                                <span th:if="${u.vaiTro != 2}" class="text-light opacity-50">—</span>
+                                <span th:if="${u.vaiTro == 2 and u.sellerApprovalStatus.name() == 'PENDING'}" class="badge bg-warning text-dark">Chờ duyệt</span>
+                                <span th:if="${u.vaiTro == 2 and u.sellerApprovalStatus.name() == 'APPROVED'}" class="badge bg-success">Đã duyệt</span>
+                                <span th:if="${u.vaiTro == 2 and u.sellerApprovalStatus.name() == 'REJECTED'}" class="badge bg-danger">Từ chối</span>
+                            </td>
+                            <td>
+                                <span class="fw-bold text-success" th:text="${#numbers.formatDecimal(u.soDuVi != null ? u.soDuVi : 0, 0, 'COMMA', 0, 'POINT')} + 'đ'">0đ</span>
+                            </td>
+                            <td>
+                                <span th:if="${u.deleted}" class="badge bg-secondary">Đã xóa mềm</span>
+                                <span th:if="${!u.deleted and u.trangThai == 1}" class="badge bg-success">Hoạt động</span>
+                                <span th:if="${!u.deleted and u.trangThai != 1}" class="badge bg-danger">Bị khóa</span>
+                            </td>
+                            <td class="text-end">
+                                <button type="button" class="btn btn-sm btn-outline-info rounded-pill px-3 me-1"
+                                        th:attr="data-user-id=${u.maND}"
+                                        onclick="openPrivateProfilePinModal(this.dataset.userId)">Hồ sơ riêng tư</button>
+                                <div th:if="${!u.deleted and u.vaiTro == 2 and u.sellerApprovalStatus.name() == 'PENDING'}" class="d-inline-flex gap-1 me-2">
+                                    <form th:action="@{/admin/users/seller-approval}" method="post">
+                                        <input type="hidden" name="id" th:value="${u.maND}">
+                                        <input type="hidden" name="decision" value="approve">
+                                        <button type="submit" class="btn btn-sm btn-success rounded-pill px-3">Duyệt</button>
+                                    </form>
+                                    <form th:action="@{/admin/users/seller-approval}" method="post">
+                                        <input type="hidden" name="id" th:value="${u.maND}">
+                                        <input type="hidden" name="decision" value="reject">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">Từ chối</button>
+                                    </form>
+                                </div>
+                                <form th:if="${!u.deleted}" th:action="@{/admin/users/toggle-status}" method="post" class="d-inline">
+                                    <input type="hidden" name="id" th:value="${u.maND}">
+                                    <button type="submit" class="btn btn-sm rounded-pill px-3"
+                                            th:classappend="${u.trangThai == 1} ? 'btn-outline-danger' : 'btn-outline-success'">
+                                        <span th:text="${u.trangThai == 1} ? 'Khóa' : 'Kích hoạt'">Khóa</span>
+                                    </button>
+                                </form>
+                                <form th:if="${u.vaiTro != 1 and !u.deleted}" th:action="@{/admin/users/delete}" method="post" class="d-inline"
+                                      onsubmit="return confirm('Xóa mềm tài khoản này? Lịch sử giao dịch sẽ được giữ lại và tài khoản không thể đăng nhập.');">
+                                    <input type="hidden" name="id" th:value="${u.maND}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">Xóa</button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="privateProfilePinModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 rounded-4 shadow-lg">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold">Xác thực Admin</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <p class="small text-muted">Nhập PIN để xem hồ sơ riêng tư. Sai 3 lần sẽ khóa xác thực trong 10 phút.</p>
+                <input type="password" id="privateProfilePin" class="form-control text-center" inputmode="numeric"
+                       maxlength="32" autocomplete="off" placeholder="PIN Admin">
+                <div id="privateProfilePinMessage" class="small text-danger mt-2" role="alert"></div>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" id="verifyPrivateProfilePinButton" class="btn btn-danger rounded-pill w-100"
+                        onclick="verifyPrivateProfilePin()">Xác thực</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="privateProfileModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+        <div class="modal-content border-0 rounded-4 shadow-lg">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Hồ sơ riêng tư</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Họ tên</dt>
+                    <dd class="col-sm-8" id="privateProfileName"></dd>
+                    <dt class="col-sm-4">Vai trò</dt>
+                    <dd class="col-sm-8" id="privateProfileRole"></dd>
+                    <dt class="col-sm-4">Số điện thoại</dt>
+                    <dd class="col-sm-8" id="privateProfilePhone"></dd>
+                    <dt class="col-sm-4">Email</dt>
+                    <dd class="col-sm-8" id="privateProfileEmail"></dd>
+                    <dt class="col-sm-4">Địa chỉ</dt>
+                    <dd class="col-sm-8" id="privateProfileAddress"></dd>
+                </dl>
+                <div id="privateSellerProfileFields" class="border-top mt-3 pt-3" hidden>
+                    <h6 class="fw-bold text-success">Thông tin xác minh Chủ Vườn</h6>
+                    <dl class="row">
+                        <dt class="col-sm-4">Tên vườn / HTX</dt>
+                        <dd class="col-sm-8" id="privateProfileGarden"></dd>
+                        <dt class="col-sm-4">CCCD</dt>
+                        <dd class="col-sm-8" id="privateProfileIdentityNumber"></dd>
+                    </dl>
+                    <div id="privateProfileImageContainer" hidden>
+                        <div class="fw-bold mb-2">Ảnh xác minh</div>
+                        <img id="privateProfileImage" alt="Ảnh xác minh tài khoản Chủ Vườn"
+                             class="img-fluid rounded-3 border admin-identity-photo">
+                    </div>
+                    <p id="privateProfileImageMissing" class="text-muted small" hidden>Chưa có ảnh xác minh.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{layouts/footer :: footer}"></div>
+
+<script>
+    let privateProfileTargetId = null;
+
+    function openPrivateProfilePinModal(userId) {
+        privateProfileTargetId = userId;
+        document.getElementById('privateProfilePin').value = '';
+        document.getElementById('privateProfilePinMessage').textContent = '';
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('privateProfilePinModal')).show();
+        document.getElementById('privateProfilePin').focus();
+    }
+
+    async function verifyPrivateProfilePin() {
+        const button = document.getElementById('verifyPrivateProfilePinButton');
+        const message = document.getElementById('privateProfilePinMessage');
+        button.disabled = true;
+        message.textContent = '';
+
+        try {
+            const response = await fetch('/admin/users/verify-private-profile-pin', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'},
+                body: new URLSearchParams({pin: document.getElementById('privateProfilePin').value})
+            });
+            if (!response.ok) throw new Error('Không thể xác thực PIN. Vui lòng thử lại.');
+
+            const result = await response.json();
+            if (!result.success) {
+                message.textContent = result.locked
+                    ? result.message + ' Còn ' + result.remainingSeconds + ' giây.'
+                    : result.message + (result.attemptsLeft > 0 ? ' Còn ' + result.attemptsLeft + ' lần thử.' : '');
+                return;
+            }
+
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('privateProfilePinModal')).hide();
+            await loadPrivateProfile();
+        } catch (error) {
+            message.textContent = error.message;
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    async function loadPrivateProfile() {
+        const response = await fetch('/admin/users/' + encodeURIComponent(privateProfileTargetId) + '/private-profile');
+        if (!response.ok) {
+            document.getElementById('privateProfilePinMessage').textContent =
+                response.status === 403 ? 'Phiên xác thực đã hết hạn. Vui lòng nhập lại PIN.' : 'Không thể tải hồ sơ.';
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('privateProfilePinModal')).show();
+            return;
+        }
+
+        const profile = await response.json();
+        document.getElementById('privateProfileName').textContent = profile.fullName || 'Chưa cập nhật';
+        document.getElementById('privateProfileRole').textContent =
+            profile.role === 1 ? 'Admin' : (profile.role === 2 ? 'Chủ Vườn' : 'Khách Hàng');
+        document.getElementById('privateProfilePhone').textContent = profile.phoneNumber || 'Chưa cập nhật';
+        document.getElementById('privateProfileEmail').textContent = profile.email || 'Chưa cập nhật';
+        document.getElementById('privateProfileAddress').textContent = profile.address || 'Chưa cập nhật';
+
+        const sellerFields = document.getElementById('privateSellerProfileFields');
+        sellerFields.hidden = profile.role !== 2;
+        if (profile.role === 2) {
+            document.getElementById('privateProfileGarden').textContent = profile.gardenName || 'Chưa cập nhật';
+            document.getElementById('privateProfileIdentityNumber').textContent = profile.identityNumber || 'Chưa cập nhật';
+            const hasImage = Boolean(profile.identityImageUrl);
+            document.getElementById('privateProfileImageContainer').hidden = !hasImage;
+            document.getElementById('privateProfileImageMissing').hidden = hasImage;
+            if (hasImage) document.getElementById('privateProfileImage').src = profile.identityImageUrl;
+        }
+
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('privateProfileModal')).show();
+    }
+
+    document.getElementById('privateProfileModal').addEventListener('hidden.bs.modal', () => {
+        ['privateProfileName', 'privateProfileRole', 'privateProfilePhone', 'privateProfileEmail',
+            'privateProfileAddress', 'privateProfileGarden', 'privateProfileIdentityNumber']
+            .forEach(id => document.getElementById(id).textContent = '');
+        document.getElementById('privateProfileImage').removeAttribute('src');
+    });
+
+    if (typeof lucide !== 'undefined') { lucide.createIcons(); }
+</script>
+</body>
+</html>

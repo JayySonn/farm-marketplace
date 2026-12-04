@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layouts/header :: html_head('Giới thiệu')}">
+</head>
+<body>
+    <div th:replace="~{layouts/header :: navbar}"></div>
+
+    <style>
+        .about-hero-card {
+            background: var(--surface-solid-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 2.5rem;
+            padding: 3.5rem;
+            box-shadow: var(--card-shadow);
+        }
+        .farmer-img-wrapper {
+            position: relative;
+            border-radius: 2rem;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+            border: 2px solid rgba(255, 255, 255, 0.25);
+            height: 420px;
+        }
+        .farmer-img-wrapper img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.6s ease;
+        }
+        .farmer-img-wrapper:hover img {
+            transform: scale(1.05);
+        }
+        .badge-tag {
+            background: var(--farm-box-bg);
+            color: var(--text-accent);
+            padding: 0.4rem 1.2rem;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            border: 1px solid var(--farm-box-border);
+            display: inline-block;
+            margin-bottom: 1.2rem;
+        }
+        .core-card {
+            background: var(--surface-solid-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 1.5rem;
+            padding: 2.2rem 2rem;
+            transition: all 0.3s ease;
+            height: 100%;
+        }
+        .core-card:hover {
+            transform: translateY(-8px);
+            background: var(--surface-muted);
+            border-color: var(--text-accent);
+            box-shadow: 0 15px 30px rgba(16, 185, 129, 0.2);
+        }
+        .text-bright { color: var(--text-primary); line-height: 1.8; font-size: 1.05rem; }
+    </style>
+
+    <div class="container main-page-container pt-5 mt-3 animate-fade-up">
+        <div class="about-hero-card theme-surface mb-5">
+            <div class="row align-items-center g-5">
+                <div class="col-lg-6">
+                    <span class="badge-tag"><i data-lucide="award" style="width: 14px; margin-right: 4px;"></i> Câu chuyện thương hiệu</span>
+                    <h1 class="fw-bold mb-4 display-6">
+                        Tận Tâm Từ Vườn Sạch <br><span class="text-success">Đến Bữa Ăn Gia Đình</span>
+                    </h1>
+                    <p class="text-bright mb-4">
+                        Nông Sản Việt khởi nguồn từ niềm trăn trở về những giọt mồ hôi của người nông dân đượm buồn vì bị ép giá qua nhiều tầng lớp trung gian. Chúng tôi xây dựng nền tảng này với cam kết tạo ra một hệ sinh thái nông nghiệp minh bạch, nơi người tiêu dùng tiếp cận được nông sản tươi ngon nhất và người nông dân nhận lại giá trị xứng đáng với công sức lao động.
+                    </p>
+                    <div class="row g-3 pt-2">
+                        <div class="col-4">
+                            <h3 class="fw-bold text-success mb-0 fs-2">15+</h3>
+                            <small class="text-light">Tỉnh thành kết nối</small>
+                        </div>
+                        <div class="col-4 border-start theme-border">
+                            <h3 class="fw-bold text-success mb-0 fs-2">500+</h3>
+                            <small class="text-light">Hộ nhà vườn</small>
+                        </div>
+                        <div class="col-4 border-start theme-border">
+                            <h3 class="fw-bold text-success mb-0 fs-2">100%</h3>
+                            <small class="text-light">Tươi ngon tự nhiên</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="farmer-img-wrapper">
+                        <img src="https://images.unsplash.com/photo-1595974482597-4b8da8879bc5?q=80&w=1000&auto=format&fit=crop" alt="Người nông dân Việt Nam thu hoạch nông sản tươi">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3 GIÁ TRỊ CỐT LÕI -->
+        <div class="row g-4 text-center">
+            <div class="col-md-4">
+                <div class="core-card theme-surface">
+                    <div class="bg-success bg-opacity-25 rounded-circle d-inline-flex p-3 mb-3 border border-success border-opacity-50">
+                        <i data-lucide="shield-check" class="text-success" style="width: 32px; height: 32px;"></i>
+                    </div>
+                    <h4 class="fw-bold text-white mb-3">100% Nguồn Gốc Rõ Ràng</h4>
+                    <p class="text-light opacity-75 mb-0">Tất cả sản phẩm đều được kiểm định nguồn gốc xuất xứ từ các nhà vườn đạt chuẩn VietGAP, hữu cơ tự nhiên.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="core-card theme-surface">
+                    <div class="bg-success bg-opacity-25 rounded-circle d-inline-flex p-3 mb-3 border border-success border-opacity-50">
+                        <i data-lucide="truck" class="text-success" style="width: 32px; height: 32px;"></i>
+                    </div>
+                    <h4 class="fw-bold text-white mb-3">Giao Hàng Tươi Nhanh</h4>
+                    <p class="text-light opacity-75 mb-0">Chuỗi cung ứng khép kín từ lúc thu hái tại vườn đến khi giao tận tay người mua trong vòng 24 giờ.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="core-card theme-surface">
+                    <div class="bg-success bg-opacity-25 rounded-circle d-inline-flex p-3 mb-3 border border-success border-opacity-50">
+                        <i data-lucide="heart-handshake" class="text-success" style="width: 32px; height: 32px;"></i>
+                    </div>
+                    <h4 class="fw-bold text-white mb-3">Đồng Hành Cùng Nông Dân</h4>
+                    <p class="text-light opacity-75 mb-0">Hỗ trợ bà con chuyển đổi số, tối ưu lợi nhuận và mở rộng thị trường tiêu thụ trên toàn quốc.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div th:replace="~{layouts/footer :: footer}"></div>
+</body>
+</html>

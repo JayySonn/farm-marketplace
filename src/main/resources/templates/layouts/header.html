@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="html_head(pageTitle)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle != null ? pageTitle + ' - Nông Sản Việt' : 'Nông Sản Việt - Trực tiếp từ vườn'}">Nông Sản Việt</title>
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="/logo.png">
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- FontAwesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&family=Noto+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Bootstrap 5 Bundle JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Global CSS & JS (Absolute paths) -->
+    <link rel="stylesheet" href="/home_style.css">
+    <script src="/home_script.js"></script>
+
+    <style>
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-up { animation: fadeUp 0.4s ease-out forwards; }
+        
+        .main-page-container {
+            padding-top: 2rem !important;
+            padding-bottom: 2.5rem;
+        }
+
+        .glass-nav { 
+            background: rgba(10, 28, 18, 0.85) !important; 
+            backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); 
+            border-bottom: 1px solid rgba(255,255,255,0.12); z-index: 1000; 
+        }
+        
+        .custom-brand-logo {
+            height: 85px !important; width: auto !important; object-fit: contain !important;
+            filter: brightness(0) invert(1) drop-shadow(0 2px 4px rgba(0,0,0,0.5)) !important;
+            transition: transform 0.3s ease;
+        }
+        
+        @keyframes subtlePulse {
+            0% { transform: scale(1); filter: brightness(0) invert(1) drop-shadow(0 2px 4px rgba(0,0,0,0.5)); }
+            50% { transform: scale(1.04); filter: brightness(0) invert(1) drop-shadow(0 0 15px rgba(52, 211, 153, 0.8)); }
+            100% { transform: scale(1); filter: brightness(0) invert(1) drop-shadow(0 2px 4px rgba(0,0,0,0.5)); }
+        }
+        .animated-logo-wrapper { animation: subtlePulse 3s infinite ease-in-out; display: inline-block; cursor: pointer; }
+
+        .nav-pill-center {
+            background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); color: var(--text-on-dark);
+            font-weight: 500; text-decoration: none; display: flex; align-items: center; gap: 0.5rem;
+            padding: 0.5rem 1.2rem; border-radius: 50px; transition: all 0.3s ease; font-size: 0.95rem;
+            backdrop-filter: blur(4px); white-space: nowrap; 
+        }
+        .nav-pill-center:hover { color: var(--text-on-dark); background: rgba(255, 255, 255, 0.25); border-color: rgba(255, 255, 255, 0.4); transform: translateY(-2px); box-shadow: 0 4px 10px rgba(0,0,0,0.15); }
+
+        .action-pill {
+            background: var(--surface-solid-bg); color: var(--text-accent); font-weight: 600; text-decoration: none;
+            display: flex; align-items: center; gap: 0.5rem; padding: 0.55rem 1.2rem; border-radius: 50px;
+            transition: all 0.2s ease; font-size: 0.95rem; box-shadow: 0 4px 10px rgba(0,0,0,0.15); white-space: nowrap;
+        }
+        .action-pill:hover { transform: translateY(-2px); background: var(--surface-solid-bg); color: var(--text-accent); box-shadow: 0 6px 15px rgba(0,0,0,0.25); }
+
+        .btn-success-modern { background: var(--color-primary); color: var(--text-on-primary); border: none; padding: 0.55rem 1.2rem; border-radius: 50px; font-weight: 600; display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.95rem; white-space: nowrap; text-decoration: none; }
+        .btn-success-modern:hover { transform: translateY(-2px); background: var(--color-primary-hover); color: var(--text-on-primary); }
+        
+        .user-pill {
+            background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); backdrop-filter: blur(4px); border-radius: 50px;
+            display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 1rem 0.3rem 0.3rem; white-space: nowrap;
+        }
+        .user-pill .icon-box { width: 32px; height: 32px; background: var(--color-primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .user-pill .user-name { font-size: 0.95rem; font-weight: 600; color: var(--text-on-dark); max-width: 140px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        
+        @keyframes pulseAlert { 0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.8); } 70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); } 100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+        .pulse-dot { animation: pulseAlert 1.5s infinite; }
+
+        .dropdown-toggle::after { display: none; }
+        .notification-dropdown { width: 350px; max-height: 450px; overflow-y: auto; padding: 0;}
+        .notification-dropdown::-webkit-scrollbar { width: 5px; } 
+        .notification-dropdown::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px;}
+        .noti-item { border-bottom: 1px solid rgba(255,255,255,0.05); padding: 14px 16px; display: block; text-decoration: none; transition: background 0.2s;}
+        .noti-item:hover { background: rgba(255,255,255,0.08); }
+        .noti-item.border-transparent { border-left-color: transparent !important; }
+
+        @media (min-width: 992px) and (max-width: 1599.98px) {
+            .glass-nav > .container-fluid {
+                flex-wrap: wrap !important;
+                row-gap: 0.5rem;
+            }
+
+            .glass-nav > .container-fluid > div:first-child {
+                flex: 0 0 auto !important;
+            }
+
+            .glass-nav > .container-fluid > div:nth-child(2) {
+                order: 3;
+                flex: 1 1 100% !important;
+            }
+
+            .glass-nav > .container-fluid > div:nth-child(3) {
+                flex: 1 1 auto !important;
+                min-width: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- NAVBAR FRAGMENT -->
+    <nav th:fragment="navbar" class="navbar navbar-expand-lg glass-nav py-3 position-sticky top-0">
+        <style>
+            .custom-brand-logo { height: 85px !important; width: auto !important; object-fit: contain !important; filter: brightness(0) invert(1) drop-shadow(0 2px 4px rgba(0,0,0,0.5)) !important; }
+            .glass-nav a { text-decoration: none !important; }
+        </style>
+        <div class="container-fluid px-4 px-xl-5 d-flex align-items-center gap-3 gap-xl-4">
+            
+            <div class="d-flex align-items-center" style="flex: 1;">
+                <a class="navbar-brand m-0 p-0" th:href="@{/}" style="white-space: nowrap; text-decoration: none;">
+                    <img th:src="@{/logo.png}" src="/logo.png" alt="Nông Sản Việt" class="custom-brand-logo animated-logo-wrapper" style="height: 85px !important; width: auto !important; object-fit: contain !important;">
+                </a>
+            </div>
+            
+            <div class="d-none d-lg-flex justify-content-center gap-2" style="flex: 1.5;">
+                <a th:href="@{/}" class="nav-pill-center"><i data-lucide="home" style="width: 18px; height: 18px;"></i> Trang chủ</a>
+                <a th:href="@{/gioi-thieu}" class="nav-pill-center"><i data-lucide="info" style="width: 18px; height: 18px;"></i> Giới thiệu</a>
+                <a th:href="@{/danh-gia}" class="nav-pill-center"><i data-lucide="star" style="width: 18px; height: 18px;"></i> Đánh giá</a>
+                <a th:href="@{/lien-he}" class="nav-pill-center"><i data-lucide="phone" style="width: 18px; height: 18px;"></i> Liên hệ</a>
+            </div>
+
+            <div class="d-flex align-items-center justify-content-end gap-2 gap-md-3" style="flex: 1;">
+                
+                <!-- Khi đã đăng nhập -->
+                <th:block th:if="${(session != null and session.user_id != null) or sessionUserId != null}">
+                    
+                    <!-- Admin (VaiTro == 1) -->
+                    <div th:if="${(session != null and session.user_role == 1) or sessionUserRole == 1}">
+                        <a th:href="@{/admin/dashboard}" class="btn btn-outline-danger rounded-pill px-3 py-2 fw-semibold shadow-sm d-flex align-items-center gap-2" style="background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.5); backdrop-filter: blur(10px);">
+                            <i data-lucide="shield" style="width: 18px; height: 18px;"></i>
+                            <span class="d-none d-sm-inline">Bảng Quản Trị</span>
+                        </a>
+                    </div>
+
+                    <!-- Kênh Chủ Vườn (VaiTro == 2) -->
+                    <div th:if="${(session != null and session.user_role == 2) or sessionUserRole == 2}" class="dropdown">
+                        <button class="btn btn-success rounded-pill px-3 px-md-4 py-2 fw-semibold dropdown-toggle shadow-sm d-flex align-items-center gap-2 position-relative" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="background: var(--color-primary); color: var(--text-on-primary); border: 1px solid var(--color-primary);">
+                            <i data-lucide="store" style="width: 18px; height: 18px;"></i>
+                            <span class="d-none d-sm-inline">Kênh Chủ Vườn</span>
+                            <span th:if="${soDonMoi != null and soDonMoi > 0}" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger shadow-sm" style="font-size: 0.75rem; padding: 0.35em 0.6em; border: 2px solid var(--surface-solid-bg);" th:text="${soDonMoi > 99 ? '99+' : soDonMoi}">0</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-dark theme-dropdown shadow-lg mt-2" style="border-radius: 1rem; min-width: 220px;">
+                            <li><a class="dropdown-item py-2 text-light d-flex align-items-center" th:href="@{/them-nongsan}"><i data-lucide="plus-circle" style="width: 16px; height: 16px;" class="me-2 text-success"></i> Đăng Bán Nông Sản</a></li>
+                            <li><a class="dropdown-item py-2 text-light d-flex align-items-center" th:href="@{/quan-ly-san-pham}"><i data-lucide="box" style="width: 16px; height: 16px;" class="me-2 text-info"></i> Sản Phẩm Của Tôi</a></li>
+                            <li><hr class="dropdown-divider border-success border-opacity-25"></li>
+                            <li>
+                                <a class="dropdown-item py-2 text-light d-flex justify-content-between align-items-center" th:href="@{/quan-ly-don-hang}">
+                                    <span><i data-lucide="clipboard-list" style="width: 16px; height: 16px;" class="me-2 text-primary"></i> Quản Lý Đơn Hàng</span>
+                                    <span th:if="${soDonMoi != null and soDonMoi > 0}" class="badge bg-danger rounded-pill" th:text="${soDonMoi}">0</span>
+                                </a>
+                            </li>
+                            <li><a class="dropdown-item py-2 text-light d-flex align-items-center text-warning fw-bold" th:href="@{/vi-chu-vuon}"><i data-lucide="wallet" style="width: 16px; height: 16px;" class="me-2 text-warning"></i> Ví Doanh Thu</a></li>
+                        </ul>
+                    </div>
+                    
+                    <!-- Khách hàng (VaiTro == 3) -->
+                    <th:block th:if="${(session != null and session.user_role == 3) or sessionUserRole == 3}">
+                        <a th:href="@{/lich-su-mua-hang}" class="action-pill"><i data-lucide="clipboard-list" style="width: 18px; height: 18px;"></i> <span class="d-none d-md-inline">Đơn mua</span></a>
+                        <a th:href="@{/gio-hang}" class="action-pill position-relative">
+                            <i data-lucide="shopping-cart" style="width: 18px; height: 18px;"></i> <span class="d-none d-md-inline">Giỏ hàng</span>
+                            <span th:if="${cartCount != null and cartCount > 0}" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger border border-light" th:text="${cartCount}">0</span>
+                        </a>
+                    </th:block>
+
+                    <!-- Chuông thông báo -->
+                    <div class="dropdown mx-1">
+                        <div class="position-relative cursor-pointer d-flex align-items-center justify-content-center p-2 rounded-circle" data-bs-toggle="dropdown" aria-expanded="false" style="background: rgba(255,255,255,0.1); transition: background 0.2s; cursor: pointer;">
+                            <i data-lucide="bell" style="width: 20px; height: 20px; color: var(--text-on-dark);"></i>
+                            <span th:if="${unreadNotifications != null and unreadNotifications > 0}" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger shadow-sm pulse-dot" style="font-size: 0.65rem; border: 2px solid var(--surface-solid-bg);" th:text="${unreadNotifications > 9 ? '9+' : unreadNotifications}">1</span>
+                        </div>
+                        
+                        <div class="dropdown-menu dropdown-menu-dark theme-dropdown dropdown-menu-end notification-dropdown shadow-lg mt-2" style="border-radius: 1rem;">
+                            <div class="notification-heading p-3 border-bottom d-flex justify-content-between align-items-center sticky-top">
+                                <h6 class="mb-0 fw-bold text-white">Thông Báo Của Bạn</h6>
+                                <span th:if="${unreadNotifications != null and unreadNotifications > 0}" class="badge bg-success bg-opacity-25 text-success rounded-pill" th:text="${unreadNotifications + ' mới'}">0 mới</span>
+                            </div>
+                            
+                            <div class="noti-list p-3 text-center text-muted">
+                                <div class="small fw-medium">Không có thông báo mới</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="vr bg-white mx-1 d-none d-md-block" style="opacity: 0.3; width: 1.5px; min-height: 28px;"></div>
+
+                    <!-- User Pill Dropdown (Luôn hiển thị cho cả 3 vai trò) -->
+                    <div class="dropdown d-flex align-items-center">
+                        <button class="user-pill shadow-sm dropdown-toggle position-relative border-0" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="cursor: pointer; background: rgba(255, 255, 255, 0.1);">
+                            <div class="icon-box shadow-sm"><i data-lucide="user" class="text-on-primary" style="width: 16px; height: 16px;"></i></div>
+                            <span class="user-name pe-2" th:title="${(session != null and session.user_name != null) ? session.user_name : sessionUserName}" th:text="${(session != null and session.user_name != null) ? session.user_name : (sessionUserName != null ? sessionUserName : 'Tài khoản')}">Người dùng</span>
+                        </button>
+                        
+                        <ul class="dropdown-menu dropdown-menu-dark theme-dropdown dropdown-menu-end shadow-lg mt-2" style="border-radius: 1rem; min-width: 210px;">
+                            <!-- Role 1: Admin -->
+                            <li th:if="${(session != null and session.user_role == 1) or sessionUserRole == 1}">
+                                <a class="dropdown-item py-2 text-light d-flex align-items-center" th:href="@{/admin/dashboard}">
+                                    <div class="bg-danger bg-opacity-25 p-1 rounded-circle me-2 d-flex"><i data-lucide="shield" style="width: 16px; height: 16px;" class="text-danger"></i></div> 
+                                    Trang Quản Trị
+                                </a>
+                            </li>
+                            <!-- Role 2: Chủ Vườn -->
+                            <li th:if="${(session != null and session.user_role == 2) or sessionUserRole == 2}">
+                                <a class="dropdown-item py-2 text-light d-flex align-items-center" th:href="@{/seller/ho-so}">
+                                    <div class="bg-success bg-opacity-25 p-1 rounded-circle me-2 d-flex"><i data-lucide="shield-check" style="width: 16px; height: 16px;" class="text-success"></i></div> 
+                                    Hồ sơ Nhà vườn
+                                </a>
+                            </li>
+                            <!-- Role 3: Khách hàng -->
+                            <li th:if="${(session != null and session.user_role == 3) or sessionUserRole == 3}">
+                                <a class="dropdown-item py-2 text-light d-flex align-items-center" th:href="@{/cap-nhat-ho-so}">
+                                    <div class="bg-primary bg-opacity-25 p-1 rounded-circle me-2 d-flex"><i data-lucide="user" style="width: 16px; height: 16px;" class="text-primary"></i></div> 
+                                    Cập nhật hồ sơ
+                                </a>
+                            </li>
+                            <li><hr class="dropdown-divider border-light border-opacity-25"></li>
+                            <!-- NÚT ĐĂNG XUẤT RÕ RÀNG -->
+                            <li>
+                                <a class="dropdown-item py-2 text-danger d-flex align-items-center fw-bold" th:href="@{/logout}">
+                                    <i data-lucide="log-out" style="width: 16px; height: 16px;" class="me-2"></i> Đăng xuất
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Nút Đăng xuất trực tiếp trên Navbar -->
+                    <a th:href="@{/logout}" class="btn btn-outline-danger btn-sm rounded-pill px-3 d-flex align-items-center gap-1 shadow-sm ms-1" title="Đăng xuất khỏi hệ thống">
+                        <i data-lucide="log-out" style="width: 15px; height: 15px;"></i>
+                        <span class="d-none d-lg-inline fw-semibold">Đăng xuất</span>
+                    </a>
+                </th:block>
+
+                <!-- Khi chưa đăng nhập -->
+                <th:block th:if="${(session == null or session.user_id == null) and sessionUserId == null}">
+                    <a th:href="@{/login}" class="btn-success-modern shadow-sm px-4">Đăng nhập</a>
+                </th:block>
+
+            </div>
+        </div>
+    </nav>
+</body>
+</html>

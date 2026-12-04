@@ -1,0 +1,43 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layouts/header :: html_head('Cổng Quản Trị')}">
+</head>
+<body>
+    <div class="container d-flex justify-content-center">
+        <div class="admin-glass-panel">
+            <div class="text-center mb-4">
+                <div class="bg-danger bg-opacity-25 rounded-circle d-inline-flex p-3 mb-3 border border-danger border-opacity-50" style="box-shadow: 0 0 20px rgba(239, 68, 68, 0.4);">
+                    <i data-lucide="shield" class="text-danger" style="width: 36px; height: 36px;"></i>
+                </div>
+                <h3 class="fw-bold text-white mb-1">Cổng Quản Trị</h3>
+                <p class="text-secondary small">Hệ thống Nông Sản Việt</p>
+            </div>
+
+            <div th:if="${error != null}" class="alert alert-danger bg-danger bg-opacity-25 border-0 rounded-4 text-center small mb-3">
+                <i data-lucide="shield-alert" class="d-inline" style="width: 16px;"></i> <span th:text="${error}">Lỗi đăng nhập</span>
+            </div>
+
+            <form th:action="@{/admin-login}" method="POST">
+                <div class="mb-4 position-relative">
+                    <i data-lucide="mail" class="input-icon" style="width: 18px;"></i>
+                    <input type="email" name="email" class="form-control glass-input py-3 rounded-pill" placeholder="Email quản trị..." required>
+                </div>
+                
+                <div class="mb-5 position-relative">
+                    <i data-lucide="lock" class="input-icon" style="width: 18px;"></i>
+                    <input type="password" name="matKhau" class="form-control glass-input py-3 rounded-pill" placeholder="Mật khẩu..." required>
+                </div>
+                
+                <button type="submit" class="btn btn-danger w-100 py-3 rounded-pill fw-bold fs-5 shadow" style="background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%); border: none;">
+                    Đăng Nhập Hệ Thống
+                </button>
+            </form>
+            
+            <div class="text-center mt-4">
+                <a th:href="@{/}" class="text-secondary small text-decoration-none"><i data-lucide="arrow-left" style="width: 14px;" class="mb-1"></i> Quay về trang chủ</a>
+            </div>
+        </div>
+    </div>
+    <script>lucide.createIcons();</script>
+</body>
+</html>

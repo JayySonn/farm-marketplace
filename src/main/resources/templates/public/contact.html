@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layouts/header :: html_head('Liên hệ')}">
+</head>
+<body>
+    <div th:replace="~{layouts/header :: navbar}"></div>
+
+    <style>
+        .contact-glass-card {
+            background: var(--surface-solid-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 2rem;
+            padding: 3rem;
+            box-shadow: var(--card-shadow);
+        }
+        .contact-input {
+            background: var(--control-bg) !important;
+            border: 1px solid var(--border-color) !important;
+            color: var(--text-primary) !important;
+            padding: 0.8rem 1.2rem;
+            border-radius: 1rem;
+        }
+        .contact-input:focus {
+            background: var(--control-focus-bg) !important;
+            border-color: var(--focus-ring) !important;
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.3) !important;
+        }
+        .contact-input::placeholder { color: var(--text-secondary); opacity: 1; }
+    </style>
+
+    <div class="container main-page-container pt-5 mt-3 animate-fade-up">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="contact-glass-card theme-surface">
+                    <div class="text-center mb-4">
+                        <div class="bg-success bg-opacity-25 rounded-circle d-inline-flex p-3 mb-3 border border-success border-opacity-50">
+                            <i data-lucide="mail" class="text-success" style="width: 32px; height: 32px;"></i>
+                        </div>
+                        <h2 class="fw-bold text-white mb-2">Liên Hệ Với Chúng Tôi</h2>
+                        <p class="text-light opacity-75 small">Gửi thắc mắc, phản hồi hoặc yêu cầu hợp tác tới đội ngũ Nông Sản Việt</p>
+                    </div>
+
+                    <div th:if="${thongBao != null}" th:utext="${thongBao}"></div>
+
+                    <form th:action="@{/lien-he}" method="POST">
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label text-light small fw-medium">Họ và tên</label>
+                                <input type="text" name="hoTen" class="form-control contact-input" placeholder="Nhập họ tên của bạn..." th:value="${sessionUserName != null ? sessionUserName : ''}" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-light small fw-medium">Email</label>
+                                <input type="email" name="email" class="form-control contact-input" placeholder="Địa chỉ email liên hệ..." required>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label text-light small fw-medium">Chủ đề</label>
+                            <input type="text" name="chuDe" class="form-control contact-input" placeholder="Tiêu đề yêu cầu hỗ trợ..." required>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label text-light small fw-medium">Nội dung chi tiết</label>
+                            <textarea name="noiDung" rows="5" class="form-control contact-input" placeholder="Hãy viết rõ yêu cầu của bạn tại đây..." required></textarea>
+                        </div>
+
+                        <button type="submit" name="gui_lien_he" class="btn btn-success w-100 py-3 rounded-pill fw-bold fs-5 shadow" style="background: linear-gradient(135deg, var(--color-primary), var(--color-primary-hover)); color: var(--text-on-primary); border: none;">
+                            <i data-lucide="send" style="width: 18px;" class="me-1"></i> Gửi Yêu Cầu
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div th:replace="~{layouts/footer :: footer}"></div>
+</body>
+</html>

@@ -1,0 +1,66 @@
+package com.nongsan.controller.web;
+
+import com.nongsan.dto.UserProfileDto;
+import com.nongsan.service.ProfileService;
+import jakarta.servlet.http.HttpSession;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+@Controller
+public class ProfileController {
+
+    @Autowired
+    private ProfileService profileService;
+
+    @GetMapping({"/cap-nhat-ho-so", "/user/ho-so", "/ho-so"})
+    public String showProfile(HttpSession session, Model model) {
+        Integer userId = (Integer) session.getAttribute("user_id");
+        if (userId == null) {
+            return "redirect:/login";
+        }
+
+        UserProfileDto user = profileService.getUserProfile(userId).orElse(null);
+        if (user == null) {
+            return "redirect:/login";
+        }
+
+        model.addAttribute("user", user);
+        return "user/edit-profile";
+    }
+
+    @PostMapping("/cap-nhat-ho-so")
+    public String updateProfile(
+            @RequestParam("ho_ten") String hoTen,
+            @RequestParam("sdt") String sdt,
+            @RequestParam("email") String email,
+            @RequestParam("dia_chi") String diaChi,
+            @RequestParam(value = "ten_vuon", required = false) String tenVuon,
+            @RequestParam(value = "cccd", required = false) String cccd,
+            @RequestParam(value = "ngan_hang", required = false) String nganHang,
+            @RequestParam(value = "so_tai_khoan", required = false) String soTaiKhoan,
+            @RequestParam(value = "anh_mat", required = false) MultipartFile anhMat,
+            HttpSession session,
+            RedirectAttributes redirectAttributes
+    ) {
+        Integer userId = (Integer) session.getAttribute("user_id");
+        if (userId == null) {
+            return "redirect:/login";
+        }
+
+        try {
+            profileService.updateUserProfile(userId, hoTen, sdt, email, diaChi, tenVuon, cccd, nganHang, soTaiKhoan, anhMat);
+            session.setAttribute("user_name", hoTen);
+            redirectAttributes.addFlashAttribute("successMsg", "Cập nhật hồ sơ thành công!");
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("errorMsg", "Lỗi: " + e.getMessage());
+        }
+
+        return "redirect:/cap-nhat-ho-so";
+    }
+}

@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+target/
+storage/
+uploads/
+*.log
+
+.github/prompts/ui-ux-pro-max/scripts/__pycache__/
+
+.playwright-mcp/

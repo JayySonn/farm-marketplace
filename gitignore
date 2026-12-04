@@ -1,0 +1,24 @@
+# Maven build output
+target/
+*.jar
+!**/mvn/wrapper/*.jar
+
+# File test/debug output
+cookies.txt
+headers.txt
+body.html
+resp.out
+status.txt
+
+# IDE
+.vscode/
+.idea/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Uploads do user tải lên (nếu không muốn đưa ảnh thật lên git)
+# storage/uploads/*
+# !storage/uploads/.gitkeep

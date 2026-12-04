@@ -1,0 +1,6 @@
+HTTP/1.1 302 
+Location: http://localhost:8080/quan-ly-san-pham
+Content-Language: en-US
+Content-Length: 0
+Date: Thu, 26 Nov 2026 08:25:56 GMT
+

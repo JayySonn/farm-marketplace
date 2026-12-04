@@ -1,0 +1,93 @@
+﻿<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layouts/header :: html_head('Đăng Bán Nông Sản Mới')}">
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+<div th:replace="~{layouts/header :: navbar}"></div>
+
+<div class="container main-page-container pt-5 mt-4 mb-5 flex-grow-1">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card form-card rounded-4 p-4 p-md-5 shadow-lg">
+                <div class="d-flex align-items-center justify-content-between mb-4 border-bottom border-secondary pb-3">
+                    <h3 class="fw-bold text-white mb-0">
+                        <i data-lucide="plus-circle" class="me-2 text-success"></i> Đăng Nông Sản Mới
+                    </h3>
+                    <a th:href="@{/quan-ly-san-pham}" class="btn btn-outline-light rounded-pill px-3 btn-sm">
+                        <i data-lucide="arrow-left" style="width: 14px;"></i> Danh sách nông sản
+                    </a>
+                </div>
+
+                <div th:if="${errorMsg}" class="alert alert-danger rounded-4 border-0 mb-4" th:text="${errorMsg}"></div>
+
+                <form th:action="@{/them-nongsan}" method="post" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label class="form-label text-light opacity-75">Tên nông sản *</label>
+                        <input type="text" name="ten_ns" required class="form-control form-control-custom rounded-3"
+                               placeholder="Ví dụ: Bưởi da xanh Bến Tre loại 1">
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label text-light opacity-75">Danh mục *</label>
+                            <select name="ma_dm" required class="form-select form-control-custom rounded-3">
+                                <option value="" disabled selected>-- Chọn danh mục --</option>
+                                <option th:each="dm : ${categories}" th:value="${dm.maDM}" th:text="${dm.tenDM}">Rau củ</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-light opacity-75">Giá bán (VNĐ) *</label>
+                            <input type="number" name="gia_ban" min="1000" step="1000" required
+                                   class="form-control form-control-custom rounded-3" placeholder="50000">
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label text-light opacity-75">Đơn vị tính *</label>
+                            <input type="text" name="don_vi_tinh" required value="1 KG"
+                                   class="form-control form-control-custom rounded-3" placeholder="1 KG, Quả, Bó...">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label text-light opacity-75">Số lượng tồn kho *</label>
+                            <input type="number" name="so_luong_ton" step="0.1" min="0" required value="100"
+                                   class="form-control form-control-custom rounded-3">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label text-light opacity-75">Tiêu chuẩn canh tác</label>
+                            <input type="text" name="tieu_chuan" value="VietGAP"
+                                   class="form-control form-control-custom rounded-3" placeholder="VietGAP, Hữu cơ...">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-light opacity-75">Hình ảnh đại diện sản phẩm *</label>
+                        <input type="file" name="hinh_anh" accept="image/*" required class="form-control form-control-custom rounded-3">
+                        <div class="small text-light opacity-50 mt-1">Chấp nhận định dạng: JPG, PNG, WEBP (tối đa 5MB)</div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label text-light opacity-75">Mô tả chi tiết sản phẩm</label>
+                        <textarea name="mo_ta" rows="4" class="form-control form-control-custom rounded-3"
+                                  placeholder="Mô tả nguồn gốc giống, quy trình chăm sóc, thu hoạch, cách bảo quản..."></textarea>
+                    </div>
+
+                    <div class="text-end pt-3 border-top border-secondary">
+                        <button type="submit" class="btn btn-success rounded-pill px-5 py-3 fw-bold shadow-lg">
+                            <i data-lucide="check" class="me-1"></i> Gửi Duyệt Sản Phẩm
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{layouts/footer :: footer}"></div>
+
+<script>
+    if (typeof lucide !== 'undefined') { lucide.createIcons(); }
+</script>
+</body>
+</html>

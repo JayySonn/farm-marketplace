@@ -1,36 +1,56 @@
-name: web_ql_nongsan
+name: farm-marketplace
 
 services:
-  web:
+  app:
     build:
       context: ..
       dockerfile: infra/Dockerfile
     ports:
-      - "8080:80"
+      - "8080:8080"
     volumes:
-      - ..:/var/www/html
+      - ../storage/uploads:/app/storage/uploads
+      - ../cau_hinh_hoa_hong.txt:/app/cau_hinh_hoa_hong.txt
     depends_on:
       - db
     environment:
-      APACHE_DOCUMENT_ROOT: /var/www/html/services/api-gateway/public
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: web_nongsan
+      DB_USER: root
+      DB_PASS: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD in .env}
+      UPLOAD_DIR: /app/storage/uploads
+      ADMIN_PROFILE_PIN_BCRYPT: "$$2a$$10$$CLVc39RKQgrqbjWZynEmtusvLfSq1oEocN9xMN6JC4U/KL/PJKfee"
+      VNPAY_TMN_CODE: "TESTCODE01"
+      VNPAY_HASH_SECRET: "TESTSECRETKEY123456"
+      VNPAY_URL: "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html"
+      VNPAY_RETURN_URL: "http://localhost:8080/vnpay_return"
+      GOOGLE_CLIENT_ID: "test-client-id.apps.googleusercontent.com"
+      GOOGLE_CLIENT_SECRET: "test-client-secret"
+      GOOGLE_REDIRECT_URI: "http://localhost:8080/google_callback"
+      MAIL_USER: ${MAIL_USER}
+      MAIL_PASS: ${MAIL_PASS}
 
   db:
     image: mariadb:10.6
     environment:
       MYSQL_DATABASE: web_nongsan
-      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD in .env}
     volumes:
       - db_data:/var/lib/mysql
       - ./mysql-init:/docker-entrypoint-initdb.d
+    restart: unless-stopped
 
   phpmyadmin:
     image: phpmyadmin/phpmyadmin
     ports:
-      - "8081:80"
+      - "127.0.0.1:8081:80"
     environment:
       PMA_HOST: db
+      PMA_USER: root
+      PMA_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD in .env}
     depends_on:
       - db
+    restart: unless-stopped
 
 volumes:
   db_data:
